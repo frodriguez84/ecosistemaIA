@@ -7188,3 +7188,107 @@ casos por semilla (LEC-032).
 | NUB0 s5 | `fb2547383cbad8c1ae3e7606ade8faea13161ea304ac6b9905e53b6b09844f2f` | `4dd807f5b6ddfaffd3180eaf331a563c3edaafa1df9d372c52356be09f6a9752` | `c133ff1da66f88ee8dcae57e2919e76fe04bfa9a276647ba4b265ca0bc87b6eb` |
 
 </details>
+
+<a id="sensor-arbol"></a>
+## El sensor al árbol: NS contra su línea base, NSB0 (2026-11-27)
+
+**La pregunta** (sesión 2 del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md#el-sensor-al-árbol), el
+cambio que eligió Fer después de [la referencia](#hacha-referencia), decisión 8): con un sensor al árbol más cercano, ¿el
+modo autónomo aprende a talar? ¿Y la cadena sigue pasando? En NU, la referencia vigente, se talan 0,56 árboles por
+generación en las 146-150, y lo que traba es quedarse al lado del mismo árbol: el 76% de los que tienen el hacha pasa a
+golpe de un árbol y golpea ahí, pero solo 2 de 223 se quedan los más de 240 ticks que piden 3 golpes. La red no ve los
+árboles.
+
+**El cambio** (el spec, "El sensor al árbol"): `SENSOR_ARBOL` en `config.py`, apagado por defecto (`--sensor-arbol` en
+`main.py` y `experimento.py`, `sensor-arbol` en `medir_puerta.py`). Prendido, la red tiene 13 entradas: el sensor 12 es la
+dirección, relativa al rumbo, y el 13 la distancia, sobre la visión, a un punto 8 px afuera de la esquina de arriba a la
+izquierda, en diagonal (`SENSOR_ARBOL_AFUERA`), del árbol que se puede cortar con ese punto más cerca; solo con el hacha
+(sin ella, o sin árbol, 0 y 1). Los cerebros se crean con `SimulationConfig.entradas()` (11, o 13 con el switch): da lo
+mismo prenderlo en `config.py`, con el flag o en un test. Es común a los dos modos: con el switch cambia también la red
+del guiado, no su guía. Nueve tests en `tests/test_sensor_arbol.py`, controlados con tres sensores rotos a propósito (que
+apunte a la esquina, que no mire el hacha, que cuente los árboles cortados): cada uno hace fallar su test. La suite, 246.
+Con `sensor-arbol`, `medir_puerta.py` recalcula aparte los sensores 12 y 13 en cada percepción (lo distinto va a
+`MEDICION inconsistencias`) e imprime cuántas percepciones con el hacha tuvieron el árbol a la vista.
+
+**El seguidor perfecto, antes de elegir el punto** (LEC-025). Fer eligió primero la esquina, que es desde donde se mide
+el golpe, con un dato que la sesión dio mal: que deslizando se llegaba a golpe desde casi cualquier lado. Un agente que
+sigue la dirección del sensor sin error, deslizando como `act()`, 400 pasos, en 40 mapas de verdad (semillas 1 a 5,
+generaciones 1 a 8, fortalezas móviles), desde el hacha y desde 40 puntos al azar de cada mapa: ¿llega a menos de 25 px
+de la esquina de un árbol?
+
+| Apunta a | Llegan | Desde el hacha | Pasos (mediana · p90) |
+|---|---|---|---|
+| La esquina | 1.127 de 1.640 (69%) | 27 de 40 | 14 · 37 |
+| El centro | 851 de 1.640 (52%) | 18 de 40 | 13 · 39 |
+| 4 px afuera de la esquina | 1.229 (75%) | 31 de 40 | 15 · 39 |
+| **8 px afuera de la esquina** | **1.566 (95%)** | **37 de 40** | 19 · 47 |
+| 12 px afuera de la esquina | 1.555 (95%) | 37 de 40 | 18 · 41 |
+
+Apuntando a la esquina, 462 de los 500 que no llegan quedan pegados al tronco a la derecha o abajo, a 26-28 px de la
+esquina: deslizando hacia ella se converge a su altura contra el tronco, 1 a 3 px fuera de alcance. Con estos números Fer
+cambió a 8 px afuera. La guía del modo guiado lleva a la esquina (`_find_nearest_cuttable_tree`): anotado en [mejoras
+futuras](../product/mejoras_futuras.md#aparecido-en-el-hacha-y-los-árboles--2026-11-26), fuera de alcance.
+
+**Los controles, con corridas cortas** (los comandos de [la referencia](#hacha-referencia); `P` es el `pesos=` de NT):
+- **Apagado, antes y después:** c9, b9, u9, ub9, n4h y g7 con el código de `981976e` (`results/sa_antes/`) y con el
+  código nuevo (`results/sa_final/`): los 16 CSV, byte a byte iguales entre sí y con los SHA-256 publicados en la
+  referencia; el `agentes_*.csv` y el `geometria_*.csv` de n4h, que no estaban publicados, `a32aedcd…` y `a4cdc986…` en
+  los dos. 0 inconsistencias.
+- **Prendido se ve** (LEC-029): **s9** y **sb9**, u9 y ub9 con `hacha sensor-arbol`, en `results/sa_prendido/`: la red,
+  13→[24, 16]→5; 0 inconsistencias (los sensores 12 y 13, recalculados aparte en cada percepción); el árbol a la vista en
+  9.073 de las 9.322 percepciones con el hacha de s9 y en las 4.203 de sb9.
+- Los dos juegos, del 2026-11-27, desde `981976e` con el código de esta sesión sin commitear (los SHA-256 de arriba son
+  los que se controlan); el después, de 10:21 a 10:29.
+
+**Diseño.** Un cambio contra NU (decisión 8), con su línea base: el sensor cambia la red, así que cambia también lo que
+hacen los agentes sin evolución, y NUB0 deja de servir. 10 corridas, a la vez, en `results/hacha_s2/` (la ruta más larga,
+243 caracteres; con una carpeta como la de la referencia pasaría los 260, LEC-026):
+- **NS:** `medir_puerta.py . results/hacha_s2 S evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30
+  sens-etapa0 sens-golpe cruce=0.2
+  pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999 hierro
+  brujula-camino acercarse-camino fitness-sin-tope hacha sensor-arbol`;
+- **NSB0:** `medir_puerta.py . results/hacha_s2 S sin_evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30
+  sens-etapa0 sens-golpe
+  pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999 hierro
+  brujula-camino hacha sensor-arbol`.
+- NU y NUB0 no se corren: van sin criterio, desde `results/medicion_hacha_20261126/` (sus SHA-256, en [la
+  referencia](#hacha-referencia)).
+
+**Criterio, fijado antes de lanzar** (gens 146-150; por semilla, NS contra NSB0 de la misma semilla):
+1. **Talar** (la decisión 5, HACHA-06): `arboles_cortados` por generación, **al menos 1 y más que NSB0** (un empate no
+   cuenta), **en 4 de 5 semillas**. Dos medidas independientes (LEC-018):
+   - **a. la de la decisión 5** (de los que agarran el hacha, la parte que corta al menos un árbol): se lee al lado. En
+     NUB0 dio 0% en las 5 semillas, así que no agrega;
+   - **b. la condicional, fijada otra vez por Fer el 2026-11-27** (LEC-032): de los agentes con el hacha que pasan a golpe
+     de un árbol, por agente, la parte de esos ticks en que golpea menos la parte de todos sus ticks con el hacha en que
+     golpea. **Acompaña si, en 4 de 5 semillas, NS en las 146-150 tiene al menos 10 agentes con el hacha a golpe de un
+     árbol, una condicional de al menos +0,10, y mayor que la de NSB0 en las generaciones 31-150 juntas.** Por qué: en
+     NUB0, en las 146-150, hubo 1 · 0 · 3 · 1 · 1 casos por semilla, y la condicional de la referencia "acompañó" en 4 de 5
+     con uno a tres agentes. Sin evolución, después del currículo cada generación es la misma población al azar (lo único
+     que cambia es que se alargan 180 ticks cada 4): juntas, las 31-150 de NUB0 tienen 49 · 49 · 72 · 56 · 50 casos, con
+     −0,023 · +0,072 · −0,022 · −0,027 · −0,006 y un desvío por agente de 0,20 a 0,27. El +0,10 es el tamaño mínimo
+     (LEC-018): con 10 a 60 agentes, de 1 a 3 errores estándar. **Aplicada a NU contra NUB0, da 1 de 5** (la semilla 2,
+     +0,139 con 13 agentes): no acompaña, como se leyó en la referencia;
+   - **talar está aprendido si cumple el criterio y la condicional acompaña.** Si pasa el criterio sin la condicional, se
+     anota así y lo decide Fer: golpear no cuesta (`HIT_ENERGY_COST:0`), y si aprenden a quedarse al lado del árbol
+     golpeando todo el tiempo, la condicional da 0 aunque talen.
+2. **La cadena** (la decisión 4, HACHA-04): cada paso 2 a 6 (`agentes_llave_roja`, `agentes_puerta_madera`,
+   `agentes_llave_dorada`, `agentes_puerta_hierro`, `agentes_cofre`), **al menos 1 agente por generación y más que NSB0, en
+   4 de 5**.
+- **Qué diría cada resultado:**
+  - **talar pasa, con la condicional, y la cadena también:** el sensor enseña a talar sin romper la cadena (el bloque del
+    DoD). Si NS pasa a ser la referencia lo decide Fer (decisión 9);
+  - **talar pasa sin la condicional:** talan más, sin golpear más al lado del árbol; se mira si se quedan más (los ticks a
+    golpe de un árbol) y lo decide Fer;
+  - **talar no pasa:** se diagnostica con lo que mide `hacha` (¿llegan más al árbol?, ¿se quedan más?, ¿cuántos pasan los
+    240 ticks?) y Fer decide si sigue con otro cambio de la decisión 8 (el pago de talar, una rareza de la decisión 7) o
+    cierra talar como no aprendido;
+  - **la cadena cae:** NS no va a la referencia como está (decisión 4), y lo decide Fer;
+  - **si NSB0 tala 1 árbol por generación o más:** la línea base tala sola con el sensor; el criterio pide más que ella, y
+    se informa.
+- **Se informan, sin criterio:** el hacha por ventana (la decisión 6: cuántos la agarran y cuándo, los ticks a golpe de un
+  árbol, la parte golpeando ahí, los golpes, los cortes, qué frena los golpes, las casitas); NS contra NU y NSB0 contra
+  NUB0 (los árboles, la cadena, las manzanas, la edad, por ventana); las líneas `SENSOR_ARBOL`; el tiempo de cada corrida.
+- **El script:** `mediciones/analizar_hacha.py`, extendido para NS y NSB0 con la condicional nueva mientras corre la tanda,
+  y probado antes de leer: con NU y NUB0 tiene que dar lo publicado en [la referencia](#hacha-referencia) (y la
+  condicional nueva, 1 de 5).

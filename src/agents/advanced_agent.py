@@ -59,7 +59,7 @@ class AdvancedAgent:
             self.brain = brain
         else:
             self.brain = SimpleNeuralNetwork(
-                SimulationConfig.INPUT_SIZE,
+                SimulationConfig.entradas(),
                 SimulationConfig.HIDDEN_SIZE,
                 SimulationConfig.OUTPUT_SIZE
             )
@@ -119,7 +119,7 @@ class AdvancedAgent:
         self.tree_hit_cooldown = 120  # 120 ticks entre golpes (2 segundos a 60 FPS)
     
     def perceive(self, world, other_agents):
-        """Recopila información del entorno (11 sensores)."""
+        """Recopila información del entorno (11 sensores; 13 con SENSOR_ARBOL)."""
         perceptions = []
         
         # 1. Energía normalizada
@@ -206,6 +206,24 @@ class AdvancedAgent:
         
         # 11. Distancia al próximo paso del puzzle, como el sensor 2
         perceptions.append(min(distancia_al_paso / self.vision_range, 1.0))
+
+        # 12 y 13, con SENSOR_ARBOL (spec HACHA_Y_ARBOLES, "El sensor al árbol"): la dirección y la
+        # distancia al punto del árbol más cercano que se puede cortar (_punto_del_arbol). Solo con el
+        # hacha: sin ella, o sin árbol, dirección 0 y distancia 1, como sin comida
+        if SimulationConfig.SENSOR_ARBOL:
+            punto = self._punto_del_arbol(world)
+            if punto:
+                dx = punto[0] - float(self.x)
+                dy = punto[1] - float(self.y)
+                angle_diff = float(np.arctan2(dy, dx)) - self.angle
+                while angle_diff > np.pi:
+                    angle_diff -= 2 * np.pi
+                while angle_diff < -np.pi:
+                    angle_diff += 2 * np.pi
+                perceptions.append(angle_diff / np.pi)
+                perceptions.append(min(float(np.sqrt(dx * dx + dy * dy)) / self.vision_range, 1.0))
+            else:
+                perceptions.extend([0.0, 1.0])
 
         return np.array(perceptions, dtype=np.float32)
 
@@ -753,6 +771,25 @@ class AdvancedAgent:
         
         return nearest_food
     
+    def _punto_del_arbol(self, world):
+        """Adónde apunta el sensor al árbol (spec HACHA_Y_ARBOLES, "El sensor al árbol"): SENSOR_ARBOL_AFUERA px
+        afuera de la esquina de arriba a la izquierda, en diagonal, del árbol que se puede cortar con ese punto más
+        cerca. El golpe se mide desde la esquina, pero la esquina es el borde del tronco: el que va derecho a ella
+        desde la derecha o desde abajo queda pegado al tronco a más de 25 px. None sin el hacha o sin árbol."""
+        if not self.tiene_hacha:
+            return None
+        afuera = SimulationConfig.SENSOR_ARBOL_AFUERA
+        punto, min_distance_sq = None, float('inf')
+        for tree in world.trees:
+            if tree.can_be_cut and not tree.is_cut:
+                dx = float(self.x) - (tree.x - afuera)
+                dy = float(self.y) - (tree.y - afuera)
+                distance_sq = dx*dx + dy*dy
+                if distance_sq < min_distance_sq:
+                    min_distance_sq = distance_sq
+                    punto = (tree.x - afuera, tree.y - afuera)
+        return punto
+
     def _find_nearest_cuttable_tree(self, world):
         """Encuentra el árbol más cercano que se puede cortar, si el agente tiene hacha."""
         if not hasattr(world, 'trees') or not self.tiene_hacha:

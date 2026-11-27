@@ -50,9 +50,11 @@ El detalle de cada punto, con sus números, está en el README.
   hasta que él la abre; las llaves y el hacha se agarran por contacto y quedan en el mapa; puertas,
   cofre y árboles piden golpear (quinta salida, cuesta `HIT_ENERGY_COST`). Todo vuelve a 0 en cada
   generación (a 1 con el currículo), y abrir el cofre no termina la corrida.
-- **La red tiene 11 entradas y 5 salidas.** Los sensores 9 y 11 son la brújula al próximo paso: en línea recta o, con
-  `BRUJULA_CAMINO`, por el camino libre más corto.
-- **Ocho switches en `config.py`, apagados por defecto y comunes a los dos modos.** Apagados, la
+- **La red tiene 11 entradas y 5 salidas** (13 entradas con `SENSOR_ARBOL`: los cerebros se crean con
+  `SimulationConfig.entradas()`, no con `INPUT_SIZE`). Los sensores 9 y 11 son la brújula al próximo paso: en línea
+  recta o, con `BRUJULA_CAMINO`, por el camino libre más corto. Las entradas nuevas van al final: la medición lee los
+  sensores por índice.
+- **Nueve switches en `config.py`, apagados por defecto y comunes a los dos modos.** Apagados, la
   corrida es la de antes:
   - la recompensa por acercarse (`RECOMPENSA_ACERCARSE`, `--acercarse`) y el currículo (`CURRICULO`,
     `--curriculo`: hasta la generación 15 nacen con la llave roja, sin su premio). Lo dado al nacer
@@ -64,7 +66,10 @@ El detalle de cada punto, con sus números, está en el README.
     `--fitness-sin-tope`: la selección ordena por la suma de los términos; la mutación adaptativa y
     la guía siguen leyendo `fitness_con_tope`, de 0 a 100) y la comida que rebrota (`COMIDA_REBROTA`,
     `--comida-rebrota`: cada manzana comida vuelve a los `COMIDA_REBROTA_TICKS` ticks, al azar y lejos
-    de los vivos; prendida consume azar) ([spec](docs/specs/done/PUZZLE_SOLOS.md)).
+    de los vivos; prendida consume azar) ([spec](docs/specs/done/PUZZLE_SOLOS.md));
+  - el sensor al árbol (`SENSOR_ARBOL`, `--sensor-arbol`: con el hacha, la dirección y la distancia al
+    árbol más cercano que se puede cortar, `SENSOR_ARBOL_AFUERA` px afuera de su esquina, en los sensores
+    12 y 13; cambia la red, así que lleva su línea base) ([spec](docs/specs/active/HACHA_Y_ARBOLES.md#el-sensor-al-árbol)).
     No son columnas del CSV: van en el nombre del archivo, el panel, el boletín y el resumen del
     experimento.
 

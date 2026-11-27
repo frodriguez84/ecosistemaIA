@@ -40,7 +40,7 @@ class SimulationConfig:
     IMMIGRATION_COUNT = 3           # Cuántos agentes nuevos aleatorios introducir
     
     # === RED NEURONAL ===
-    INPUT_SIZE = 11              # 11 sensores, con la etapa del puzzle y la brújula a su próximo paso
+    INPUT_SIZE = 11              # 11 sensores, con la etapa del puzzle y la brújula a su próximo paso (con SENSOR_ARBOL, 13: entradas())
     HIDDEN_SIZE = [24, 16]       # Capas ocultas (soporta lista o entero)
     OUTPUT_SIZE = 5              # 5 acciones: avanzar, girar a la izquierda, a la derecha, comer y golpear
     
@@ -65,6 +65,13 @@ class SimulationConfig:
     # los términos con piso en 0, sin el recorte a 100 ni el tope por tiempo vivido. La mutación
     # adaptativa y la guía del modo guiado siguen leyendo el de 0 a 100 (fitness_con_tope)
     FITNESS_SIN_TOPE = False
+    # Sensor al árbol, en los dos modos (--sensor-arbol lo prende): dos entradas más de la red, la 12 y la
+    # 13, con la dirección y la distancia al árbol más cercano que se puede cortar, solo con el hacha (sin
+    # ella, 0 y 1). Apunta SENSOR_ARBOL_AFUERA px afuera de la esquina de arriba a la izquierda, en
+    # diagonal: el golpe se mide desde la esquina, pero la esquina es el borde del tronco. Apagado, la red
+    # sigue de 11 entradas
+    SENSOR_ARBOL = False
+    SENSOR_ARBOL_AFUERA = 8
     
     # === MUNDO ===
     # Dimensiones iniciales (se ajustarán dinámicamente)
@@ -215,10 +222,16 @@ class SimulationConfig:
         }
     
     @classmethod
+    def entradas(cls):
+        """Las entradas de la red: INPUT_SIZE, más las 2 del sensor al árbol si SENSOR_ARBOL está prendido.
+        La leen el agente y el AG al crear los cerebros."""
+        return cls.INPUT_SIZE + (2 if cls.SENSOR_ARBOL else 0)
+
+    @classmethod
     def get_neural_params(cls):
         """Obtiene parámetros de la red neuronal."""
         return {
-            'input_size': cls.INPUT_SIZE,
+            'input_size': cls.entradas(),
             'hidden_size': cls.HIDDEN_SIZE,
             'output_size': cls.OUTPUT_SIZE
         }
@@ -266,7 +279,7 @@ class SimulationConfig:
         if cls.IMMIGRATION_ENABLED:
             #print(f"🌍 Inmigración: {cls.IMMIGRATION_COUNT} agentes cada {cls.IMMIGRATION_FREQUENCY} generaciones")
             pass
-        print(f"🧠 Neuronal: {cls.INPUT_SIZE}→{cls.HIDDEN_SIZE}→{cls.OUTPUT_SIZE}")
+        print(f"🧠 Neuronal: {cls.entradas()}→{cls.HIDDEN_SIZE}→{cls.OUTPUT_SIZE}")
         print(f"⚡ Agente: {cls.AGENT_SPEED} velocidad, {cls.VISION_RANGE} visión")
         print(f"🔋 Energía: {cls.AGENT_ENERGY} inicial, -{cls.AGENT_ENERGY_CONSUMPTION}/tick, +{cls.AGENT_ENERGY_GAIN_FOOD} comida")
         print(f"🌍 Mundo: {cls.SCREEN_WIDTH}x{cls.SCREEN_HEIGHT}, {cls.FOOD_COUNT} comida")

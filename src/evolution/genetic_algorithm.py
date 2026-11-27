@@ -38,7 +38,7 @@ class GeneticAlgorithm:
         agents = []
         for _ in range(self.population_size):
             brain = SimpleNeuralNetwork(
-                SimulationConfig.INPUT_SIZE,
+                SimulationConfig.entradas(),
                 SimulationConfig.HIDDEN_SIZE,
                 SimulationConfig.OUTPUT_SIZE
             )
@@ -90,7 +90,7 @@ class GeneticAlgorithm:
                 # Copia (elite directa)
                 from config import SimulationConfig
                 child_brain = SimpleNeuralNetwork(
-                    SimulationConfig.INPUT_SIZE,
+                    SimulationConfig.entradas(),
                     SimulationConfig.HIDDEN_SIZE,
                     SimulationConfig.OUTPUT_SIZE
                 )
@@ -153,7 +153,7 @@ class GeneticAlgorithm:
         immigrants = []
         for _ in range(count):
             random_brain = SimpleNeuralNetwork(
-                SimulationConfig.INPUT_SIZE,
+                SimulationConfig.entradas(),
                 SimulationConfig.HIDDEN_SIZE,
                 SimulationConfig.OUTPUT_SIZE
             )

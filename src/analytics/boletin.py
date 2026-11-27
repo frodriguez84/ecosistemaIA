@@ -163,9 +163,9 @@ def armar_boletin(registro):
 
     minutos = minutos_simulados(sum(fila["ticks"] for fila in historia))
     # Acercarse por el camino, deslizar, las fortalezas móviles, la brújula por el camino, el fitness sin
-    # tope y la comida que rebrota no van en el CSV: se leen de los switches, que main() pisa con
-    # --acercarse-camino, --deslizar, --fortalezas-moviles, --brujula-camino, --fitness-sin-tope y
-    # --comida-rebrota
+    # tope, la comida que rebrota y el sensor al árbol no van en el CSV: se leen de los switches, que main()
+    # pisa con --acercarse-camino, --deslizar, --fortalezas-moviles, --brujula-camino, --fitness-sin-tope,
+    # --comida-rebrota y --sensor-arbol
     modo = nombre_del_modo(primera['modo'], primera['acercarse'], primera['etapa_inicial'] > 0,
                            SimulationConfig.DESLIZAR, SimulationConfig.ACERCARSE_CAMINO)
     subtitulo = " · ".join([
@@ -174,6 +174,7 @@ def armar_boletin(registro):
         *(["brújula por el camino"] if SimulationConfig.BRUJULA_CAMINO else []),
         *(["fitness sin tope"] if SimulationConfig.FITNESS_SIN_TOPE else []),
         *(["comida que rebrota"] if SimulationConfig.COMIDA_REBROTA else []),
+        *(["sensor al árbol"] if SimulationConfig.SENSOR_ARBOL else []),
         "con evolución" if evolucion else "sin evolución (línea base)",
         f"semilla {primera['semilla']}",
         f"{generaciones} generación" if generaciones == 1 else f"{generaciones} generaciones",

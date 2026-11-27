@@ -13,8 +13,8 @@ lección: la historia, en [LECCIONES_APRENDIDAS.md](LECCIONES_APRENDIDAS.md).
   selección por la suma del fitness, sin el tope de 100, y `--comida-rebrota` la comida que rebrota).
   El experimento con los dos modos, con evolución y sin ella, en varias semillas es `python
   experimento.py` (`--modos` elige los modos; `--acercarse`, `--curriculo`, `--deslizar`,
-  `--fortalezas-moviles`, `--brujula-camino`, `--acercarse-camino`, `--fitness-sin-tope` y
-  `--comida-rebrota` pasan a todas las corridas).
+  `--fortalezas-moviles`, `--brujula-camino`, `--acercarse-camino`, `--fitness-sin-tope`,
+  `--comida-rebrota` y `--sensor-arbol` pasan a todas las corridas).
 - **`mediciones/`:** scripts que miden una corrida sin cambiarla (envuelven sin consumir azar; control
   byte a byte).
 - **La salida de `medir_puerta.py` va a `results/`, no al scratchpad:** sus nombres llevan cada argumento (pasan los 140

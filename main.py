@@ -170,10 +170,14 @@ def _leer_argumentos(argv):
                         help="Cada manzana comida vuelve a los COMIDA_REBROTA_TICKS ticks, en otro lugar al "
                              "azar y lejos de los agentes vivos, en los dos modos. Pisa COMIDA_REBROTA de "
                              "config.py.")
+    parser.add_argument("--sensor-arbol", action="store_true",
+                        help="Dos entradas más de la red (13): la dirección y la distancia al árbol más cercano "
+                             "que se puede cortar (SENSOR_ARBOL_AFUERA px afuera de su esquina), solo con el hacha, "
+                             "en los dos modos. Pisa SENSOR_ARBOL de config.py.")
     parser.add_argument("--csv", metavar="RUTA",
                         help="Dónde escribir el CSV. Por defecto, results/corrida_s<semilla>_<modo>"
                              "[_acercarse[_camino]][_curriculo][_deslizar][_fortalezas_moviles][_brujula_camino]"
-                             "[_sin_tope][_rebrota]_<evolucion|sin_evolucion>.csv.")
+                             "[_sin_tope][_rebrota][_sensor_arbol]_<evolucion|sin_evolucion>.csv.")
     args = parser.parse_args(argv)
     if args.modo is None and SimulationConfig.MODO not in MODOS:
         parser.error(f"MODO en config.py tiene que ser guiado o autonomo, no {SimulationConfig.MODO!r}")
@@ -224,10 +228,10 @@ def _fila_csv(semilla, evolucion, generacion, ticks, agents, world, learning_mon
 
 def _ruta_csv_por_defecto(semilla, evolucion):
     """results/corrida_s<semilla>_<modo>[_acercarse[_camino]][_curriculo][_deslizar][_fortalezas_moviles]
-    [_brujula_camino][_sin_tope][_rebrota]_<evolucion|sin_evolucion>.csv, con el modo y los switches de
-    SimulationConfig (spec PUZZLE_APRENDIBLE, decisión 11). Acercarse por el camino, deslizar, las fortalezas
-    móviles, la brújula por el camino, el fitness sin tope y la comida que rebrota no son columnas del CSV: van
-    solo en el nombre."""
+    [_brujula_camino][_sin_tope][_rebrota][_sensor_arbol]_<evolucion|sin_evolucion>.csv, con el modo y los
+    switches de SimulationConfig (spec PUZZLE_APRENDIBLE, decisión 11). Acercarse por el camino, deslizar, las
+    fortalezas móviles, la brújula por el camino, el fitness sin tope, la comida que rebrota y el sensor al árbol
+    no son columnas del CSV: van solo en el nombre."""
     acercarse = "_acercarse" if SimulationConfig.RECOMPENSA_ACERCARSE else ""
     if acercarse and SimulationConfig.ACERCARSE_CAMINO:
         acercarse = "_acercarse_camino"
@@ -237,8 +241,9 @@ def _ruta_csv_por_defecto(semilla, evolucion):
     brujula = "_brujula_camino" if SimulationConfig.BRUJULA_CAMINO else ""
     sin_tope = "_sin_tope" if SimulationConfig.FITNESS_SIN_TOPE else ""
     rebrota = "_rebrota" if SimulationConfig.COMIDA_REBROTA else ""
+    arbol = "_sensor_arbol" if SimulationConfig.SENSOR_ARBOL else ""
     return os.path.join("results", f"corrida_s{semilla}_{SimulationConfig.MODO}{acercarse}{curriculo}"
-                                   f"{deslizar}{moviles}{brujula}{sin_tope}{rebrota}"
+                                   f"{deslizar}{moviles}{brujula}{sin_tope}{rebrota}{arbol}"
                                    f"_{'evolucion' if evolucion else 'sin_evolucion'}.csv")
 
 
@@ -332,6 +337,8 @@ def main(argv=None):
         SimulationConfig.FITNESS_SIN_TOPE = True
     if args.comida_rebrota:
         SimulationConfig.COMIDA_REBROTA = True
+    if args.sensor_arbol:
+        SimulationConfig.SENSOR_ARBOL = True
     modo = SimulationConfig.MODO
 
     # Sin --semilla se sortea una, se imprime y queda en el CSV: cualquier corrida se puede repetir

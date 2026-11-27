@@ -74,6 +74,25 @@ Con Fer, el 2026-11-25.
 | 9 | **Lo que decide Fer:** qué cambio se prueba cuando hay más de uno, si un cambio que pasó queda en la referencia, prender switches por defecto y **cuándo se cierra el spec.** Si talar no pasa, cada vuelta termina con Fer decidiendo si sigue con otro cambio o cierra el paso como no aprendido, como con comer. Sin tope fijo de intentos. La sesión sugiere; no elige sola. |
 | 10 | **Cada sesión deja lo de siempre:** su sección en AnalisisQA (criterio previo, resultados, lectura, qué sugiere y SHA-256 de los CSV), lo que aparezca fuera de alcance en mejoras futuras, su línea en el BACKLOG, el estado en la tabla de abajo y su entrada en la bitácora. |
 
+## El sensor al árbol
+
+El cambio que eligió Fer el 2026-11-27 después de la referencia (decisión 8): el diagnóstico de NU dice que lo que traba
+talar es quedarse al lado del mismo árbol, y la red no ve los árboles. Diseñado en la Sesión 2, con las dos preguntas de
+Fer contestadas antes del código (decisión 9); la del punto, dos veces (abajo).
+
+| Qué | Cómo |
+|-----|------|
+| **Qué ve** | Dos entradas más, al final: el sensor 12, la dirección al árbol relativa al rumbo, en [−1, 1], como el 9; el 13, la distancia sobre la visión, hasta 1, como el 11. |
+| **A qué punto** | **8 px afuera de la esquina de arriba a la izquierda, en diagonal** (`SENSOR_ARBOL_AFUERA`, Fer): adentro de la zona donde el golpe cuenta (a 11 px de la esquina) y fuera del tronco. Fer eligió primero la esquina, desde donde se mide el golpe (`process_tree_hit`) y adonde lleva la guía (`_find_nearest_cuttable_tree`), con un dato que la sesión dio mal: que deslizando se llegaba a golpe desde casi cualquier lado. El seguidor perfecto (abajo) mostró que no, y Fer cambió al punto de afuera. |
+| **El seguidor perfecto** (LEC-025, antes de la tanda) | Un agente que sigue la dirección del sensor sin error, deslizando como `act()`, 400 pasos, en 40 mapas de verdad (semillas 1 a 5, generaciones 1 a 8, fortalezas móviles) desde el hacha y desde 40 puntos al azar de cada uno: ¿llega a menos de 25 px de la esquina de un árbol? **A la esquina, el 69%** (desde el hacha, 27 de 40): los que no llegan quedan pegados al tronco a la derecha o abajo, a 26-28 px de la esquina (462 de 500), porque deslizando hacia la esquina se converge a su altura contra el tronco. **Al centro, el 52%** (18 de 40). Afuera de la esquina: 4 px, 75%; **8 px, 95% (37 de 40)**; 12 px, 95%. Con 8 px, los pasos hasta llegar: mediana 19, p90 47. |
+| **Cuándo** | **Solo con el hacha** (Fer): sin ella, dirección 0 y distancia 1, como el sensor de comida sin comida. Sin hacha, un árbol es un obstáculo, y eso ya lo da el sensor 4. |
+| **Qué árbol** | El de ese punto más cercano (`_punto_del_arbol`), entre los que se pueden cortar en ese momento (`can_be_cut` y sin cortar), como la guía. En NU (el umbral en 9999), todos los que están en pie; con el umbral de siempre, ninguno hasta que quedan 30 manzanas. En línea recta, no por el camino: hay unos 40 árboles por mapa, y el más cercano suele estar a unos 70 px. Sin árbol, "lejos". |
+| **La red** | 13 entradas con el switch, 11 sin él. `INPUT_SIZE` sigue en 11 (los sensores de siempre) y `SimulationConfig.entradas()` le suma 2 con el switch: la leen el agente y el AG al crear los cerebros, así da lo mismo prenderlo en `config.py`, con el flag o en un test. Apagado, la red y el azar son los de antes. |
+| **El switch** | `SENSOR_ARBOL` (`config.py`, apagado), `--sensor-arbol` en `main.py` y `experimento.py`, `sensor-arbol` en `medir_puerta.py`; `_sensor_arbol` en el nombre del CSV de `main.py` (después de `_rebrota`), `arbol_` en el de `medir_puerta.py` (corto, por la ruta: LEC-026), la columna `sensor_arbol` en `agentes_*.csv` y `geometria_*.csv`, el panel, el boletín y el resumen del experimento. No es columna del CSV de `main.py`, como los otros. |
+| **El guiado** | Común a los dos modos: con el switch, la red del guiado también tiene 13 entradas y ve el árbol. La guía no cambia (lee el sensor 10), pero la corrida sí, porque cambia la red. |
+| **La línea base** | NSB0: NUB0 con el switch (decisión 8: cambia la red, así que cambia lo que hacen los agentes sin evolución). |
+| **La medición** | Con `sensor-arbol`, `medir_puerta.py` recalcula aparte los sensores 12 y 13 en cada percepción y los compara con los que vio la red (lo distinto va a `MEDICION inconsistencias`); al final imprime cuántas percepciones con el hacha tuvieron el árbol a la vista (distancia < 1): prendido se ve (LEC-029). Fuera de la columna del switch, no agrega columnas. |
+
 ## Estado por paso
 
 | Qué | Estado | Dónde |
@@ -82,6 +101,7 @@ Con Fer, el 2026-11-25.
 | La cadena en NU (pasos 2 a 6, decisión 4) | ✅ Pasa: los cinco pasos, el cofre en 4 de 5 (la semilla 3, 0,4 por generación) | ídem |
 | El hacha (se informa, decisión 6) | ✅ Medido: el 76% de los que tienen el hacha pasa al lado de un árbol y golpea, y solo 2 de 223 se quedan los 240 ticks que piden 3 golpes | ídem |
 | Talar (decisión 5) | ❌ No pasa en NU: 0,56 árboles por generación, ninguna semilla llega a 1. Lo próximo, decidido por Fer: un sensor al árbol más cercano | ídem |
+| El sensor al árbol (`SENSOR_ARBOL`) | 🔄 Implementado y controlado (Sesión 2, 2026-11-27): apagado, las corridas de antes byte a byte; 9 tests; su seguidor perfecto llega el 95%. La tanda, NS contra NSB0, con el criterio escrito antes | [arriba](#el-sensor-al-árbol) y [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 
 ## Criterios de done (DoD)
 

@@ -244,12 +244,12 @@ EcosistemaEvolutivo/
 
 * **Tipo**: MLP (Multi-Layer Perceptron)
 * **Arquitectura**:
-  * Input: 11 sensores
+  * Input: 11 sensores (13 con el sensor al árbol)
   * Hidden: 2 capas [24, 16] neuronas
   * Output: 5 acciones (move_forward, turn_left, turn_right, eat, hit). Avanzar, comer y golpear se activan por encima de 0,5; el giro es (derecha − izquierda) × 0,12
 * **Activación**: `tanh` (todas las capas)
 * **Pesos**: Mutables por algoritmo genético
-* **Sensores**, en orden: 1 energía; 2 distancia y 3 dirección a la manzana más cercana; 4 distancia al obstáculo más cercano; 5 x; 6 y; 7 rumbo; 8 etapa del puzzle / 5; 9 dirección al próximo paso del puzzle; 10 manzanas disponibles; 11 distancia al próximo paso del puzzle. Las distancias se miden contra el rango de visión (150 px, `VISION_RANGE`)
+* **Sensores**, en orden: 1 energía; 2 distancia y 3 dirección a la manzana más cercana; 4 distancia al obstáculo más cercano; 5 x; 6 y; 7 rumbo; 8 etapa del puzzle / 5; 9 dirección al próximo paso del puzzle; 10 manzanas disponibles; 11 distancia al próximo paso del puzzle; con el sensor al árbol, 12 dirección y 13 distancia al árbol más cercano (solo con el hacha). Las distancias se miden contra el rango de visión (150 px, `VISION_RANGE`)
 * **Quién decide**: en el modo autónomo, solo la red; en el guiado, la red más la guía escrita a mano (ver Notas Técnicas)
 
 ### Algoritmo Genético
@@ -337,6 +337,8 @@ Tres switches en `config.py`, apagados por defecto e independientes, que valen p
 
 **Comida que rebrota** (`COMIDA_REBROTA`, `--comida-rebrota`, apagado por defecto, en los dos modos). Cada manzana comida vuelve 250 ticks después (`COMIDA_REBROTA_TICKS`), la misma manzana en otro lugar al azar: con las reglas del arranque (fuera de las fortalezas, los obstáculos y el estanque, a 40 px de las otras) y a 35 px o más de cada agente vivo, así nadie la come sin buscarla. También las de la tala. Apagado, las manzanas de cada generación no vuelven. Con comida en toda la generación, la tala (que pide 30 manzanas o menos) puede no habilitarse nunca. No es una columna del CSV: va en el nombre del archivo (`_rebrota`), y el panel lo dice en su renglón
 
+**Sensor al árbol** (`SENSOR_ARBOL`, `--sensor-arbol`, apagado por defecto, en los dos modos). La red pasa de 11 a 13 entradas: el sensor 12 es la dirección, relativa al rumbo, y el 13 la distancia, sobre la visión, al árbol más cercano que se puede cortar. Apunta 8 px afuera (`SENSOR_ARBOL_AFUERA`), en diagonal, de la esquina de arriba a la izquierda del árbol: el golpe se mide desde la esquina (ver Sistema de Corte), pero la esquina es el borde del tronco, y el que va derecho a ella desde la derecha o desde abajo queda pegado al tronco fuera de alcance. Solo con el hacha propia: sin ella, o sin árbol que se pueda cortar, dan 0 y 1. En línea recta. Cambia la red, así que cambia también la corrida sin evolución y la del guiado (su guía no cambia). No es una columna del CSV: va en el nombre del archivo (`_sensor_arbol`), y el panel lo dice en su renglón
+
 ---
 
 ## 🔋 Energía
@@ -365,6 +367,7 @@ Tres switches en `config.py`, apagados por defecto e independientes, que valen p
 * **Activación**: Cuando quedan ≤30 manzanas en el mundo (`TREE_CUTTING_THRESHOLD`)
 * **Mecánica**: Un agente con hacha propia (la agarra por contacto; queda en el mapa para los demás) corta golpeando (acción `hit` > 0,5)
 * **Golpes requeridos**: 3 (`TREE_HITS_TO_CUT`), con 120 ticks entre golpes al mismo árbol; se suman los de todos los agentes y corta el que da el último
+* **Alcance**: el golpe cuenta a menos de 25 px de la esquina de arriba a la izquierda del árbol, no de su centro: el árbol se golpea desde arriba o desde la izquierda
 * **Recompensas**:
   * Fitness: +15 (`TREE_CUT_REWARD`)
   * Comida: +20 manzanas generadas
@@ -514,7 +517,8 @@ Los flags pisan los valores de `config.py` (`python main.py --help` los lista):
 | `--acercarse-camino` | La recompensa por acercarse mide la distancia por el camino libre, no la recta. Va con `--acercarse`. Pisa `ACERCARSE_CAMINO`. |
 | `--fitness-sin-tope` | La selección ordena por la suma de los términos del fitness, sin el tope de 100. Pisa `FITNESS_SIN_TOPE`. |
 | `--comida-rebrota` | Cada manzana comida vuelve a los 250 ticks, en otro lugar al azar. Pisa `COMIDA_REBROTA`. |
-| `--csv RUTA` | Dónde escribir el CSV. Por defecto, `results/corrida_s<semilla>_<modo>[_acercarse[_camino]][_curriculo][_deslizar][_fortalezas_moviles][_brujula_camino][_sin_tope][_rebrota]_<evolucion\|sin_evolucion>.csv`. |
+| `--sensor-arbol` | Dos entradas más de la red: con el hacha, la dirección y la distancia al árbol más cercano. Pisa `SENSOR_ARBOL`. |
+| `--csv RUTA` | Dónde escribir el CSV. Por defecto, `results/corrida_s<semilla>_<modo>[_acercarse[_camino]][_curriculo][_deslizar][_fortalezas_moviles][_brujula_camino][_sin_tope][_rebrota][_sensor_arbol]_<evolucion\|sin_evolucion>.csv`. |
 
 Toda corrida, con ventana o sin ella, deja un CSV con una fila por generación: modo, si la
 recompensa por acercarse estaba prendida, la etapa con la que nació la generación, fitness,
@@ -537,7 +541,7 @@ grupo (modo × evolución): fitness y manzanas por agente en las primeras y las 
 generaciones, supervivencia, agentes con llave roja, etapa máxima del puzzle y cofre. Y tres
 comparaciones pareadas por semilla: en cada modo, si la evolución supera a la línea base; y si el
 guiado tiene más que el autónomo. Con 5 semillas y 30 generaciones (20 corridas) tardó 16,5
-minutos en una máquina de 12 núcleos. `--acercarse`, `--curriculo`, `--deslizar`, `--fortalezas-moviles`, `--brujula-camino`, `--acercarse-camino`, `--fitness-sin-tope` y `--comida-rebrota` pasan a todas las
+minutos en una máquina de 12 núcleos. `--acercarse`, `--curriculo`, `--deslizar`, `--fortalezas-moviles`, `--brujula-camino`, `--acercarse-camino`, `--fitness-sin-tope`, `--comida-rebrota` y `--sensor-arbol` pasan a todas las
 corridas; el resumen dice cuáles estaban prendidas, suma por corrida la puerta de madera y la llave roja por
 1.000 px de recorrido, y en el autónomo aplica el criterio del ítem 5 del BACKLOG (¿aprende a pasar
 la puerta de madera?).

@@ -24,7 +24,7 @@ Envuelve, sin consumir azar:
   fitness; con reloj=R, el control de igual costo (docs/qa/AnalisisQA.md#varias-evaluaciones).
 
 Uso, desde la raíz del repo:
-    python mediciones/medir_puerta.py . SALIDA SEMILLA {evolucion|sin_evolucion} GENERACIONES [acercarse] [deslizar] [fortalezas-moviles] [laboratorio] [curriculo30] [curriculo=N] [sens-etapa0] [sens-golpe] [hierro] [brujula-camino] [acercarse-camino] [fitness-sin-tope] [comida-rebrota] [hacha] [cruce=X] [pesos=NOMBRE:VALOR,...] [congelar=G] [evaluaciones=K] [reloj=R]
+    python mediciones/medir_puerta.py . SALIDA SEMILLA {evolucion|sin_evolucion} GENERACIONES [acercarse] [deslizar] [fortalezas-moviles] [laboratorio] [curriculo30] [curriculo=N] [sens-etapa0] [sens-golpe] [hierro] [brujula-camino] [acercarse-camino] [fitness-sin-tope] [comida-rebrota] [hacha] [sensor-arbol] [cruce=X] [pesos=NOMBRE:VALOR,...] [congelar=G] [evaluaciones=K] [reloj=R]
 acercarse, deslizar y fortalezas-moviles le pasan --acercarse, --deslizar y --fortalezas-moviles a
 main.py (con las fortalezas móviles, la geometría y el seguidor miran la puerta de cada generación, y
 geometria_*.csv dice dónde está, puerta_x y puerta_y). laboratorio es el laboratorio de la
@@ -87,6 +87,13 @@ _try_cut_tree con el hacha se predice antes (golpes y corte) y va contra MEDICIO
 ar_cortes contra arboles_cortados de cada generación y ar_t_hacha contra tiene_hacha. geometria_*.csv suma ar_arboles (los
 árboles del mapa). Envuelve World.check_axe_pickup, World.process_tree_hit, World.process_hut_hit y
 AdvancedAgent._try_cut_tree, sin consumir azar. Sin el argumento, los tres CSV son los de antes.
+sensor-arbol le pasa --sensor-arbol a main.py (el sensor al árbol, spec HACHA_Y_ARBOLES: la red tiene 13 entradas), suma
+arbol_ al nombre después de rebrota_ y la columna sensor_arbol a agentes_*.csv y a geometria_*.csv. En cada percepción
+recalcula aparte los sensores 12 y 13 (con el hacha, la dirección y la distancia al más cercano de los puntos a
+SENSOR_ARBOL_AFUERA px afuera de la esquina de los árboles que se pueden cortar; sin ella, 0 y 1) y los compara con los que
+vio la red: lo distinto va a MEDICION inconsistencias. Al final
+imprime "SENSOR_ARBOL": las percepciones con el hacha y, de esas, con el árbol a la vista (distancia < 1). Sin el
+argumento, los tres CSV son los de antes.
 cruce=X fija CROSSOVER_RATE en X (el resto de los
 hijos sale por copia de un padre; la mutación, igual). pesos= fija parámetros numéricos de config.py
 antes de main.main(), por ejemplo pesos=FITNESS_ACERCARSE:40,FITNESS_ANTI_CIRCLE:9 (el rebalance del
@@ -144,6 +151,7 @@ if acercarse_camino and not acercarse:
 sin_tope = "fitness-sin-tope" in sys.argv[6:]
 rebrota = "comida-rebrota" in sys.argv[6:]
 hacha = "hacha" in sys.argv[6:]
+sensor_arbol = "sensor-arbol" in sys.argv[6:]
 curriculo30 = "curriculo30" in sys.argv[6:]
 curriculo = next((int(a[len("curriculo="):]) for a in sys.argv[6:] if a.startswith("curriculo=")), None)
 if curriculo is not None and (curriculo30 or curriculo < 1):
@@ -206,6 +214,7 @@ REBROTES = [0]    # con comida-rebrota: las manzanas que volvieron en la generac
 TICK = [0]        # el tick del último act(): el de agarrar el hacha, que main.py llama justo después
 ARBOLES = dict(lista=None, xy=None)  # con hacha: los árboles de la generación y sus esquinas, en un array
 ULTIMO = {}       # con hacha: lo que hizo la última llamada a process_tree_hit, (golpes, cortes)
+SENSOR = dict(con_hacha=0, a_la_vista=0)  # con sensor-arbol: percepciones con el hacha, y con el árbol a la vista
 
 
 def hash_pesos(cerebro):
@@ -275,7 +284,34 @@ _perceive = AdvancedAgent.perceive
 def perceive(self, world, other_agents):
     p = _perceive(self, world, other_agents)
     self._med_percepcion = p  # la que va a usar decide(); main.py llama a act() justo después
+    if sensor_arbol:
+        controlar_sensor_arbol(self, world, p)
     return p
+
+
+def controlar_sensor_arbol(agente, world, p):
+    """Con sensor-arbol: los sensores 12 y 13 recalculados aparte, contra los que vio la red. Con el hacha, la
+    dirección relativa al rumbo y la distancia sobre la visión, hasta 1, al más cercano de los puntos a
+    SENSOR_ARBOL_AFUERA px afuera de la esquina (en diagonal, arriba a la izquierda) de los árboles que se pueden
+    cortar; sin el hacha o sin árbol, 0 y 1. Solo lee el estado, sin azar."""
+    if len(p) != 13:
+        INCONS[0] += 1  # la red no tiene las 13 entradas
+        return
+    k = SimulationConfig.SENSOR_ARBOL_AFUERA
+    puntos = [(t.x - k, t.y - k) for t in world.trees if t.can_be_cut and not t.is_cut] if agente.tiene_hacha else []
+    if puntos:
+        ex, ey = min(puntos, key=lambda e: (e[0] - agente.x) ** 2 + (e[1] - agente.y) ** 2)
+        d = math.hypot(ex - agente.x, ey - agente.y)
+        rel = (math.atan2(ey - agente.y, ex - agente.x) - agente.angle + math.pi) % (2 * math.pi) - math.pi
+        esperado = (rel / math.pi, min(d / agente.vision_range, 1.0))
+    else:
+        esperado = (0.0, 1.0)
+    # La dirección, como ángulo: cerca de ±1 (el árbol justo atrás) las dos formas de normalizar pueden dar 1 y −1
+    if (abs((p[11] - esperado[0] + 1) % 2 - 1) > 1e-5) or abs(p[12] - esperado[1]) > 1e-5:
+        INCONS[0] += 1  # el sensor al árbol no es el punto más cercano
+    if agente.tiene_hacha:
+        SENSOR['con_hacha'] += 1
+        SENSOR['a_la_vista'] += int(p[12] < 1.0)
 
 
 def giro(salidas):
@@ -1038,7 +1074,8 @@ etiqueta_pesos = "pesos-" + "-".join(f"{k.replace('FITNESS_', '')}{v:g}" for k, 
 nombre = (f"s{semilla}_{'acercarse_' if acercarse else ''}{'camino_' if acercarse_camino else ''}"
           f"{'deslizar_' if deslizar else ''}"
           f"{'moviles_' if moviles else ''}{'brujula_camino_' if brujula else ''}{'sin_tope_' if sin_tope else ''}"
-          f"{'rebrota_' if rebrota else ''}{'laboratorio_' if laboratorio else ''}{'curriculo30_' if curriculo30 else ''}"
+          f"{'rebrota_' if rebrota else ''}{'arbol_' if sensor_arbol else ''}"
+          f"{'laboratorio_' if laboratorio else ''}{'curriculo30_' if curriculo30 else ''}"
           f"{f'curriculo{curriculo}_' if curriculo is not None else ''}"
           f"{f'cruce{cruce}_' if cruce is not None else ''}{etiqueta_pesos}"
           f"{f'congelar{congelar}_' if congelar is not None else ''}"
@@ -1060,6 +1097,8 @@ if sin_tope:
     argv.append("--fitness-sin-tope")
 if rebrota:
     argv.append("--comida-rebrota")
+if sensor_arbol:
+    argv.append("--sensor-arbol")
 if tipo == "sin_evolucion":
     argv.append("--sin-evolucion")
 main.main(argv)
@@ -1086,6 +1125,8 @@ for f in FILAS:
         f["fitness_sin_tope"] = 1
     if rebrota:  # igual
         f["comida_rebrota"] = 1
+    if sensor_arbol:  # igual
+        f["sensor_arbol"] = 1
 for g in GEOM:
     g["deslizar"] = int(deslizar)
     g["fortalezas_moviles"] = int(moviles)
@@ -1098,6 +1139,8 @@ for g in GEOM:
         g["fitness_sin_tope"] = 1
     if rebrota:
         g["comida_rebrota"] = 1
+    if sensor_arbol:
+        g["sensor_arbol"] = 1
 with open(os.path.join(salida, f"agentes_{nombre}.csv"), "w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, fieldnames=list(FILAS[0].keys()))
     w.writeheader()
@@ -1122,4 +1165,6 @@ if evaluaciones > 1:
 print(f"ENERGIA_GOLPE golpeando: {ENERGIA['golpe_ticks']} ticks, {ENERGIA['golpe_extra'] / max(1, ENERGIA['golpe_ticks']):.6f}"
       f" por tick | sin golpear: {ENERGIA['sin_ticks']} ticks, {ENERGIA['sin_extra'] / max(1, ENERGIA['sin_ticks']):.6f} por tick"
       f" (HIT_ENERGY_COST={SimulationConfig.HIT_ENERGY_COST})")
+if sensor_arbol:
+    print(f"SENSOR_ARBOL percepciones con el hacha: {SENSOR['con_hacha']}, con el árbol a la vista: {SENSOR['a_la_vista']}")
 print(f"MEDICION inconsistencias={INCONS[0]} filas={len(FILAS)}")

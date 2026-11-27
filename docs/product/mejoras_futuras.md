@@ -230,6 +230,11 @@ reglas del mundo: cambian solo si el diagnóstico muestra que traban talar, de a
   - la espera del agente después de cortar o de destruir una casita (120 ticks) es **la misma** que la de golpear una
     puerta (`last_tree_hit_tick`), y la puerta abierta la pone también para los árboles;
   - **un corte frena a todos:** 30 ticks sin golpes a ningún árbol ni casita en todo el mapa (`last_tree_cut_tick`).
+- [ ] **La guía del modo guiado lleva a la esquina del árbol** (`_find_nearest_cuttable_tree`, `decide()`), y la esquina es
+  el borde del tronco: el seguidor perfecto que va a la esquina, deslizando, llega a golpe solo el 69% de las veces (los
+  demás quedan pegados al tronco a la derecha o abajo, a 26-28 px). El sensor al árbol apunta 8 px afuera y llega el 95%
+  (spec, "El sensor al árbol", Sesión 2, 2026-11-27). Fuera de alcance: el guiado no se toca. Cambiarlo cambia la corrida
+  del guiado.
 - [ ] **Código muerto en `Obstacle.hit`** (`obstacles.py:132-136`): la rama de los árboles, con el 3 fijo, no la llama nadie
   (los árboles se golpean con `Tree.hit`, en `world.py`; `Obstacle.hit` solo lo llaman las casitas). Sacarla no cambia la
   simulación.
