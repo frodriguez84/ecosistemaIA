@@ -41,7 +41,7 @@ Decidido con Fer al escribir el [spec](../specs/active/MODO_GUIADO_Y_AUTONOMO.md
 
 - [ ] **Colisión centrada con el estanque y el perímetro (DIAG-30):** al moverse, el agente mira una caja que va de su posición hacia abajo y a la derecha, y puede meterse medio cuerpo en el estanque. Apareció el 2026-11-14 en el bloque A, al verificar la ubicación de agentes (que ya usa una caja centrada). Cambiarlo cambia la simulación: va con una medición.
 - [ ] **Código sin uso en `obstacles.py`:** la clase `Axe` (el hacha es un dict de `world.py`) y, desde el bloque B (2026-11-15), `Key.collect` y `Key.collected`: las llaves quedan en el mapa y nadie las recoge. El dibujo todavía mira `collected`. Sacarlo no cambia la simulación.
-- [ ] **Parámetros de `config.py` que no mandan:** `TREE_HITS_TO_CUT` (dice 2; el árbol pide 3, fijo en `src/world/world.py:29`), `STATS_UPDATE_FREQUENCY` y `PARTICLE_UPDATE_FREQUENCY` no los lee nadie; `PERIMETER_MARGIN` y `BASE_SPRITE_SIZE` solo los usan métodos que `print_config()` imprime al arrancar. Apareció el 2026-11-15 en el QA de cierre. Que el árbol lea `TREE_HITS_TO_CUT` puesto en 3 no cambia la simulación; en 2, sí (va con una medición). Los otros cuatro son del dibujo o de la consola: sacarlos o conectarlos no toca la simulación. De paso: los comentarios de `config.py:111` y de `_generate_fortresses` (`world.py`) dicen que la fortaleza chica es de 4x5, y los muros la arman de 5x5.
+- [ ] **Parámetros de `config.py` que no mandan:** `STATS_UPDATE_FREQUENCY` y `PARTICLE_UPDATE_FREQUENCY` no los lee nadie; `PERIMETER_MARGIN` y `BASE_SPRITE_SIZE` solo los usan métodos que `print_config()` imprime al arrancar. Apareció el 2026-11-15 en el QA de cierre. `TREE_HITS_TO_CUT` salió de la lista el 2026-11-26: el árbol lo lee, puesto en 3, con el mismo CSV byte a byte (spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md), decisión 7; [AnalisisQA](../qa/AnalisisQA.md#hacha-referencia)). Los otros cuatro son del dibujo o de la consola: sacarlos o conectarlos no toca la simulación. De paso: los comentarios de `config.py:111` y de `_generate_fortresses` (`world.py`) dicen que la fortaleza chica es de 4x5, y los muros la arman de 5x5.
 - [ ] **Sueltos del QA de cierre** (2026-11-15, detalle en [AnalisisQA](../qa/AnalisisQA.md#qa-modo-guiado-y-autonomo)): el popup decía cuántos agentes de la generación abrieron el cofre, pero no la primera generación de la corrida (la decisión 11 la pide): resuelto el 2026-11-15, el popup salió y el boletín final la dice (spec *Pantallas para ver aprender*); `_try_hit_door` comparte con el corte el cooldown de 120 ticks del agente, así que después de cortar un árbol o de abrir una puerta no puede golpear la siguiente por 120 ticks (ya era así antes del spec; cambiarlo cambia la simulación; en la [medición de la puerta](../qa/AnalisisQA.md#medicion-puerta-madera), con el currículo, después de cortar no frenó ningún golpe, y el de los primeros 120 ticks de cada generación solo demora a los que nacen cerca); el README dice que la mutación es del 30% y el genético la sube a 50% cuando la diversidad baja de 0,15.
 
 ## Fuera de alcance del spec Que el puzzle se pueda aprender — 2026-11-15
@@ -207,11 +207,29 @@ Decidido con Fer al armar el spec [Que aprendan el puzzle solos](../specs/done/P
 cofre, como primer paso después de la cadena del puzzle. Lo que dice el código hoy, para la sesión que lo tome:
 
 - [ ] **Talar, con lo que hay:** cortar pide golpear y el hacha propia (se agarra por contacto, a 30 px, y queda en el
-  mapa), y se puede solo cuando quedan 30 manzanas o menos sin comer (`TREE_CUTTING_THRESHOLD`). Son 3 golpes (fijo en
-  `world.py:35`: `TREE_HITS_TO_CUT` no lo lee nadie), con 120 ticks entre golpes al mismo árbol y 30 entre cortes para
+  mapa), y se puede solo cuando quedan 30 manzanas o menos sin comer (`TREE_CUTTING_THRESHOLD`). Son 3 golpes (desde el
+  2026-11-26, `TREE_HITS_TO_CUT`; antes, fijo en `world.py:35`), con 120 ticks entre golpes al mismo árbol y 30 entre cortes para
   todo el mundo (un corte frena a todos). Cortar suelta 20 manzanas (`TREE_CUT_FOOD_REWARD`) en lugares al azar del
   mapa, que son para todos: al que corta, la selección le paga solo los 15 de `TREE_CUT_REWARD`. Cortar también le pone
   al agente 120 ticks sin poder golpear la puerta. **La red no ve el hacha ni los árboles:** la brújula apunta a los pasos
   del puzzle, y el sensor 4 es la distancia al obstáculo más cercano, sin dirección. Aprender a talar probablemente pida
   un sensor nuevo, que cambia la red (11 entradas). En la referencia del spec (sin la llave dada) se cortaron 39, 4, 9, 1
   y 6 árboles en las 150 generaciones de cada semilla (`arboles_cortados`), y 0 en su línea base.
+
+## Aparecido en El hacha y los árboles — 2026-11-26
+
+Del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md). Por la decisión 7, las rarezas del árbol quedan como
+reglas del mundo: cambian solo si el diagnóstico muestra que traban talar, de a una y con su switch.
+
+- [ ] **Las rarezas del árbol, sin tocar** (`world.process_tree_hit`, `world.py:899`):
+  - el golpe se mide contra la **esquina de arriba a la izquierda** del árbol (`tree.x`, `tree.y`), no contra su centro:
+    con el radio del agente, se golpea solo desde arriba o desde la izquierda (a las casitas se les mide el centro);
+  - los golpes de varios agentes al mismo árbol **se suman**, y el corte (con su pago) es del que da el último;
+  - **un mismo golpe cuenta en varios árboles:** si no corta, el loop sigue, y suma un golpe a cada árbol a menos de 25 px
+    de su esquina con la espera cumplida (apareció al escribir la medición del hacha, Sesión 1);
+  - la espera del agente después de cortar o de destruir una casita (120 ticks) es **la misma** que la de golpear una
+    puerta (`last_tree_hit_tick`), y la puerta abierta la pone también para los árboles;
+  - **un corte frena a todos:** 30 ticks sin golpes a ningún árbol ni casita en todo el mapa (`last_tree_cut_tick`).
+- [ ] **Código muerto en `Obstacle.hit`** (`obstacles.py:132-136`): la rama de los árboles, con el 3 fijo, no la llama nadie
+  (los árboles se golpean con `Tree.hit`, en `world.py`; `Obstacle.hit` solo lo llaman las casitas). Sacarla no cambia la
+  simulación.

@@ -364,7 +364,7 @@ Tres switches en `config.py`, apagados por defecto e independientes, que valen p
 
 * **Activación**: Cuando quedan ≤30 manzanas en el mundo (`TREE_CUTTING_THRESHOLD`)
 * **Mecánica**: Un agente con hacha propia (la agarra por contacto; queda en el mapa para los demás) corta golpeando (acción `hit` > 0,5)
-* **Golpes requeridos**: 3 (fijo en el código: el `TREE_HITS_TO_CUT` de `config.py` no se lee)
+* **Golpes requeridos**: 3 (`TREE_HITS_TO_CUT`), con 120 ticks entre golpes al mismo árbol; se suman los de todos los agentes y corta el que da el último
 * **Recompensas**:
   * Fitness: +15 (`TREE_CUT_REWARD`)
   * Comida: +20 manzanas generadas

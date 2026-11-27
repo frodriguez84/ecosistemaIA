@@ -6981,3 +6981,129 @@ Los tres PARCIAL, y por qué no cuentan:
 
 **Fuera de criterio** (sin gap): las medidas independientes de los pasos 4 y 6 se informan pero no distinguen nada mientras
 la línea base dé 0. Si el hacha y los árboles usan la misma referencia, conviene fijar antes una medida que sí agregue.
+
+<a id="hacha-referencia"></a>
+## El hacha y los árboles: la referencia sin el umbral de comida, NU contra NUB0 (2026-11-26)
+
+**La pregunta** (sesión 1 del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md), el bloque 1: HACHA-01 a
+06): sin el umbral de comida, con una línea base que también puede talar, ¿el modo autónomo aprende a talar? ¿Y la cadena
+del puzzle (los pasos 2 a 6) sigue pasando? Con el umbral, la referencia final (NT) tala 0,6 · 0,8 · 1,0 · 0 · 0,6 árboles
+por generación en las 146-150 y su línea base (NCB0) ninguno, porque nunca le quedan 30 manzanas o menos: con el criterio
+de abajo, NT pasaría en 1 de 5.
+
+**Dos cambios antes de correr, que no cambian la corrida:**
+- **`TREE_HITS_TO_CUT` leído, en 3** (la decisión 7, HACHA-02): `Tree.should_be_cut` (`world.py:33`) tenía el 3 fijo y
+  `config.py` decía 2, sin que nadie lo leyera (LEC-010). Ahora lo lee, y en `config.py` vale 3. Dos tests nuevos en
+  `tests/test_arboles.py`, que fallaron contra el código de antes: con 3, el árbol cae con el tercer golpe que le cuenta, no
+  con el segundo; con 2 (monkeypatch), con el segundo. `Obstacle.hit` (`obstacles.py:134`) tiene otra rama de árbol con el
+  3 fijo, pero solo la llaman las casitas: es código muerto, anotado en mejoras futuras.
+- **La medición del hacha** (la decisión 6, HACHA-01): el argumento `hacha` de `medir_puerta.py` (su docstring). Envuelve,
+  sin consumir azar, `World.check_axe_pickup`, `World.process_tree_hit`, `World.process_hut_hit` y
+  `AdvancedAgent._try_cut_tree`, y suma a `agentes_*.csv`, por agente: `ar_t_hacha` (el tick en que agarra el hacha),
+  `ar_golpes` (los golpes que le contaron a un árbol), `ar_cortes` (los árboles que cortó: el golpe número
+  `TREE_HITS_TO_CUT`, aunque los anteriores fueran de otros), `ar_ticks_25` y `ar_ticks_golpe_25` (los ticks con el hacha a
+  menos de 25 px de la esquina de un árbol sin cortar, la regla del mundo, y de esos, golpeando), `ar_ticks` y
+  `ar_ticks_golpe` (todos los ticks con el hacha, y golpeando), qué frenó cada golpe a distancia que no contó
+  (`ar_bloq_agente`, la espera del agente, compartida con la puerta; `ar_bloq_mapa`, los 30 ticks después de cualquier
+  corte; `ar_bloq_arbol`, los 120 ticks del árbol) y `ar_casitas`; a `geometria_*.csv`, `ar_arboles`. Cada llamada a
+  `_try_cut_tree` con el hacha se predice antes (golpes y corte, replicando el loop de `process_tree_hit`) y va contra
+  `MEDICION inconsistencias`, igual que la suma de `ar_cortes` contra `arboles_cortados` de cada generación y `ar_t_hacha`
+  contra `tiene_hacha`. Cuatro tests en `tests/test_arboles.py`, con una corrida corta sin evolución con y sin el
+  argumento: el mismo `corrida_*.csv` byte a byte, las columnas de antes iguales, 0 inconsistencias.
+
+**Una rareza más del árbol,** que el spec no tenía: si un golpe no corta, `process_tree_hit` sigue el loop, así que un mismo
+golpe cuenta en todos los árboles a menos de 25 px de su esquina con la espera cumplida. Queda como regla del mundo, con las
+otras de la decisión 7 (anotada en mejoras futuras).
+
+**Los controles, con corridas cortas** (las 5 a la vez; `P` es el `pesos=` de NT):
+- **El antes,** con el código de `afcebf3`, en `results/hacha_antes/`: **c9** y **b9** (NT y NCB0, semilla 5, 6
+  generaciones; los comandos de la Sesión 10 del spec anterior) dan los 6 CSV de `results/sesion11_final/` (sus SHA-256, en
+  [la comida que rebrota](#rebrota)); **u9** y **ub9** (c9 y b9 con `,TREE_CUTTING_THRESHOLD:9999` en `pesos=`, la
+  configuración de NU y NUB0) y **g7** (`main.py --sin-ventana --generaciones 3 --semilla 7`, la corrida por defecto, en el
+  modo guiado). 0 inconsistencias. **En ninguna se corta un árbol:** u9 y ub9 dan el mismo `corrida_*.csv` y
+  `geometria_*.csv` que c9 y b9 (en `agentes_*.csv` cambia solo la columna `pesos`).
+- **El después,** con el código nuevo, en `results/hacha_despues/`: las cinco, byte a byte iguales al antes. **u9h** y
+  **ub9h** (u9 y ub9 con `hacha`): el mismo `corrida_*.csv` que u9 y ub9, y las columnas de antes de `agentes_*.csv` y
+  `geometria_*.csv`, iguales. Ahí sí se golpea: en u9h, en la generación 6, 11 golpes contados y 141 frenados por la espera
+  del árbol; en ub9h, 1 golpe, 5 frenados por la espera del agente y 27 por la del árbol; ningún corte. 0 inconsistencias.
+- **El control que corta** (LEC-029: las cortas no cortan nada): **n4** y **n4h**, NT semilla 4, 14 generaciones, sin y con
+  `hacha`. En la referencia publicada, la semilla 4 corta en las generaciones 9, 12, 13 y 14. Los dos `corrida_*.csv` son
+  byte a byte las primeras 14 filas del publicado (`results/corrida_final_20261124/`): **`TREE_HITS_TO_CUT` en 3 corta
+  igual que el 3 fijo, y la medición no cambia la corrida.** En `agentes_*.csv`, las columnas publicadas son iguales salvo
+  `aporte` en la generación 14, la última de la corrida corta (no evoluciona). Con `hacha`, `ar_cortes` da 1 en la 9, la
+  12, la 13 y la 14, como `arboles_cortados`, y 0 inconsistencias con los cortes: la predicción acierta también cuando
+  corta.
+- **Con el código final** (las dos columnas de la condicional, `ar_ticks` y `ar_ticks_golpe`, sumadas después), u9h, ub9h y
+  n4h otra vez, en `results/hacha_final/`: los mismos `corrida_*.csv`, las demás columnas iguales y 0 inconsistencias. La
+  condicional no da 0 al azar: en ub9h golpean en el 23% de sus ticks con el hacha y en el 14% de los que están a golpe de
+  un árbol; en u9h, 31% y 42%.
+
+<details><summary>SHA-256 de las corridas cortas (antes = después)</summary>
+
+| Corrida | `corrida_*.csv` | `agentes_*.csv` | `geometria_*.csv` |
+|---|---|---|---|
+| c9 | `845c5d6b8817828dc95e537b9bd33d0810a72bc79eb4fc977e25f1f281cd3889` | `bd59c3a6dae7f4985deab3bf953518ceaf8727e9feb48560bd4d1fff4c01e2df` | `bf098949328ba490a38ff92e58a8df83f447dca5c8eaf2ef6f56500a85d40d05` |
+| b9 | `cd8e1b0f3f42d304a21344cfbb29d91044d380bab18a790f7eedcb8d12d156cd` | `5045493553b9b21aafaf0f4f9ed6eb1ddd2027426196d874b66a6deff44da7bd` | `f75e458816ce3d0468747900ce841b4c0c4a2e26262b5e59d0d18b468b5dda46` |
+| u9 | `845c5d6b8817828dc95e537b9bd33d0810a72bc79eb4fc977e25f1f281cd3889` | `a24224331389fe557b915aae0813b89aab601b2e071002c1d5a37340ff6588b2` | `bf098949328ba490a38ff92e58a8df83f447dca5c8eaf2ef6f56500a85d40d05` |
+| ub9 | `cd8e1b0f3f42d304a21344cfbb29d91044d380bab18a790f7eedcb8d12d156cd` | `d7a23cba0afc14e8caecb865dbec9e50737f7cfae2181be6e58e784013ba029a` | `f75e458816ce3d0468747900ce841b4c0c4a2e26262b5e59d0d18b468b5dda46` |
+| g7 | `2fe0604cbc596227b71586a0dc10c5bb69443a3f6d7458e066e4cbe1620f5688` (el CSV de `main.py`) | | |
+| n4, n4h | `85bac7f4ad150b90cf14933da02d1cec5953cc366b571421835f0e818a237969` (las primeras 14 filas del publicado) | | |
+
+</details>
+
+**Diseño.** La decisión 3 del spec: un solo cambio contra NT, el umbral fuera (`TREE_CUTTING_THRESHOLD:9999` en `pesos=`),
+con `hacha`, que solo mide. **La línea base cambia:** sin el umbral, los agentes sin evolución también pueden talar, así que
+NCB0 deja de ser la línea base y la tanda lleva la suya. 10 corridas, a la vez, en `results/medicion_hacha_20261126/`:
+- **NU:** `medir_puerta.py . results/medicion_hacha_20261126 S evolucion 150 acercarse deslizar fortalezas-moviles
+  curriculo=30 sens-etapa0 sens-golpe cruce=0.2
+  pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999 hierro
+  brujula-camino acercarse-camino fitness-sin-tope hacha`;
+- **NUB0:** `medir_puerta.py . results/medicion_hacha_20261126 S sin_evolucion 150 acercarse deslizar fortalezas-moviles
+  curriculo=30 sens-etapa0 sens-golpe
+  pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999 hierro
+  brujula-camino hacha`.
+- NT y NCB0 no se corren: van sin criterio, desde `results/corrida_final_20261124/` (sus SHA-256, en [el fitness sin
+  tope](#sin-tope) y en [la brújula por el camino](#brujula-camino)).
+
+La ruta más larga queda en 252 caracteres (< 260, LEC-026); un `pesos=` más largo en otra tanda no entraría.
+
+**Criterio, fijado antes de lanzar** (gens 146-150; por semilla, NU contra NUB0 de la misma semilla):
+1. **Talar** (la decisión 5, HACHA-06): `arboles_cortados` por generación, **al menos 1 y más que NUB0** (un empate no
+   cuenta), **en 4 de 5 semillas**. Se lee con dos medidas independientes (LEC-018), cada una NU por arriba de NUB0 en 4 de
+   5:
+   - **a. la de la decisión 5:** de los agentes que agarran el hacha en la ventana, la parte que corta al menos un árbol
+     (`ar_cortes` ≥ 1). Separa cortar de agarrar el hacha;
+   - **b. la condicional** (pedida por Fer el 2026-11-26, antes de lanzar): de los agentes con el hacha que pasan a golpe de
+     un árbol, por agente, la parte de esos ticks en que golpea menos la parte de todos sus ticks con el hacha en que
+     golpea, promediada en la semilla. Al azar tiene que dar alrededor de 0; si aprendieron a talar, positiva. **Por qué hace
+     falta** (LEC-024): en ub9h, 6 agentes agarraron el hacha, hubo 1 golpe y ningún corte, así que en NUB0 la medida (a)
+     va a dar 0% o casi, y entonces se cumple apenas NU corta algo, sin agregar nada (lo advirtió el QA del spec anterior).
+     Y golpear más al lado de un árbol, sin restarle lo que golpean en general, tampoco agrega: NT golpea en el 51% al 85%
+     de los ticks y NCB0 en el 36% (`ENERGIA_GOLPE` de la corrida final).
+   - Una semilla donde NUB0 no tiene casos en la ventana (agentes con hacha, para la a; con hacha y a golpe de un árbol,
+     para la b) no se compara; si quedan menos de 4 comparables, la medida se informa sin comparar. **Casos esperados en
+     NUB0:** no hay una línea base publicada con el hacha medida; en ub9h, de 0 a 2 agentes con hacha por generación (1 · 1
+     · 0 · 1 · 2 · 2), y los agentes sin evolución viven lo mismo en las 146-150 que al principio (~1.030 ticks en NCB0):
+     unos 5 a 10 por semilla en la ventana, y menos para la b. Si (a) da 0% en NUB0 en todas, se anota que no agrega.
+   - **Talar está aprendido si cumple el criterio y la condicional (b) acompaña.** La (a) se lee al lado: si las dos
+     acompañan, mejor. Si pasa el criterio sin la (b), se anota así y lo decide Fer.
+2. **La cadena** (la decisión 4, HACHA-04): cada paso 2 a 6 (`agentes_llave_roja`, `agentes_puerta_madera`,
+   `agentes_llave_dorada`, `agentes_puerta_hierro`, `agentes_cofre`), **al menos 1 agente por generación y más que NUB0, en
+   4 de 5**. Si alguno deja de pasar, sacar el umbral le cuesta la cadena: se anota, NU no va a la referencia como está, y
+   lo decide Fer.
+- **Qué diría cada resultado:**
+  - **talar pasa y la cadena también:** NU cumple el bloque 1 (talar aprendido en la referencia, con la cadena). Si NU
+    queda como la referencia, lo decide Fer (decisión 9);
+  - **talar no pasa y la cadena sí:** NU es la referencia candidata, y lo que sigue es diagnosticar dónde se traba talar
+    con lo que mide `hacha` (agarrarla, llegar al árbol, golpear ahí, las esperas) para elegir un cambio (decisión 8: un
+    sensor nuevo, el pago de talar o una rareza de la decisión 7). Lo elige Fer;
+  - **la cadena cae:** lo decide Fer (decisión 4);
+  - **si NUB0 tala 1 árbol por generación o más:** la línea base tala sola, sin aprender; el criterio pide más que ella, y se
+    informa.
+- **Se informan, sin criterio** (HACHA-05): el hacha por ventana y por semilla (cuántos la agarran por generación y en qué
+  tick, los ticks a golpe de un árbol, la parte golpeando ahí, los golpes, los cortes, qué frena los golpes, la condicional
+  y las casitas); NU contra NT y NUB0 contra NCB0 (los árboles, la cadena, las manzanas, la edad y los ticks, por
+  ventana); el tiempo de cada corrida.
+- **El script,** `mediciones/analizar_hacha.py` (con `conteo`, lo que se anota antes de leer), probado antes de lanzar: con
+  la tanda de la corrida final como si fuera NU y NUB0 (sin las columnas `ar_`), da lo publicado (la cadena de NT y NCB0
+  en las 146-150 y los árboles de NT) con 0 errores; con u9h y ub9h (`semillas=5`), la parte del hacha, con 0 errores.

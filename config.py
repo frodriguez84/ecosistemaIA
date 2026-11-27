@@ -92,7 +92,7 @@ class SimulationConfig:
     # === SISTEMA DE CORTE DE ÁRBOLES ===
     TREE_CUTTING_ENABLED = True   # Habilitar sistema de corte
     TREE_CUTTING_THRESHOLD = 30  # Umbral para activar corte (≤30 manzanas)
-    TREE_HITS_TO_CUT = 2         # Golpes necesarios para cortar árbol
+    TREE_HITS_TO_CUT = 3         # Golpes que le tienen que contar a un árbol para cortarlo (lo lee world.Tree)
     TREE_CUT_REWARD = 15        # Fitness ganado por cortar árbol (aumentado para incentivar corte)
     TREE_CUT_FOOD_REWARD = 20      # Manzanas generadas al cortar árbol
     

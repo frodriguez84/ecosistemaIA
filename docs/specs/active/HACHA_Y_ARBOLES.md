@@ -1,6 +1,6 @@
 # Spec: El hacha y los árboles
 
-**Estado:** 🔵 Planned — decisiones cerradas con Fer el 2026-11-25
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, el bloque 1); decisiones cerradas con Fer el 2026-11-25
 **Prioridad:** Alta — es el ítem que sigue en el [BACKLOG](../../product/BACKLOG.md), decidido con Fer el 2026-11-21
 **Gate:** Ninguno (el spec anterior, [Que aprendan el puzzle solos](../done/PUZZLE_SOLOS.md), cerró el 2026-11-25)
 **Bloquea:** nada
@@ -67,7 +67,7 @@ Con Fer, el 2026-11-25.
 | 2 | **Sin el umbral de comida, sin código:** `TREE_CUTTING_THRESHOLD:9999` en el `pesos=` de la referencia y de su línea base. Los árboles se pueden cortar siempre: la línea base también puede talar, y talar deja de depender de cuánto se come. `config.py` no cambia: por defecto, el umbral sigue en 30. Las casitas mantienen el suyo. |
 | 3 | **La referencia del spec,** NU: el comando de NT con el umbral fuera. Por semilla S, de 1 a 5: `python mediciones/medir_puerta.py . SALIDA S evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2 pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999 hierro brujula-camino acercarse-camino fitness-sin-tope`, más el argumento que mide el hacha (decisión 6). **Su línea base, NUB0:** el comando de NCB0 con el mismo `pesos=`, es decir, `sin_evolucion`, sin `cruce=` ni `acercarse-camino` ni `fitness-sin-tope` (sin evolución no cambian lo que hacen). NCB0 no sirve: con el umbral fuera, los agentes sin evolución también hacen otra cosa. Es un cambio contra NT (decisión 8). Cuando un cambio pasa su criterio y Fer decide quedárselo, la corrida con ese cambio pasa a ser la referencia, con su comando en la bitácora. |
 | 4 | **La cadena no se rompe:** en la tanda de la referencia y en la tanda donde talar pase, los pasos 2 a 6 (llave roja, puerta de madera, llave dorada, puerta de hierro y cofre) cumplen el criterio común contra la línea base de esa tanda. Un cambio que hace pasar talar y rompe la cadena no va a la referencia (le pasó a comer con la comida al doble). Si la cadena no pasa en NU, la sesión lo informa y Fer decide. |
-| 5 | **"Talar aprendido"** es el criterio común ([decisión 5](../done/PUZZLE_SOLOS.md#decisiones-cerradas) del spec anterior) sobre `arboles_cortados`: en las generaciones 146 a 150, en **4 de 5 semillas** más árboles por generación que la línea base de la misma semilla, con un **tamaño mínimo** de 1 árbol por generación en promedio. **La medida independiente** (LEC-018): de los agentes que agarran el hacha, la proporción que corta al menos un árbol, en las mismas generaciones, por arriba de la de la línea base en 4 de 5 semillas. Separa cortar de agarrar el hacha: si talan más solo porque más agentes pasan por el hacha, no acompaña. Si la línea base no tiene agentes con hacha en la ventana, la medida se informa sin comparar (LEC-024). La sesión escribe los números en AnalisisQA **antes de correr**. |
+| 5 | **"Talar aprendido"** es el criterio común ([decisión 5](../done/PUZZLE_SOLOS.md#decisiones-cerradas) del spec anterior) sobre `arboles_cortados`: en las generaciones 146 a 150, en **4 de 5 semillas** más árboles por generación que la línea base de la misma semilla, con un **tamaño mínimo** de 1 árbol por generación en promedio. **La medida independiente** (LEC-018): de los agentes que agarran el hacha, la proporción que corta al menos un árbol, en las mismas generaciones, por arriba de la de la línea base en 4 de 5 semillas. Separa cortar de agarrar el hacha: si talan más solo porque más agentes pasan por el hacha, no acompaña. Si la línea base no tiene agentes con hacha en la ventana, la medida se informa sin comparar (LEC-024). **La condicional** (sumada por Fer el 2026-11-26, Sesión 1, antes de lanzar): en la línea base casi nadie golpea un árbol, así que la medida anterior va a dar 0% y se cumple apenas NU corta algo. La condicional no da 0: de los agentes con el hacha que pasan a golpe de un árbol, por agente, la parte de esos ticks en que golpea menos la parte de todos sus ticks con el hacha en que golpea, NU por arriba de NUB0 en 4 de 5. Talar está aprendido si cumple el criterio y la condicional acompaña; la otra se lee al lado. La sesión escribe los números en AnalisisQA **antes de correr**. |
 | 6 | **El hacha se informa, sin criterio:** en cada tanda, cuántos la agarran por generación y cuándo. Sirve para diagnosticar dónde se traba talar; no bloquea. Lo mide `medir_puerta.py` con un argumento nuevo que solo mide, como `hierro` y `sens-golpe`: por agente, cuándo agarra el hacha, los golpes que le contaron a un árbol, los árboles que cortó y los ticks con el hacha a distancia de golpe de un árbol. Con y sin el argumento, el CSV de `main.py` sale igual byte a byte. |
 | 7 | **Las rarezas del árbol quedan como reglas del mundo** (el golpe medido a la esquina, los golpes compartidos con el corte para el tercero, la espera compartida con la puerta): se anotan, y cambian solo si el diagnóstico muestra que traban talar, de a una y con su switch. Lo único que se arregla de entrada: el código lee `TREE_HITS_TO_CUT`, puesto en 3, y el CSV sale igual byte a byte (LEC-010). |
 | 8 | **Un cambio por vez** contra la referencia vigente (LEC-019), con el ciclo del spec anterior ([decisión 7](../done/PUZZLE_SOLOS.md#decisiones-cerradas)): medir en la referencia → si pasa, se anota; si no, diagnosticar dónde se traba (una medición) → un cambio → medirlo contra la referencia, con su criterio escrito antes. Un cambio que toca la simulación entra con un switch apagado por defecto y sus tests. Si cambia lo que hacen los agentes sin evolución (un sensor nuevo, por ejemplo: cambia la red), lleva su línea base propia, como NRB0. Lo que se puede hacer con argumentos de `medir_puerta.py` (`pesos=`, como el pago de talar), sin código. Candidatos, sin elegir: un sensor nuevo (al hacha, al árbol más cercano, si tiene el hacha), el pago de talar y las rarezas de la decisión 7. |
@@ -78,16 +78,18 @@ Con Fer, el 2026-11-25.
 
 | Qué | Estado | Dónde |
 |-----|--------|-------|
-| La referencia (NU y NUB0) | ⏳ Sin correr | |
+| La referencia (NU y NUB0) | ⏳ El criterio, escrito; la tanda, lanzada el 2026-11-26 (Sesión 1) | [la referencia sin el umbral](../../qa/AnalisisQA.md#hacha-referencia) |
 | La cadena en NU (pasos 2 a 6, decisión 4) | ⏳ Sin medir | |
 | El hacha (se informa, decisión 6) | ⏳ Sin medir | |
 | Talar (decisión 5) | ⏳ Sin medir | |
 
 ## Criterios de done (DoD)
 
-- [ ] La medición del hacha en `medir_puerta.py`, con un argumento que solo mide: el CSV de `main.py` sale igual byte a
-      byte con y sin él.
-- [ ] `TREE_HITS_TO_CUT` leído por el código, en 3, con el mismo CSV byte a byte.
+- [x] La medición del hacha en `medir_puerta.py`, con un argumento que solo mide: el CSV de `main.py` sale igual byte a
+      byte con y sin él. *(El argumento `hacha`, Sesión 1; 4 tests en `tests/test_arboles.py` y las cortas de
+      [AnalisisQA](../../qa/AnalisisQA.md#hacha-referencia).)*
+- [x] `TREE_HITS_TO_CUT` leído por el código, en 3, con el mismo CSV byte a byte. *(Sesión 1; 2 tests, y NT semilla 4, que
+      corta, da el prefijo publicado byte a byte.)*
 - [ ] La referencia (NU) y su línea base (NUB0), corridas en las 5 semillas, con sus comandos en la bitácora y los SHA-256
       de sus CSV en AnalisisQA; la cadena (decisión 4) y el hacha (decisión 6), medidos en ellas.
 - [ ] Talar cumple la decisión 5 en la referencia vigente, con la cadena cumpliendo la decisión 4 en la misma tanda; o
@@ -96,7 +98,8 @@ Con Fer, el 2026-11-25.
       si va por defecto.
 - [ ] El README dice lo que hace el modo autónomo con el hacha y los árboles, con los números de la última tanda, y es
       verdad (incluido `TREE_HITS_TO_CUT`).
-- [ ] Las rarezas que no se tocaron, anotadas en mejoras futuras.
+- [ ] Las rarezas que no se tocaron, anotadas en mejoras futuras. *(Anotadas en la Sesión 1, con una nueva: un golpe cuenta
+      en varios árboles; se revisa al cerrar, por si alguna se toca.)*
 
 ## QA manual (IDs propuestos)
 
@@ -114,8 +117,8 @@ Con Fer, el 2026-11-25.
 
 - **Medir:** `mediciones/medir_puerta.py` (sus argumentos, en su docstring) y un script de análisis por medición en
   `mediciones/`. Las reglas para medir y comparar, en [OPERACIONES](../../operations/OPERACIONES.md#medir).
-- **Tiempos:** una tanda de 150 generaciones tarda ~1 h 30 min con 5 a 10 corridas a la vez; no más de 10 a la vez, y se
-  cuentan las líneas `MEDICION` (LEC-017).
+- **Tiempos:** una tanda de 150 generaciones tarda de ~1 h 30 min a ~2 h 30 min con 5 a 10 corridas a la vez (la corrida
+  final de NT y NCB0, las 10 juntas, 2 h 17 min); no más de 10 a la vez, y se cuentan las líneas `MEDICION` (LEC-017).
 - **Los CSV** quedan en `results/` (fuera del repo): lo que otra sesión necesita comparar deja su SHA-256 en AnalisisQA.
 
 ## Prompt de cada sesión
@@ -148,3 +151,38 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
   **Trampas:** la línea base es NUB0, no NCB0 (sin el umbral, los agentes sin evolución también hacen otra cosa).
   `pesos=` pone el umbral en 9999.0 y el nombre del CSV lo lleva. Las casitas mantienen su umbral (20). Los golpes a
   un árbol se suman entre agentes: "cortó" es del que da el tercero, y la medición tiene que contar los dos.
+
+### Sesión 1 — 2026-11-25/26 — Bloque 1: la referencia (a medias: la tanda corriendo)
+
+- **Hecho** (todo en [la referencia sin el umbral](../../qa/AnalisisQA.md#hacha-referencia)):
+  - el spec, a `active/` (con el manifiesto y el BACKLOG) y la memoria `spec-en-ejecucion`;
+  - `TREE_HITS_TO_CUT` leído por `Tree.should_be_cut`, en 3 (decisión 7), con 2 tests que fallaron contra el código de
+    antes;
+  - el argumento `hacha` de `medir_puerta.py` (decisión 6), con la predicción de cada golpe y sus controles, y 4 tests;
+  - los controles con corridas cortas: c9, b9, u9, ub9 y g7 dan byte a byte lo mismo antes y después; con `hacha`, el
+    mismo CSV de `main.py`; NT semilla 4, 14 generaciones, que corta en la 9, 12, 13 y 14, da byte a byte el prefijo
+    publicado con y sin `hacha`, y 0 inconsistencias con los cortes;
+  - `mediciones/analizar_hacha.py`, probado: con la corrida final como NU y NUB0 da lo publicado, 0 errores;
+  - el criterio en AnalisisQA, antes de lanzar; el README (`TREE_HITS_TO_CUT`), mejoras futuras (las rarezas, y
+    `TREE_HITS_TO_CUT` sale de los parámetros que no mandan); la suite completa, 237 tests.
+
+  Commit: el de esta entrada, confirmado por Fer, antes de lanzar la tanda.
+- **Estados:** HACHA-01 y HACHA-02 ✅ (DoD, los dos primeros puntos); la referencia, lanzada (abajo).
+- **Decidido por Fer (2026-11-26):** sumar a la decisión 5 una medida condicional (con el hacha, cuánto más golpean al lado
+  de un árbol que en general): la de la decisión 5 va a dar 0% en NUB0, donde casi nadie golpea un árbol, y no agregaría.
+  Talar está aprendido si cumple el criterio y la condicional acompaña.
+- **Desvíos del spec:**
+  - **dos columnas más** en la medición (`ar_ticks` y `ar_ticks_golpe`), para la condicional; y las de diagnóstico que no
+    pedía la decisión 6 (`ar_ticks_golpe_25`, los tres `ar_bloq_*`, `ar_casitas`, `ar_arboles`), que salen de la predicción;
+  - **el control que corta:** las cortas no cortan ningún árbol (LEC-029), así que el de `TREE_HITS_TO_CUT` se hizo con NT
+    semilla 4 contra el CSV publicado. El test de la medición tampoco ve cortes (alguno agarra el hacha y pasa cerca);
+  - **una rareza nueva:** un golpe cuenta en varios árboles (mejoras futuras);
+  - el `git mv` lo bloqueó una vez el clasificador de permisos; Fer pidió reintentarlo y pasó.
+- **A medias:** la tanda, NU y NUB0, semillas 1 a 5, las 10 a la vez, en `results/medicion_hacha_20261126/` (`commit.txt`
+  dice desde qué commit; `inicio.txt` y `fin.txt`, cuándo), con los comandos de AnalisisQA. Se espera de 2 h a 3 h.
+- **Para verificar en producción:** N/A.
+- **Próxima sesión (si esta se corta antes de leer la tanda):** `git status -sb`; esperar `fin.txt` en la carpeta de la
+  tanda; contar las 10 líneas `MEDICION inconsistencias=0 filas=9000` (LEC-017); `python mediciones/analizar_hacha.py
+  results/medicion_hacha_20261126 results/corrida_final_20261124 results/corrida_final_20261124 conteo` (anotarlo antes de
+  leer) y después sin `conteo`; en AnalisisQA, los resultados, la lectura y los SHA-256 de los 30 CSV (los imprime el
+  script); preguntarle a Fer si NU es la referencia y qué sigue (decisión 9).

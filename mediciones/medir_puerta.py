@@ -24,7 +24,7 @@ Envuelve, sin consumir azar:
   fitness; con reloj=R, el control de igual costo (docs/qa/AnalisisQA.md#varias-evaluaciones).
 
 Uso, desde la raíz del repo:
-    python mediciones/medir_puerta.py . SALIDA SEMILLA {evolucion|sin_evolucion} GENERACIONES [acercarse] [deslizar] [fortalezas-moviles] [laboratorio] [curriculo30] [curriculo=N] [sens-etapa0] [sens-golpe] [hierro] [brujula-camino] [acercarse-camino] [fitness-sin-tope] [comida-rebrota] [cruce=X] [pesos=NOMBRE:VALOR,...] [congelar=G] [evaluaciones=K] [reloj=R]
+    python mediciones/medir_puerta.py . SALIDA SEMILLA {evolucion|sin_evolucion} GENERACIONES [acercarse] [deslizar] [fortalezas-moviles] [laboratorio] [curriculo30] [curriculo=N] [sens-etapa0] [sens-golpe] [hierro] [brujula-camino] [acercarse-camino] [fitness-sin-tope] [comida-rebrota] [hacha] [cruce=X] [pesos=NOMBRE:VALOR,...] [congelar=G] [evaluaciones=K] [reloj=R]
 acercarse, deslizar y fortalezas-moviles le pasan --acercarse, --deslizar y --fortalezas-moviles a
 main.py (con las fortalezas móviles, la geometría y el seguidor miran la puerta de cada generación, y
 geometria_*.csv dice dónde está, puerta_x y puerta_y). laboratorio es el laboratorio de la
@@ -72,6 +72,21 @@ comida-rebrota le pasa --comida-rebrota a main.py (cada manzana comida vuelve a 
 lugar al azar, spec PUZZLE_SOLOS), suma rebrota_ al nombre después de sin_tope_ y la columna comida_rebrota a
 agentes_*.csv y a geometria_*.csv, y a geometria_*.csv la columna rebrotes (las manzanas que volvieron en la generación;
 envuelve World.rebrotar_comida, sin consumir azar). Sin el argumento, los tres CSV son los de antes.
+hacha mide el hacha y los árboles (spec HACHA_Y_ARBOLES, decisión 6) en columnas propias de agentes_*.csv que empiezan
+con ar_: ar_t_hacha (el tick en que agarró el hacha; vacío si no la agarró), ar_golpes (los golpes que le contaron a un
+árbol: lo que subió el hit_count de los árboles en sus llamadas a World.process_tree_hit; un mismo golpe puede contar en
+más de un árbol), ar_cortes (los árboles que cortó: los que recibieron de él el golpe número TREE_HITS_TO_CUT, aunque los
+anteriores fueran de otros), ar_ticks_25 (los ticks con el hacha a menos de 25 px de la esquina de un árbol sin cortar, la
+regla de process_tree_hit, con la posición después de act) y ar_ticks_golpe_25 (de esos, golpeando), y ar_ticks y
+ar_ticks_golpe (todos los ticks con el hacha, y de esos, golpeando: si golpean más al lado de un árbol que en general,
+la medida condicional que pidió Fer el 2026-11-26); de cada golpe con el
+hacha a menos de 25 px de un árbol que se puede cortar, qué lo frenó si no contó (ar_bloq_agente, la espera del agente,
+que ponen cortar y abrir una puerta; ar_bloq_mapa, los 30 ticks después de cualquier corte, de árbol o de casita;
+ar_bloq_arbol, los 120 ticks entre golpes al mismo árbol), y ar_casitas (las casitas que destruyó). Cada llamada a
+_try_cut_tree con el hacha se predice antes (golpes y corte) y va contra MEDICION inconsistencias, como la suma de
+ar_cortes contra arboles_cortados de cada generación y ar_t_hacha contra tiene_hacha. geometria_*.csv suma ar_arboles (los
+árboles del mapa). Envuelve World.check_axe_pickup, World.process_tree_hit, World.process_hut_hit y
+AdvancedAgent._try_cut_tree, sin consumir azar. Sin el argumento, los tres CSV son los de antes.
 cruce=X fija CROSSOVER_RATE en X (el resto de los
 hijos sale por copia de un padre; la mutación, igual). pesos= fija parámetros numéricos de config.py
 antes de main.main(), por ejemplo pesos=FITNESS_ACERCARSE:40,FITNESS_ANTI_CIRCLE:9 (el rebalance del
@@ -128,6 +143,7 @@ if acercarse_camino and not acercarse:
     sys.exit("acercarse-camino va con acercarse: sin la recompensa por acercarse no hace nada")
 sin_tope = "fitness-sin-tope" in sys.argv[6:]
 rebrota = "comida-rebrota" in sys.argv[6:]
+hacha = "hacha" in sys.argv[6:]
 curriculo30 = "curriculo30" in sys.argv[6:]
 curriculo = next((int(a[len("curriculo="):]) for a in sys.argv[6:] if a.startswith("curriculo=")), None)
 if curriculo is not None and (curriculo30 or curriculo < 1):
@@ -187,6 +203,9 @@ DENTRO_AG = [False]  # adentro del evolve real
 LLAMADAS_DENTRO = [0]  # cruces, copias y mutaciones adentro del evolve real
 EVOLVE_EN = []    # los episodios después de los que corrió el evolve real
 REBROTES = [0]    # con comida-rebrota: las manzanas que volvieron en la generación en curso
+TICK = [0]        # el tick del último act(): el de agarrar el hacha, que main.py llama justo después
+ARBOLES = dict(lista=None, xy=None)  # con hacha: los árboles de la generación y sus esquinas, en un array
+ULTIMO = {}       # con hacha: lo que hizo la última llamada a process_tree_hit, (golpes, cortes)
 
 
 def hash_pesos(cerebro):
@@ -216,6 +235,9 @@ def nueva():
         m.update(h_t_dorada=None, h_d0=None, h_dmin=math.inf, h_ticks=0, h_ticks_25=0, h_t_llega25=None, h_ticks_golpe=0,
                  h_ticks_golpe_25=0, h_bloq_agente=0, h_bloq_puerta=0, h_golpes=0, h_t_golpe1=None, h_t_golpe2=None,
                  h_t_golpe3=None, h_ticks_25_listo=0, h_golpe_25_listo=0, h_ticks_fuera_entre=0)
+    if hacha:  # sin el argumento, tampoco estas
+        m.update(ar_t_hacha=None, ar_golpes=0, ar_cortes=0, ar_ticks_25=0, ar_ticks_golpe_25=0, ar_ticks=0,
+                 ar_ticks_golpe=0, ar_bloq_agente=0, ar_bloq_mapa=0, ar_bloq_arbol=0, ar_casitas=0)
     return m
 
 
@@ -319,6 +341,7 @@ _act = AdvancedAgent.act
 
 
 def act(self, decisions, world, other_agents, tick):
+    TICK[0] = tick
     vivo = self.alive
     angulo, predicho = self.angle, None
     if vivo and getattr(self, "_med_percepcion", None) is not None and (
@@ -488,6 +511,111 @@ def try_hit_door(self, world, current_tick):
     return resultado
 
 
+def arboles_a_golpe(world, agente):
+    """Con hacha: los índices de world.trees de los árboles sin cortar a menos de RADIO_GOLPE de su esquina (la regla de
+    process_tree_hit, con su misma cuenta), en el orden de world.trees. Numpy filtra; la cuenta del mundo decide."""
+    if ARBOLES['lista'] is not world.trees or len(ARBOLES['xy']) != len(world.trees):
+        ARBOLES['lista'] = world.trees  # se arma de nuevo en cada generación (reset_food)
+        ARBOLES['xy'] = np.array([(t.x, t.y) for t in world.trees], dtype=float).reshape(-1, 2)
+    xy = ARBOLES['xy']
+    candidatos = np.nonzero(np.hypot(xy[:, 0] - agente.x, xy[:, 1] - agente.y) < RADIO_GOLPE + 1)[0]
+    arboles = world.trees
+    return [int(i) for i in candidatos if not arboles[i].is_cut
+            and ((agente.x - arboles[i].x)**2 + (agente.y - arboles[i].y)**2)**0.5 < RADIO_GOLPE]
+
+
+def prediccion_arboles(agente, world, tick, m, cerca):
+    """Con hacha: los golpes que va a contar y los árboles que va a cortar la llamada de _try_cut_tree de este tick, con
+    las reglas de _try_cut_tree y process_tree_hit, en su orden. Si hay un árbol a golpe y el golpe no cuenta, anota qué
+    lo frenó. Solo lee el estado, sin azar."""
+    if not agente.golpeando:
+        return (0, 0)
+    a_golpe = [world.trees[i] for i in cerca if world.trees[i].can_be_cut]
+    if tick - agente.last_tree_hit_tick < agente.tree_hit_cooldown:
+        m['ar_bloq_agente'] += int(bool(a_golpe))  # la espera del agente: la ponen cortar y abrir una puerta
+        return (0, 0)
+    if tick - world.last_tree_cut_tick < 30:
+        m['ar_bloq_mapa'] += int(bool(a_golpe))  # los 30 ticks después de cualquier corte, de árbol o de casita
+        return (0, 0)
+    golpes = 0
+    for arbol in a_golpe:
+        if tick - getattr(arbol, 'last_hit_tick', 0) >= 120:
+            golpes += 1
+            if arbol.hit_count + 1 >= SimulationConfig.TREE_HITS_TO_CUT:
+                return (golpes, 1)  # process_tree_hit vuelve con el corte
+    if a_golpe and not golpes:
+        m['ar_bloq_arbol'] += 1  # los 120 ticks entre golpes al mismo árbol
+    return (golpes, 0)
+
+
+_cortar = AdvancedAgent._try_cut_tree
+
+
+def try_cut_tree(self, world, current_tick):
+    """Con hacha: los ticks con el hacha y a golpe de un árbol, y la predicción del golpe, contra lo que hizo
+    process_tree_hit."""
+    if not self.tiene_hacha:
+        return _cortar(self, world, current_tick)  # sin el hacha, process_tree_hit no golpea nada
+    m = MED.setdefault(self, nueva())
+    m['ar_ticks'] += 1
+    m['ar_ticks_golpe'] += int(self.golpeando)
+    cerca = arboles_a_golpe(world, self)
+    if cerca:
+        m['ar_ticks_25'] += 1
+        m['ar_ticks_golpe_25'] += int(self.golpeando)
+    prediccion = prediccion_arboles(self, world, current_tick, m, cerca)
+    ULTIMO.clear()
+    resultado = _cortar(self, world, current_tick)
+    if ULTIMO.get('real', (0, 0)) != prediccion:
+        INCONS[0] += 1  # el golpe al árbol no fue el que se predijo
+    return resultado
+
+
+_golpe_arbol = World.process_tree_hit
+
+
+def process_tree_hit(self, agent, current_tick):
+    """Con hacha: los golpes que le contaron (lo que subió el hit_count de los árboles) y los árboles que cortó."""
+    if not agent.tiene_hacha:
+        return _golpe_arbol(self, agent, current_tick)
+    antes = [(t.hit_count, t.is_cut) for t in self.trees]
+    corto = _golpe_arbol(self, agent, current_tick)
+    golpes = sum(t.hit_count - h for t, (h, _) in zip(self.trees, antes))
+    cortes = sum(int(t.is_cut and not c) for t, (_, c) in zip(self.trees, antes))
+    m = MED.setdefault(agent, nueva())
+    m['ar_golpes'] += golpes
+    m['ar_cortes'] += cortes
+    if corto != (cortes == 1) or cortes > 1:
+        INCONS[0] += 1  # process_tree_hit dice que cortó y no cortó uno, o al revés
+    ULTIMO['real'] = (golpes, cortes)
+    return corto
+
+
+_agarrar = World.check_axe_pickup
+
+
+def check_axe_pickup(self, agent):
+    """Con hacha: el tick en que la agarra (el del act de este tick)."""
+    agarro = _agarrar(self, agent)
+    if agarro:
+        m = MED.setdefault(agent, nueva())
+        if m['ar_t_hacha'] is not None:
+            INCONS[0] += 1  # la agarró dos veces
+        m['ar_t_hacha'] = TICK[0]
+    return agarro
+
+
+_golpe_casita = World.process_hut_hit
+
+
+def process_hut_hit(self, agent, current_tick):
+    """Con hacha: las casitas que destruye (process_hut_hit da True solo cuando la destruye)."""
+    destruyo = _golpe_casita(self, agent, current_tick)
+    if destruyo:
+        MED.setdefault(agent, nueva())['ar_casitas'] += 1
+    return destruyo
+
+
 def geometria(world, puerta=None):
     """La distancia más corta al centro de la puerta a la que puede estar el centro de un agente con
     etapa 1, y el área libre a menos de 25 px, con las mismas colisiones que act(). Con puerta, la de
@@ -631,6 +759,8 @@ def fila_csv(semilla_, evolucion, generacion, ticks, agents, world, learning_mon
         f.update({k2: ('' if v is None else (round(v, 3) if isinstance(v, float) else v)) for k2, v in m.items()})
         if hierro and m['h_golpes'] != a.golpes_puerta.get('door_iron', (0, 0))[0]:
             INCONS[0] += 1  # los golpes contados no son los que el agente le dio a la puerta de hierro
+        if hacha and (m['ar_t_hacha'] is not None) != a.tiene_hacha:
+            INCONS[0] += 1  # tiene el hacha y no se midió cuándo la agarró, o al revés
         if congelar is not None:
             f['pesos_hash'], f['orden'], f['cerebro'] = hash_pesos(a.brain), posicion[a], ''
             if generacion == congelar:
@@ -688,6 +818,12 @@ def fila_csv(semilla_, evolucion, generacion, ticks, agents, world, learning_mon
     if rebrota:  # main.py llama a rebrotar_comida antes de cerrar la generación: están todas
         GEOM[-1]['rebrotes'] = REBROTES[0]
         REBROTES[0] = 0
+    if hacha:
+        GEOM[-1]['ar_arboles'] = len(world.trees)
+        cortados = sum(int(t.is_cut) for t in world.trees)
+        if (sum(MED[a]['ar_cortes'] for a in agents if a in MED) != cortados
+                or fila[main.COLUMNAS_CSV.index('arboles_cortados')] != cortados):
+            INCONS[0] += 1  # los árboles que cortó cada uno no suman los cortados del mapa ni los del CSV
     MED.clear()
     return fila
 
@@ -830,6 +966,11 @@ SimpleNeuralNetwork.crossover = crossover
 SimpleNeuralNetwork.copy_from = copy_from
 if rebrota:
     World.rebrotar_comida = rebrotar_comida
+if hacha:
+    AdvancedAgent._try_cut_tree = try_cut_tree
+    World.process_tree_hit = process_tree_hit
+    World.check_axe_pickup = check_axe_pickup
+    World.process_hut_hit = process_hut_hit
 if congelar is not None:
     _ticks = main._ticks_de_generacion
     _etapa = main._fijar_etapa_inicial

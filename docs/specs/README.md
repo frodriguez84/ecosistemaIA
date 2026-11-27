@@ -68,13 +68,13 @@ hook pre-commit (`.claude/hooks/pre-commit-gate.sh`).
 
 | Spec | Cuándo leerlo |
 |------|----------------|
-| _(vacío)_ | |
+| [El hacha y los árboles](active/HACHA_Y_ARBOLES.md) — que el modo autónomo aprenda a talar, contra la referencia final de Que aprendan el puzzle solos; varias sesiones, con bitácora | Antes de tocar el hacha, los árboles o `medir_puerta.py`; cada sesión arranca por la última entrada de su bitácora |
 
 ## 🔵 Planned (`planned/`)
 
 | Spec | Gate / nota |
 |------|----------------|
-| [El hacha y los árboles](planned/HACHA_Y_ARBOLES.md) — que el modo autónomo aprenda a talar, contra la referencia final de Que aprendan el puzzle solos | Sin gate; decisiones cerradas con Fer el 2026-11-25 |
+| _(vacío)_ | |
 
 ## ⚫ Done (`done/`)
 

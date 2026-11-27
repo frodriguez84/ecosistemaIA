@@ -31,8 +31,9 @@ class Tree:
             return self.hit_count
     
     def should_be_cut(self):
-        """Verifica si el árbol debe ser cortado."""
-        return self.hit_count >= 3  # TREE_HITS_TO_CUT
+        """Verifica si el árbol debe ser cortado: con TREE_HITS_TO_CUT golpes contados."""
+        from config import SimulationConfig
+        return self.hit_count >= SimulationConfig.TREE_HITS_TO_CUT
     
     def cut(self):
         """Corta el árbol."""
