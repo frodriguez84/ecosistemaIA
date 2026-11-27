@@ -5,6 +5,19 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-033 — 2026-11-27 — Una pregunta de diseño con un dato de geometría lleva el dato medido
+
+**Qué pasó.** En la Sesión 2 de El hacha y los árboles, la sesión le preguntó a Fer a qué punto del árbol apuntaba el
+sensor nuevo. Recomendó la esquina con un dato razonado y no medido: que deslizando se llegaba a golpe desde casi cualquier
+lado, salvo "justo desde abajo o justo desde la derecha". Fer la eligió. Antes de lanzar la tanda corrió el seguidor
+perfecto (LEC-025): apuntando a la esquina llegaba el 69%, porque deslizando hacia ella se converge a su altura contra el
+tronco, y los lados de abajo y de la derecha quedan enteros 1 a 3 px fuera de alcance. Hubo que volver a preguntar (8 px
+afuera: 95%) y rehacer el código, los tests y los controles. Se vio con el seguidor, antes de gastar una tanda de 2 h 20 min.
+
+**Regla.** Si una opción que se le presenta a Fer se apoya en cómo se mueven los agentes o en qué se alcanza, el seguidor o
+la cuenta se corre antes de preguntar, y la pregunta lleva el número. Razonado, se dice que es razonado. Aplicada en
+[`OPERACIONES.md`](OPERACIONES.md) § Medir, junto a LEC-025.
+
 ## LEC-032 — 2026-11-27 — "Comparable" con un solo caso en la línea base no compara nada
 
 **Qué pasó.** En [la referencia sin el umbral](../qa/AnalisisQA.md#hacha-referencia) (spec El hacha y los árboles, Sesión

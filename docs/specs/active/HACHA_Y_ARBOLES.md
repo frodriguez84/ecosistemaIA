@@ -1,6 +1,6 @@
 # Spec: El hacha y los árboles
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, el bloque 1); decisiones cerradas con Fer el 2026-11-25
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol); decisiones cerradas con Fer el 2026-11-25
 **Prioridad:** Alta — es el ítem que sigue en el [BACKLOG](../../product/BACKLOG.md), decidido con Fer el 2026-11-21
 **Gate:** Ninguno (el spec anterior, [Que aprendan el puzzle solos](../done/PUZZLE_SOLOS.md), cerró el 2026-11-25)
 **Bloquea:** nada
@@ -266,3 +266,60 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
     de los CSV, la de esta sesión pasaría los 260 caracteres (LEC-026; hoy, 252).
   - **Trampas:** la línea base del sensor es NSB0, no NUB0 (el sensor cambia la red); `TREE_CUTTING_THRESHOLD:9999` sigue
     en `pesos=`; el test de la medición tarda ~25 s y el de humo ~1 min (la suite, 2 min).
+
+### Sesión 2 — 2026-11-27 — El sensor al árbol
+
+- **Hecho** (todo en [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol)):
+  - **el diseño** ([arriba](#el-sensor-al-árbol)), con las preguntas de Fer antes del código: solo con el hacha; el punto,
+    primero la esquina y después **8 px afuera de la esquina**, cuando el seguidor perfecto mostró que a la esquina se llega
+    el 69% (LEC-033); la condicional de talar, **fijada otra vez** (al menos 10 agentes, +0,10 o más y más que NSB0 en las
+    31-150 juntas: LEC-032);
+  - **el código:** `SENSOR_ARBOL` y `SENSOR_ARBOL_AFUERA` en `config.py`, `SimulationConfig.entradas()` para crear los
+    cerebros (agente y AG), `AdvancedAgent._punto_del_arbol` y los sensores 12 y 13 en `perceive`; `--sensor-arbol` en
+    `main.py` y `experimento.py`; el panel, el boletín y el nombre del CSV; `sensor-arbol` en `medir_puerta.py`, que
+    recalcula los dos sensores en cada percepción y cuenta las percepciones con el árbol a la vista;
+  - **9 tests** en `tests/test_sensor_arbol.py`, controlados con tres sensores rotos a propósito; la suite, 246;
+  - **los controles:** apagado, c9, b9, u9, ub9, n4h y g7 dan byte a byte lo mismo con el código de antes y con el nuevo,
+    y lo publicado; prendido, s9 y sb9 con la red de 13 y el árbol a la vista, 0 inconsistencias;
+  - el criterio en AnalisisQA, antes de lanzar; el README, el `CLAUDE.md` (nueve switches; los cerebros con `entradas()`),
+    el BACKLOG, mejoras futuras (la guía del guiado lleva a la esquina), OPERACIONES y LEC-033;
+  - **la tanda,** desde `0a62763` con el árbol limpio, las 10 a la vez, en `results/hacha_s2/`, lanzada el 2026-11-27 a
+    las 10:44:58. Los comandos, en AnalisisQA: los de NU y NUB0 de la Sesión 1 con `sensor-arbol` y la carpeta nueva;
+  - `mediciones/analizar_sensor_arbol.py`, para leerla: con la tanda de la referencia como NS y NSB0 da lo publicado y la
+    condicional nueva aplicada a NU (1 de 5), 0 errores.
+
+  Commits: `0a62763` (el código y el criterio, antes de lanzar) y el de cierre de esta sesión, confirmados por Fer.
+- **Estados:** el sensor al árbol, 🔄 implementado y controlado; HACHA-04 y HACHA-06 para NS, ⏳ hasta leer la tanda.
+- **Desvíos del spec:**
+  - **el punto cambió** después de la primera respuesta de Fer: la sesión le dio un dato de geometría razonado, que el
+    seguidor perfecto desmintió (LEC-033). El seguidor no estaba en el plan de la sesión: lo pide LEC-025;
+  - `INPUT_SIZE` no cambia: los cerebros se crean con `entradas()`, porque los tests llaman a `main._simular` sin pasar
+    por los flags de `main()`;
+  - el control de los sensores de `medir_puerta.py` va atado a `sensor-arbol`, no a `hacha`: la percepción se borra en
+    `act()`, antes de `_try_cut_tree`;
+  - un script nuevo, `analizar_sensor_arbol.py`, en lugar de extender `analizar_hacha.py`: así no se toca el que dio lo
+    publicado. Suma una columna al diagnóstico: de los que tienen el hacha, cuántos pasan más de 240 ticks a golpe de un
+    árbol (en NU, 2 de 223 en la ventana).
+- **A medias o bloqueado:** la lectura de la tanda (termina hacia las 13:05 del 2026-11-27).
+- **Para verificar en producción:** N/A.
+- **Próxima sesión:** leer la tanda del sensor.
+  1. `git status -sb` (limpio, con el commit de cierre de esta sesión). Que la tanda terminó: existe `results/hacha_s2/fin.txt`
+     (si no, esperarlo en segundo plano); `commit.txt` dice `0a62763…` y nada más (el árbol limpio); `grep -c "MEDICION
+     inconsistencias=0 filas=9000" results/hacha_s2/log_*.txt` da 1 en cada uno de los 10 logs (LEC-017).
+  2. El control del script, antes de leer: `python mediciones/analizar_sensor_arbol.py results/medicion_hacha_20261126
+     results/medicion_hacha_20261126` da `errores: 0`.
+  3. **Antes de leer:** `python mediciones/analizar_sensor_arbol.py results/hacha_s2 results/medicion_hacha_20261126
+     conteo`. Los casos y los controles van a AnalisisQA #sensor-arbol, en "Antes de leer", con `errores: 0`. Si una
+     semilla de NS tiene menos de 10 agentes a golpe de un árbol en la ventana, la condicional no se compara en esa
+     semilla: se anota antes de leer.
+  4. **Leer:** el mismo comando sin `conteo`, con la salida a `results/hacha_s2/analisis.txt`. En AnalisisQA: cómo se
+     corrió (las horas de `inicio.txt`, `fin.txt` y los logs), los resultados (talar, la de la decisión 5, la condicional y
+     los cinco pasos de la cadena), la lectura (el hacha: ¿se quedan más de 240 ticks?, ¿cuántos cortes por generación, y
+     de quién?), qué sugiere y los SHA-256 de los 30 CSV.
+  5. Fer decide (decisión 9): si talar pasa con la cadena, si NS queda como la referencia; si no, el próximo cambio de la
+     decisión 8 o cerrar talar como no aprendido.
+  6. Al cerrar: los estados (HACHA-04 y HACHA-06 en NS, la tabla de arriba), el BACKLOG, la bitácora y el commit con Fer.
+
+  **Trampas:** la línea base de NS es NSB0, no NUB0; la condicional es la nueva (la de `analizar_sensor_arbol.py`, no la
+  de `analizar_hacha.py`); el script necesita la carpeta de la referencia, `results/medicion_hacha_20261126/`, que está
+  fuera del repo (si falta, se regenera desde `011d387` con los comandos de la Sesión 1, 2 h 18 min).

@@ -53,7 +53,9 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
   sus casos en la línea base publicada más parecida: con 0 o casi, no dice nada (LEC-024). Y si se compara por semilla, se
   fija antes cuántos casos necesita una semilla para contar como comparable: con uno solo, "acompaña" por azar (LEC-032).
 - **Antes de medir si un paso se aprende con un sensor que guía (la brújula), se corre su seguidor
-  perfecto desde donde arranca ese paso:** si el seguidor no llega, la falla no es de la red (LEC-025).
+  perfecto desde donde arranca ese paso:** si el seguidor no llega, la falla no es de la red (LEC-025). Y si el
+  seguidor decide entre opciones que se le presentan a Fer (a qué punto apunta un sensor nuevo), se corre antes de
+  preguntar, y la pregunta lleva el número (LEC-033).
 - **Un experimento que cambia más de una cosa contra su comparación lleva el control que cambia una
   sola:** si el efecto aparece donde difieren las dos, sin ese control no se atribuye (LEC-019).
 - **Una medida "por px" o "por tick" de un recurso compartido y finito se sesga en contra de la
