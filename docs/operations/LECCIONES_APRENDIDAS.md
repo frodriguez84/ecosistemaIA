@@ -5,6 +5,19 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-032 — 2026-11-27 — "Comparable" con un solo caso en la línea base no compara nada
+
+**Qué pasó.** En [la referencia sin el umbral](../qa/AnalisisQA.md#hacha-referencia) (spec El hacha y los árboles, Sesión
+1), la medida condicional de talar se fijó antes de lanzar como "NU por arriba de NUB0 en 4 de 5", contando como
+comparable toda semilla con algún caso en la línea base. El conteo previo (LEC-024) estimó de 5 a 10 agentes con hacha por
+semilla, "y menos para la condicional", sin fijar cuántos. En la tanda, NUB0 tuvo 1, 0, 3, 1 y 1 agentes con el hacha al
+lado de un árbol: la medida "acompañó" en 4 de 4 porque dos de esos agentes sueltos dieron −0,517 y −0,256, mientras NU
+daba alrededor de 0 en todas las ventanas. Se vio al leer, mirando los casos de cada semilla y las ventanas con más agentes.
+
+**Regla.** Una medida por semilla contra la línea base lleva, fijado antes de lanzar, un mínimo de casos para que la semilla
+cuente como comparable (no "más de 0"), y se lee también en las ventanas donde hay más casos. Si la línea base no llega al
+mínimo en 4 semillas, la medida se informa sin comparar. Aplicada en [`OPERACIONES.md`](OPERACIONES.md) § Medir.
+
 ## LEC-031 — 2026-11-23 — El Edit pierde el espacio con que termina el texto nuevo
 
 **Qué pasó.** En la Sesión 11 (la comida que rebrota), para sumar una línea a `medir_puerta.py` el texto viejo y el nuevo

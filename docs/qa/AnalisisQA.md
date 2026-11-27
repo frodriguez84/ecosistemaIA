@@ -7107,3 +7107,84 @@ La ruta más larga queda en 252 caracteres (< 260, LEC-026); un `pesos=` más la
 - **El script,** `mediciones/analizar_hacha.py` (con `conteo`, lo que se anota antes de leer), probado antes de lanzar: con
   la tanda de la corrida final como si fuera NU y NUB0 (sin las columnas `ar_`), da lo publicado (la cadena de NT y NCB0
   en las 146-150 y los árboles de NT) con 0 errores; con u9h y ub9h (`semillas=5`), la parte del hacha, con 0 errores.
+
+**Cómo se corrió.** Las 10 a la vez, desde `011d387` con el árbol limpio (`commit.txt`), en
+`results/medicion_hacha_20261126/`, del 2026-11-26 a las 21:02:37 a las 23:20:38 (2 h 18 min; NU, 2,20 h a 2,30 h; NUB0,
+1,65 h). Las 10 líneas `MEDICION inconsistencias=0 filas=9000`. La salida del script, en `analisis.txt` de esa carpeta.
+
+**Antes de leer** (`conteo`): agentes con el hacha en las 146-150, NU 51 · 13 · 42 · 50 · 67 (8,9 por generación) y NUB0 5
+· 1 · 6 · 5 · 3 (0,8): la medida (a) se puede comparar en las 5 semillas. Los controles, 0 errores: 9.000 filas por
+corrida, nada dado al nacer en la ventana, el umbral en 9999 en `pesos` y en el log, los cortes de cada uno suman
+`arboles_cortados` en cada generación, y la gen 1 de NUB0 es la de NU salvo `evolucion` y el fitness.
+
+**Resultados** (gens 146-150, por semilla, 1 a 5):
+
+| | NU | NUB0 | Pasa (pide 4 de 5) |
+|---|---|---|---|
+| **Talar:** árboles por generación | 0,6 · 0,4 · 0,8 · 0,2 · 0,8 (0,56) | 0 en las 5 | ❌ **0 de 5** (ninguna llega a 1) |
+| (a) de los que agarran el hacha, los que cortan | 6% · 15% · 10% · 2% · 6% | 0% en las 5 | 5 de 5, pero **no agrega**: en NUB0 no corta nadie |
+| (b) la condicional, por agente (agentes) | +0,035 (40) · +0,139 (13) · −0,091 (36) · +0,030 (20) · −0,012 (60) | +0,000 (1) · − (0) · −0,256 (3) · +0,000 (1) · −0,517 (1) | 4 de 4 comparables, pero **no dice nada** (abajo) |
+| Llave roja | 57,8 · 55,2 · 50,0 · 55,4 · 56,4 (54,96) | 1,0 · 1,2 · 1,2 · 2,0 · 1,4 (1,36) | ✅ 5 de 5 |
+| Puerta de madera | 52,8 · 51,6 · 23,0 · 52,6 · 53,2 (46,64) | 0 | ✅ 5 de 5 |
+| Llave dorada | 52,6 · 49,0 · 19,4 · 52,4 · 52,4 (45,16) | 0 | ✅ 5 de 5 |
+| Puerta de hierro | 22,6 · 19,0 · 2,6 · 29,4 · 24,6 (19,64) | 0 | ✅ 5 de 5 |
+| Cofre | 13,0 · 13,4 · 0,4 · 22,2 · 23,6 (14,52) | 0 | ✅ 4 de 5 (la 3, 0,4) |
+
+**Lectura.**
+1. **Talar no está aprendido en NU** (HACHA-06 ❌, por ahora). Sin el umbral talan lo mismo que NT con él: 0,56 árboles por
+   generación en la ventana contra 0,60, y ninguna semilla llega al mínimo de 1. En toda la corrida cortan más (52 · 137 ·
+   26 · 113 · 148, contra 30 · 64 · 96 · 91 · 80 de NT), con el pico en las 91-120 (1,05 por generación), y no lo
+   sostienen. NUB0 ahora también corta, poco: 7 · 5 · 16 · 7 · 6 en toda la corrida (de 0,04 a 0,10 por generación) y
+   ninguno en la ventana.
+2. **Las dos medidas independientes no agregan, por motivos distintos.** La (a) da 0% en NUB0 en las 5 semillas, como se
+   previó. La (b) "acompaña" en 4 de 4 solo porque la línea base tiene 1 a 3 agentes por semilla en la ventana: −0,517 y
+   −0,256 son de uno y de tres agentes. En las ventanas con más casos las dos dan alrededor de 0 (NU, de −0,035 a +0,009,
+   con 337 a 949 agentes; NUB0, de −0,024 a +0,029, con 57 a 78), y en las 146-150 NU da −0,001 con 169. **Con el hacha,
+   NU no golpea más al lado de un árbol que en general:** golpea lo mismo en todos lados, del 21% al 88% de los ticks
+   según la semilla (46 · 84 · 21 · 67 · 88%; NUB0, el 36%; `ENERGIA_GOLPE`). Lo que tala sale de golpear en general, no
+   de una conducta propia de los árboles.
+3. **La cadena no se rompe** (HACHA-04 ✅ en NU, la decisión 4): los cinco pasos pasan, el cofre en 4 de 5 (la semilla 3 cae
+   a 0,4 por generación; en NT, con 3,8, pasaba en 5 de 5). En promedio, la puerta de hierro y el cofre quedan arriba de NT
+   (19,64 y 14,52 contra 13,08 y 9,64), por la 4 y la 5; la 3 queda abajo en toda la cadena. Es un cambio contra NT y una
+   sola tanda: no se atribuye a sacar el umbral sin otra tanda.
+4. **Dónde se traba talar** (el hacha, HACHA-05, sin criterio). En la ventana, 223 agentes de NU agarran el hacha (en el
+   tick 163, mediana) y el 76% pasa a golpe de un árbol, pero **solo 2 se quedan los más de 240 ticks que piden 3 golpes**
+   con 120 ticks de espera entre golpes al mismo árbol: la mediana de los que pasan cerca es 28 ticks. Golpean ahí (149 de
+   169), y de los golpes a distancia que no cuentan, 3.664 los frena la espera del árbol, 399 la del agente y 209 la del
+   mapa. Los 14 cortes de la ventana se arman entre varios: 10 de los 14 que cortan le dieron 1 a 3 golpes al árbol, casi
+   siempre 1, y algunos pasaron 1 tick a golpe (los golpes se suman entre agentes, la decisión 7). Son 163 golpes para 14
+   cortes, 11,6 por corte. **Lo que traba no es agarrar el hacha ni golpear: es quedarse al lado del mismo árbol.**
+5. **Las casitas:** NU destruye 18 en toda la tanda (5 · 4 · 5 · 3 · 1 por ventana, ninguna en la 146-150); NUB0, ninguna.
+
+**Qué sugiere** (lo decide Fer, decisión 9). NU cumple la cadena y es la referencia del spec (decisión 3). Para talar, el
+diagnóstico apunta al tiempo al lado del árbol. Los candidatos de la decisión 8, de a uno:
+- **`TREE_HITS_TO_CUT` en menos golpes, sin código** (`pesos=TREE_HITS_TO_CUT:1`, ahora que el árbol lo lee): prueba
+  directo si lo que traba son los 240 ticks. Le cambia la regla también a NUB0 (lleva su línea base) y hace talar más
+  fácil, no lo enseña. Ojo: con ese `pesos=`, la ruta pasa los 260 caracteres en esta carpeta (LEC-026); va con una
+  carpeta de salida más corta.
+- **Un sensor al árbol más cercano** (dirección y distancia, solo con el hacha): la red hoy no ve los árboles, y un sensor
+  le daría con qué volver y quedarse. Es código, con switch, y cambia la red (12 entradas o más), así que lleva su línea
+  base propia.
+- **El pago de talar** (`pesos=TREE_CUT_REWARD`, sin código): hoy el que da el último golpe cobra 15 y casi siempre dio 1
+  golpe; subirlo le paga más a la suerte de llegar último, no a quedarse. No es el primero que sugeriría.
+
+**Decidido por Fer (2026-11-27):** NU es la referencia vigente, con NUB0 de línea base. Lo próximo es **un sensor al árbol
+más cercano**, con su switch y su línea base propia. La condicional se vuelve a fijar antes de esa tanda, con un mínimo de
+casos por semilla (LEC-032).
+
+<details><summary>SHA-256 de la tanda (corrida · agentes · geometría; se regenera desde 011d387 con los comandos de arriba)</summary>
+
+| Corrida | `corrida_*.csv` | `agentes_*.csv` | `geometria_*.csv` |
+|---|---|---|---|
+| NU s1 | `3aba4265a40878d79eb0e7039e975a0b225d075f7d6f05b15f16dfd199bd1b4c` | `313efb3112232940883ef8f1e9c0818d7feecee23df1801a1e744a463a17009c` | `0c9880ba684c392257a0c125eb1a06d0ee069730394c6a5c7e0b2306e6acbcb9` |
+| NU s2 | `d0586bd771c624a3aedd6b46c2733dc1ecbaddbfd546b16fc554aa9274f7f0f8` | `2328bd0ee0c059f30c6df9428371041f338d73fbc6383fcbefa313cf6332e793` | `940a3344e8174e4f5e901ab5fb82a4b23518c84c3561c9e3cea8b30b3df84c11` |
+| NU s3 | `ce539d7a2455edad7a10a88979370b266cd20bc80c3714c9bd923cbf96c98b9d` | `510dbdb7663d51041b891289177e112fb8c48458e56292a7d82ac7f2c5524e6c` | `a7f5dfa3b3c84ca5f6fcec5e2f0412f82483e262bc27344e81a7c4109b5830a3` |
+| NU s4 | `5bc2dd505e9d2e3acaf424f2eca7999d4d38672e7d04a2cb2286fe378b5daaa3` | `a5ea4fd379794cb8852d2e9c673c1fc56f3bc5f098bd64920e90c498c265927c` | `b5b5a0f9e1f4e747aa992b30a618d2ca198cec966834420cd4123c76bd668d1d` |
+| NU s5 | `f1b301daf61de7886c256096cb799be895dfcbf476891d68795540f815c2f5a5` | `277b1136c1f812e197835835d2b9c11dfdb25162b9aa5d1535593af26330bc89` | `4bc37261705f06f774c253a719a0da34ebd19ab402994341d8b65c8b45baf8ee` |
+| NUB0 s1 | `d03fe502364d8b40319342498b4c2eea90987e5d18f7d598d37e018f33395f53` | `59f2bbdaba55bbeebaf62a614d8a737ee78837576d35e3028649c27e3edbd191` | `1a7c2d84f0013ff02e4b138cda5a8aff87aff05093cfa153b896e9951948521a` |
+| NUB0 s2 | `f7a531831f274319ff690eb8d2596673137c7309450f06748a7467931b00982e` | `0fa961d83569d715b8e3e1c8d7ddcd5bedc5597f45ba8bd531faafc054a38ab7` | `6a8b4c95dd4205bc8a12bcc5d35b2fa81628095bcf65e4960976f304951476f7` |
+| NUB0 s3 | `56f0b126c9004ba1da87fb2d01b7bf37025bd8444949e2e4cd6530fafdd9ed99` | `d80a4852f22489d99a069446c4dd6103002ef2cbb4528859b427d550650196aa` | `31b2a70d355ffbb8215dbc7d052fe49962f6aacddbb0b14586c67463df3a181b` |
+| NUB0 s4 | `39b7441b1422c1567fc9df614fbdafab562f55ec74c6c1935fdde62235e728ac` | `57c28d33486be3941b68990b5c6436241bd6ecef4fc74541a5a2e07535f1585a` | `7c12c34d1c39a4f7122d551a197b63ea1daf431a6ad9cfec487bcff3784e94ef` |
+| NUB0 s5 | `fb2547383cbad8c1ae3e7606ade8faea13161ea304ac6b9905e53b6b09844f2f` | `4dd807f5b6ddfaffd3180eaf331a563c3edaafa1df9d372c52356be09f6a9752` | `c133ff1da66f88ee8dcae57e2919e76fe04bfa9a276647ba4b265ca0bc87b6eb` |
+
+</details>

@@ -78,10 +78,10 @@ Con Fer, el 2026-11-25.
 
 | Qué | Estado | Dónde |
 |-----|--------|-------|
-| La referencia (NU y NUB0) | ⏳ El criterio, escrito; la tanda, lanzada el 2026-11-26 (Sesión 1) | [la referencia sin el umbral](../../qa/AnalisisQA.md#hacha-referencia) |
-| La cadena en NU (pasos 2 a 6, decisión 4) | ⏳ Sin medir | |
-| El hacha (se informa, decisión 6) | ⏳ Sin medir | |
-| Talar (decisión 5) | ⏳ Sin medir | |
+| La referencia (NU y NUB0) | ✅ Corrida el 2026-11-26 (Sesión 1), desde `011d387`; Fer la dejó como la referencia vigente | [la referencia sin el umbral](../../qa/AnalisisQA.md#hacha-referencia) |
+| La cadena en NU (pasos 2 a 6, decisión 4) | ✅ Pasa: los cinco pasos, el cofre en 4 de 5 (la semilla 3, 0,4 por generación) | ídem |
+| El hacha (se informa, decisión 6) | ✅ Medido: el 76% de los que tienen el hacha pasa al lado de un árbol y golpea, y solo 2 de 223 se quedan los 240 ticks que piden 3 golpes | ídem |
+| Talar (decisión 5) | ❌ No pasa en NU: 0,56 árboles por generación, ninguna semilla llega a 1. Lo próximo, decidido por Fer: un sensor al árbol más cercano | ídem |
 
 ## Criterios de done (DoD)
 
@@ -90,8 +90,8 @@ Con Fer, el 2026-11-25.
       [AnalisisQA](../../qa/AnalisisQA.md#hacha-referencia).)*
 - [x] `TREE_HITS_TO_CUT` leído por el código, en 3, con el mismo CSV byte a byte. *(Sesión 1; 2 tests, y NT semilla 4, que
       corta, da el prefijo publicado byte a byte.)*
-- [ ] La referencia (NU) y su línea base (NUB0), corridas en las 5 semillas, con sus comandos en la bitácora y los SHA-256
-      de sus CSV en AnalisisQA; la cadena (decisión 4) y el hacha (decisión 6), medidos en ellas.
+- [x] La referencia (NU) y su línea base (NUB0), corridas en las 5 semillas, con sus comandos en la bitácora y los SHA-256
+      de sus CSV en AnalisisQA; la cadena (decisión 4) y el hacha (decisión 6), medidos en ellas. *(Sesión 1.)*
 - [ ] Talar cumple la decisión 5 en la referencia vigente, con la cadena cumpliendo la decisión 4 en la misma tanda; o
       Fer lo cierra como no aprendido (decisión 9), con sus mediciones en AnalisisQA.
 - [ ] Cada cambio a la simulación que hizo falta, con su switch apagado por defecto, sus tests y la decisión de Fer sobre
@@ -152,7 +152,7 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
   `pesos=` pone el umbral en 9999.0 y el nombre del CSV lo lleva. Las casitas mantienen su umbral (20). Los golpes a
   un árbol se suman entre agentes: "cortó" es del que da el tercero, y la medición tiene que contar los dos.
 
-### Sesión 1 — 2026-11-25/26 — Bloque 1: la referencia (a medias: la tanda corriendo)
+### Sesión 1 — 2026-11-25 a 27 — Bloque 1: la referencia
 
 - **Hecho** (todo en [la referencia sin el umbral](../../qa/AnalisisQA.md#hacha-referencia)):
   - el spec, a `active/` (con el manifiesto y el BACKLOG) y la memoria `spec-en-ejecucion`;
@@ -164,10 +164,29 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
     publicado con y sin `hacha`, y 0 inconsistencias con los cortes;
   - `mediciones/analizar_hacha.py`, probado: con la corrida final como NU y NUB0 da lo publicado, 0 errores;
   - el criterio en AnalisisQA, antes de lanzar; el README (`TREE_HITS_TO_CUT`), mejoras futuras (las rarezas, y
-    `TREE_HITS_TO_CUT` sale de los parámetros que no mandan); la suite completa, 237 tests.
+    `TREE_HITS_TO_CUT` sale de los parámetros que no mandan); la suite completa, 237 tests;
+  - **la tanda,** desde `011d387` con el árbol limpio, las 10 a la vez, en `results/medicion_hacha_20261126/`: del
+    2026-11-26 a las 21:02 a las 23:20 (2 h 18 min), con las 10 líneas `MEDICION inconsistencias=0 filas=9000`. Los
+    comandos, por semilla S de 1 a 5:
+    - **NU:** `python mediciones/medir_puerta.py . results/medicion_hacha_20261126 S evolucion 150 acercarse deslizar
+      fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2
+      pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999
+      hierro brujula-camino acercarse-camino fitness-sin-tope hacha`;
+    - **NUB0:** el mismo con `sin_evolucion` y sin `cruce=0.2`, `acercarse-camino` ni `fitness-sin-tope`;
+  - la lectura, con los SHA-256 de los 30 CSV, en AnalisisQA; LEC-032 (abajo) y su regla en OPERACIONES.
 
-  Commit: el de esta entrada, confirmado por Fer, antes de lanzar la tanda.
-- **Estados:** HACHA-01 y HACHA-02 ✅ (DoD, los dos primeros puntos); la referencia, lanzada (abajo).
+  Commits: `011d387` (el código y el criterio, antes de lanzar) y el de cierre de esta sesión, confirmados por Fer.
+- **Estados:** HACHA-01 y HACHA-02 ✅; HACHA-03 ✅ (NU y NUB0, con sus SHA-256); HACHA-04 ✅ en NU (los cinco pasos, el
+  cofre en 4 de 5); HACHA-05 ✅ (el hacha, medida); **HACHA-06 ❌ en NU:** 0,6 · 0,4 · 0,8 · 0,2 · 0,8 árboles por
+  generación en las 146-150 (NT, con el umbral, 0,60 en promedio), ninguna semilla llega a 1. Las dos medidas
+  independientes no agregan: la (a) da 0% en NUB0, y la condicional "acompaña" por 1 a 3 agentes de NUB0 (LEC-032), y NU
+  da alrededor de 0 en todas las ventanas: no golpea más al lado de un árbol que en general. **Dónde se traba:** el 76% de
+  los que agarran el hacha pasa a golpe de un árbol y golpea ahí, pero solo 2 de 223 se quedan los más de 240 ticks que
+  piden 3 golpes (la mediana, 28 ticks); los cortes se arman entre varios (11,6 golpes por corte). La red no ve los
+  árboles.
+- **Decidido por Fer (2026-11-27):** NU es la referencia vigente, con NUB0 de línea base; lo próximo es **un sensor al
+  árbol más cercano** (decisión 8), con su switch y su línea base. Las otras opciones eran `TREE_HITS_TO_CUT` en 1 por
+  `pesos=` (hace talar más fácil sin enseñarlo) y cerrar talar como no aprendido.
 - **Decidido por Fer (2026-11-26):** sumar a la decisión 5 una medida condicional (con el hacha, cuánto más golpean al lado
   de un árbol que en general): la de la decisión 5 va a dar 0% en NUB0, donde casi nadie golpea un árbol, y no agregaría.
   Talar está aprendido si cumple el criterio y la condicional acompaña.
@@ -177,12 +196,53 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
   - **el control que corta:** las cortas no cortan ningún árbol (LEC-029), así que el de `TREE_HITS_TO_CUT` se hizo con NT
     semilla 4 contra el CSV publicado. El test de la medición tampoco ve cortes (alguno agarra el hacha y pasa cerca);
   - **una rareza nueva:** un golpe cuenta en varios árboles (mejoras futuras);
-  - el `git mv` lo bloqueó una vez el clasificador de permisos; Fer pidió reintentarlo y pasó.
-- **A medias:** la tanda, NU y NUB0, semillas 1 a 5, las 10 a la vez, en `results/medicion_hacha_20261126/` (`commit.txt`
-  dice desde qué commit; `inicio.txt` y `fin.txt`, cuándo), con los comandos de AnalisisQA. Se espera de 2 h a 3 h.
+  - el `git mv` lo bloqueó una vez el clasificador de permisos; Fer pidió reintentarlo y pasó;
+  - **una cuenta después de leer,** sin criterio y fuera del script: los ticks a golpe de cada agente con hacha y quiénes
+    cortan, para el diagnóstico;
+  - la sesión duró dos días: Fer contestó la pregunta de la medida al día siguiente.
+- **A medias o bloqueado:** nada de esta sesión. El README todavía no dice lo que hace el autónomo con el hacha (DoD): va al
+  final, con los números de la última tanda.
 - **Para verificar en producción:** N/A.
-- **Próxima sesión (si esta se corta antes de leer la tanda):** `git status -sb`; esperar `fin.txt` en la carpeta de la
-  tanda; contar las 10 líneas `MEDICION inconsistencias=0 filas=9000` (LEC-017); `python mediciones/analizar_hacha.py
-  results/medicion_hacha_20261126 results/corrida_final_20261124 results/corrida_final_20261124 conteo` (anotarlo antes de
-  leer) y después sin `conteo`; en AnalisisQA, los resultados, la lectura y los SHA-256 de los 30 CSV (los imprime el
-  script); preguntarle a Fer si NU es la referencia y qué sigue (decisión 9).
+- **Próxima sesión:** el sensor al árbol más cercano (decisión 8). Es código: con switch apagado por defecto, tests y su
+  línea base (cambia la red). Puede llevar dos sesiones, como la brújula por el camino: una diseña, implementa y controla,
+  y la tanda va en la siguiente si no entra.
+  - **Primer paso:** `git status -sb` (limpio, con el commit de cierre de esta sesión) y `python -m pytest -q` (237).
+  - **El diseño en este spec, antes del código** (una sección "El sensor al árbol", debajo de las decisiones), con las
+    preguntas que son de Fer hechas antes de codear (decisión 9):
+    - **qué ve:** la dirección (relativa al rumbo, en [−1, 1], como el sensor 9) y la distancia (sobre la visión, hasta 1,
+      como el 11) al árbol sin cortar más cercano. **¿A la esquina o al centro?** El golpe cuenta contra la esquina de
+      arriba a la izquierda (decisión 7): apuntando al centro, el agente puede quedar a más de 25 px de la esquina;
+    - **cuándo:** solo con el hacha (sin ella, dirección 0 y distancia 1) o siempre y con una entrada más "tiene el
+      hacha". Lo decide Fer;
+    - **dónde:** `INPUT_SIZE` (`config.py:43`, hoy 11) y `perceive` (`advanced_agent.py:121-210`). **Las entradas nuevas
+      van al final** (índices 11 y siguientes): `medir_puerta.py` lee los sensores por índice (`p[8]`, `p[10]`, en
+      `sensibilidad` y `golpe`). **Apagado, la red sigue de 11 entradas:** `INPUT_SIZE` cambia solo con el switch, si no la
+      creación de los cerebros consume otro azar y ninguna corrida es la de antes;
+    - **el switch:** como los otros ocho (`config.py`, un flag de `main.py`, un argumento de `medir_puerta.py`, el nombre
+      del CSV, el panel, el boletín y el resumen del experimento), común a los dos modos. Si cambia el guiado, se dice.
+  - **Los tests,** como `tests/test_brujula_camino.py`: apagado no cambia nada; prendido, el sensor apunta al árbol que
+    corresponde, pasa a "lejos" sin árbol o sin hacha, y la red tiene las entradas nuevas.
+  - **Los controles de apagado,** antes y después del código, las 6 a la vez, en carpetas de `results/` de nombre corto,
+    contra los SHA-256 de AnalisisQA #hacha-referencia. Con `P=pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0`,
+    `NT="acercarse deslizar fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2"` y `B0` igual sin
+    `cruce=0.2`, y `python mediciones/medir_puerta.py . CARPETA/X` adelante:
+    - c9: `5 evolucion 6 $NT $P hierro brujula-camino acercarse-camino fitness-sin-tope`;
+    - b9: `5 sin_evolucion 6 $B0 $P hierro brujula-camino`;
+    - u9 y ub9: c9 y b9 con `$P,TREE_CUTTING_THRESHOLD:9999`;
+    - n4h (corta en la 9, 12, 13 y 14): `4 evolucion 14 $NT $P hierro brujula-camino acercarse-camino fitness-sin-tope
+      hacha`; su `corrida_*.csv` es las primeras 14 filas del publicado de NT semilla 4 (`85bac7f4…`);
+    - g7: `python main.py --sin-ventana --generaciones 3 --semilla 7 --csv CARPETA/g7.csv` (`2fe0604c…`).
+
+    Y **prendido se ve** (LEC-029): la red con las entradas nuevas y el sensor distinto de "lejos" en algún tick.
+  - **El criterio, antes de lanzar:** el de AnalisisQA #hacha-referencia, con NS (NU con el sensor) contra NSB0 (NUB0 con
+    el sensor). **La condicional se vuelve a fijar con un mínimo de casos por semilla en la línea base** (LEC-032): en NUB0
+    hubo 1 · 0 · 3 · 1 · 1 agentes con hacha al lado de un árbol en la ventana, así que con ese mínimo no compararía. Antes
+    de fijarla, contar sus casos en las ventanas con más agentes (de 57 a 78 en NUB0), o elegir otra medida que no dependa
+    de la línea base (la del agente contra sí mismo, en la misma generación).
+  - **La tanda:** NS y NSB0 (los comandos de NU y NUB0 de arriba, con el argumento del switch), las 10 a la vez. Un script
+    de bash, como el de OPERACIONES, que guarda `git rev-parse HEAD` y `git status --porcelain` en `commit.txt` (desde qué
+    commit corrió, y con el árbol limpio), escribe `inicio.txt`, las larga con `python -u` y `&` (salida a
+    `log_s{S}_{evolucion|sin_evolucion}.txt`), hace `wait` y escribe `fin.txt`. **La carpeta de salida, corta** (por ejemplo `results/hacha_s2/`): con el sufijo del switch en el nombre
+    de los CSV, la de esta sesión pasaría los 260 caracteres (LEC-026; hoy, 252).
+  - **Trampas:** la línea base del sensor es NSB0, no NUB0 (el sensor cambia la red); `TREE_CUTTING_THRESHOLD:9999` sigue
+    en `pesos=`; el test de la medición tarda ~25 s y el de humo ~1 min (la suite, 2 min).

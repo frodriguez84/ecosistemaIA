@@ -50,7 +50,8 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
 - **Un criterio fijado antes de medir lleva un tamaño mínimo, no solo "K de N semillas",** y se lee con
   un control o una medida independiente: 4 de 5 sale por azar el 19% de las veces (LEC-018). Si la
   medida independiente es una proporción o un cociente contra la línea base, antes de fijarla se cuentan
-  sus casos en la línea base publicada más parecida: con 0 o casi, no dice nada (LEC-024).
+  sus casos en la línea base publicada más parecida: con 0 o casi, no dice nada (LEC-024). Y si se compara por semilla, se
+  fija antes cuántos casos necesita una semilla para contar como comparable: con uno solo, "acompaña" por azar (LEC-032).
 - **Antes de medir si un paso se aprende con un sensor que guía (la brújula), se corre su seguidor
   perfecto desde donde arranca ese paso:** si el seguidor no llega, la falla no es de la red (LEC-025).
 - **Un experimento que cambia más de una cosa contra su comparación lleva el control que cambia una
