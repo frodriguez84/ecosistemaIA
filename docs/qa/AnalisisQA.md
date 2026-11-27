@@ -7289,6 +7289,100 @@ hacen los agentes sin evolución, y NUB0 deja de servir. 10 corridas, a la vez, 
 - **Se informan, sin criterio:** el hacha por ventana (la decisión 6: cuántos la agarran y cuándo, los ticks a golpe de un
   árbol, la parte golpeando ahí, los golpes, los cortes, qué frena los golpes, las casitas); NS contra NU y NSB0 contra
   NUB0 (los árboles, la cadena, las manzanas, la edad, por ventana); las líneas `SENSOR_ARBOL`; el tiempo de cada corrida.
-- **El script:** `mediciones/analizar_hacha.py`, extendido para NS y NSB0 con la condicional nueva mientras corre la tanda,
-  y probado antes de leer: con NU y NUB0 tiene que dar lo publicado en [la referencia](#hacha-referencia) (y la
-  condicional nueva, 1 de 5).
+- **El script:** `mediciones/analizar_sensor_arbol.py`, nuevo, escrito mientras corría la tanda (el plan era extender
+  `analizar_hacha.py`; un script aparte no toca el que dio lo publicado). Suma al diagnóstico cuántos de los que tienen el
+  hacha pasan más de 240 ticks a golpe de un árbol. Probado antes de leer: con NU y NUB0 como NS y NSB0 da lo publicado en
+  [la referencia](#hacha-referencia) y la condicional nueva, 1 de 5, con 0 errores.
+
+**Cómo se corrió.** Las 10 a la vez, desde `0a62763` con el árbol limpio (`commit.txt`), en `results/hacha_s2/`, del
+2026-11-27 a las 10:44:58 a las 13:27:07 (2 h 42 min; NS, 2,62 h a 2,70 h; NSB0, 1,95 h a 1,97 h). Las 10 líneas
+`MEDICION inconsistencias=0 filas=9000`, todas con la red `13→[24, 16]→5`. Las líneas `SENSOR_ARBOL` (percepciones con el
+hacha, con el árbol a la vista): NS 691.100 y 649.851 · 735.172 y 656.080 · 741.931 y 670.483 · 666.304 y 600.716 ·
+586.766 y 544.235; NSB0 131.856 y 116.379 · 131.534 y 110.869 · 131.373 y 113.190 · 123.093 y 107.416 · 134.373 y
+120.203. La salida del script, en `analisis.txt` de esa carpeta.
+
+**Antes de leer** (`conteo`): agentes con el hacha en las 146-150, NS 10 · 17 · 60 · 39 · 42 (6,7 por generación; NU tenía
+8,9) y NSB0 4 · 8 · 5 · 11 · 4 (1,3). **A golpe de un árbol en la ventana, NS 8 · 5 · 48 · 30 · 11:** la condicional se
+compara en las semillas 3, 4 y 5. En la 1 y la 2 no llega a los 10 casos. **Con 3 comparables no puede acompañar en 4 de
+5, dé lo que dé:** se lee igual y se informa. La base de NSB0 en las 31-150 tiene 56 · 52 · 46 · 50 · 52 casos. Los
+controles, 0 errores: 9.000 filas por corrida, nada dado al nacer desde la 31, el umbral en 9999 en `pesos`, los cortes de
+cada uno suman `arboles_cortados`, la columna `sensor_arbol` en 1, la red de 13 en el log, y la gen 1 de NSB0 es la de NS
+salvo `evolucion` y el fitness.
+
+**Resultados** (gens 146-150, por semilla, 1 a 5):
+
+| | NS | NSB0 | Pasa (pide 4 de 5) |
+|---|---|---|---|
+| **Talar:** árboles por generación | 0 · 0 · 2,4 · 1,6 · 0,2 (0,84) | 0,4 · 0 · 0 · 0,2 · 0 (0,12) | ❌ **2 de 5** (la 3 y la 4) |
+| (a) de los que agarran el hacha, los que cortan | 0% (0 de 10) · 0% (0 de 17) · 18% (11 de 60) · 21% (8 de 39) · 2% (1 de 42) | 50% (2 de 4) · 0% (0 de 8) · 0% (0 de 5) · 9% (1 de 11) · 0% (0 de 4) | se lee al lado: más que NSB0 en 3 de 5 |
+| (b) la condicional, NS en la ventana (agentes) contra NSB0 en las 31-150 | −0,469 (8) · −0,053 (5) · +0,009 (48) · −0,063 (30) · −0,083 (11) | +0,041 (56) · +0,011 (52) · +0,003 (46) · +0,042 (50) · −0,031 (52) | ❌ **0 de 5** (comparables, la 3, la 4 y la 5; ninguna llega a +0,10) |
+| Llave roja | 56,0 · 53,2 · 57,0 · 32,2 · 54,0 (50,48) | 1,2 · 1,2 · 0,6 · 1,4 · 1,4 (1,16) | ✅ 5 de 5 |
+| Puerta de madera | 53,2 · 47,0 · 53,4 · 9,8 · 49,2 (42,52) | 0 | ✅ 5 de 5 |
+| Llave dorada | 53,2 · 45,6 · 53,2 · 7,6 · 48,4 (41,60) | 0 | ✅ 5 de 5 |
+| Puerta de hierro | 39,0 · 11,6 · 16,2 · 0,4 · 19,2 (17,28) | 0 | ✅ 4 de 5 (la 4, 0,4) |
+| Cofre | 35,0 · 8,2 · 12,6 · 0,2 · 16,4 (14,48) | 0 | ✅ 4 de 5 (la 4, 0,2) |
+
+**Lectura.**
+1. **Talar no pasa con el sensor** (HACHA-06 ❌ en NS): 2 de 5. La 3 y la 4 son las primeras semillas del spec que llegan a
+   1 árbol por generación (2,4 y 1,6), y el promedio de la ventana sube de 0,56 (NU) a 0,84. Pero en toda la corrida NS
+   corta lo mismo que NU: 438 árboles contra 476 (104 · 61 · 133 · 104 · 36, contra 52 · 137 · 26 · 113 · 148), y por
+   ventana de 0,11 a 0,85 por generación, contra 0,29 a 1,05 de NU. La ventana de NS queda dentro de lo que NU varió entre
+   sus propias ventanas: con una tanda, no hay un cambio en talar que se le pueda atribuir al sensor. NSB0 corta poco (34
+   árboles en toda la tanda; NUB0, 41): en la ventana, 0,4 por generación en la semilla 1, con 2 de sus 4 agentes con el
+   hacha. No llega a 1: no hace falta el aviso del criterio.
+2. **La condicional no acompaña, tampoco en las semillas comparables:** +0,009, −0,063 y −0,083, con 48, 30 y 11 agentes.
+   NS no golpea más al lado de un árbol que en general. Los que tienen el hacha, en la ventana, golpean en el 87 · 62 · 89
+   · 82 · 70% de esos ticks, y a golpe de un árbol en el 44 · 68 · 94 · 69 · 51% (la misma cuenta en NU: 84 · 83 · 21 · 90
+   · 85% y 89 · 97 · 14 · 95 · 76%). Todos los agentes, en toda la corrida (`ENERGIA_GOLPE`, la cuenta que publicó la
+   referencia): NS golpea en el 72 · 61 · 71 · 70 · 42% de los ticks; NU, en el 46 · 84 · 21 · 67 · 88%. Como en NU, lo
+   que tala sale de golpear en todos lados.
+3. **La cadena se sostiene** (HACHA-04 ✅ en NS): los cinco pasos, la puerta de hierro y el cofre en 4 de 5. La semilla 4
+   cae en toda la cadena desde la puerta de madera (9,8 por generación; el cofre, 0,2), como la 3 en NU, y es una de las
+   dos que talan. En la 3, la otra, la cadena está entera (el cofre, 12,6): no se ve que talar le quite a la cadena. En
+   promedio, NS queda como NU (el cofre, 14,48 contra 14,52).
+4. **El sensor se ve, pero la población no aprende a quedarse** (el hacha, sin criterio). El árbol está a la vista en el 89
+   al 94% de las percepciones con el hacha de NS (las líneas `SENSOR_ARBOL`). En la ventana, 6 de los 168 que tienen el hacha
+   pasan más de 240 ticks a golpe de un árbol (NU, 2 de 223); en toda la corrida, 264 de 4.833, el 5,5% (NU, 148 de 5.321,
+   el 2,8%). Las líneas base se quedan más que las dos: NSB0, 72 de 830 (8,7%); NUB0, 66 de 793 (8,3%). Son redes al azar,
+   algunas de las cuales se quedan quietas. La mediana de ticks a golpe, en la ventana, es 10 (NU, 18). Los 21 cortes de
+   la ventana son de 20 agentes, con una mediana de 3 golpes y 86,5 ticks a golpe de un árbol, y 5 de ellos pasaron los
+   240 ticks (NU: 14 cortes de 14 agentes, con una mediana de 1 golpe y 38 ticks). Son 197 golpes para 21 cortes, 9,4 por
+   corte (NU, 11,6). Los que cortan se quedan algo más que en NU, pero son la excepción: **con la información del árbol, la
+   selección no premió quedarse.**
+5. **El hacha, menos y más tarde:** 6,72 agentes por generación en la ventana, en el tick 345,5 (mediana), contra 8,92 en
+   el 163 de NU. Las casitas: NS destruye 20 en toda la tanda (2 · 8 · 4 · 3 · 1 · 2 por ventana); NSB0, ninguna.
+
+**Qué sugiere** (lo decide Fer, decisión 9). NS no pasó talar, así que la referencia sigue siendo NU (decisión 3), y el
+switch queda apagado por defecto: no hay una mejora que se le pueda atribuir. El sensor descarta una explicación: la red
+ahora ve el árbol y la población igual no se queda. Lo que falta no es información, es una razón para quedarse: el corte
+le paga 15 al que da el último golpe, y para eso hay que quedarse 240 ticks. Quedan dos caminos de la decisión 8, más
+cerrar:
+- **`TREE_HITS_TO_CUT:1` contra NU, sin código** (`pesos=`, con su línea base NUB0 con el mismo `pesos=` y una carpeta
+  corta, LEC-026): prueba directo si la traba son los 240 ticks. Lo previsible, escrito antes de medir: como golpean en
+  todos lados, con un golpe cortarían mucho más, y probablemente pase. Diría que la regla era la traba, no que aprendieron
+  a quedarse; y cambia el puzzle, así que si queda lo decide Fer y va al README.
+- **El pago de talar** (`TREE_CUT_REWARD`, sin código): le paga más al último golpe. Con 3 golpes, sigue premiando llegar
+  último más que quedarse.
+- **Cerrar talar como no aprendido** (decisión 9), como comer: dos intentos (NU y NS), con el mismo diagnóstico. Queda el
+  cierre del spec: el README con los números de NU y el sensor, las rarezas en mejoras futuras.
+
+**Decidido por Fer (2026-11-27):** NU sigue siendo la referencia vigente, con NUB0 de línea base. El sensor al árbol queda
+en el código, apagado por defecto. Lo próximo es **`TREE_HITS_TO_CUT:1` contra NU**, sin código: NG (NU con un golpe) y su
+línea base NGB0 (NUB0 con un golpe), con el criterio y la condicional fijados antes de lanzar.
+
+<details><summary>SHA-256 de la tanda (corrida · agentes · geometría; se regenera desde 0a62763 con los comandos de arriba)</summary>
+
+| Corrida | `corrida_*.csv` | `agentes_*.csv` | `geometria_*.csv` |
+|---|---|---|---|
+| NS s1 | `8270c474c3c65c2d114deaf8b67a355c56650faabf30da902a23b19ffb10df33` | `6ea008db78cdc150e782b83daa2934b39c9582c0a6d382793ba81818a9411863` | `ab5c875169e3ecf20a66e4f25e7f457ec0fa4685a500ef20ae05a70f6ca84352` |
+| NS s2 | `a56cc09dd8c6bbea170743e81e8b753d04df14766dbdfb696261bd6b2534757a` | `994c7a9775cc3d39859325761420ee92649abf4f400db9fdf5d6c89d4fac5204` | `55b06bc57236346c1bca4ea8ff07679aa25b273ba71c9addd68f1263f40f4302` |
+| NS s3 | `859e410cb56f60b8d3a4ff4adc498bb00da5f1c208e1745ca2a802ac5bb1ebe7` | `9ad7e18dd7f96f125804a73fdcb9825155861947e150fdd6c1e2f4044ae3f416` | `7567bafc2e7ab0106e5ca50591341a97c9829a3a7bfa73ba155c5d14e727688c` |
+| NS s4 | `86a21e4e5b1c213f26e4bcd735fab271cedf55ff6bc46a8747d61e2a76877ce6` | `279532ea0f4a2b4b6d170db1e88fdc204a016ea5a4b0c4832e55b8465aa7e58e` | `235477f336d1e4bac9a9cd9805af90a5c9adda9103cf8c7f07d6c649cbec799f` |
+| NS s5 | `599f70c25a8e5a0eba99c9f7ca4ff4c1282d5d7543a16b2d257ad56a8766e495` | `79cb5eca1eb9ba3ce98e5c3a14954e619e7386700fca729f905d30196c5e2e3d` | `35e1ecf7dd75ca006f40041b0af1808a02d5048d1573d0ff6ab107335c951591` |
+| NSB0 s1 | `18d6ea83abbfac70f05be0e7f0ab3c5cdd04712775f3908d18741109cafd26d2` | `9b0a491db4661265a18d0cef1cda0b27238d2e62d07359ef5689b104a1f2f90a` | `cbcb65b971a19ceb57fa4335a0f58897c85f55985ceb9ad129451286b6f4923a` |
+| NSB0 s2 | `c97a3ee47a12aaef314a04b4c6aa705359e8601c32b4aebbbb170a0d0821cc37` | `9ef637091aa7c7af949f09b51dbcc49cdb3d39a353555463b6fd775ebb841398` | `924e169fb1102c78083e2f88b57da8616d78ec4fa994959ad241578562408ace` |
+| NSB0 s3 | `b717ebf5ace60934d3880df2020f830c206e71a9e6c382c2025dfc8c9e2967aa` | `855c92966b4d5d59ea8672b64779a575723b8923a4af60b179231fbfa675c35a` | `888a97b3a768ad748bb55a537c0e71f7e57ee7470b1ce75a14412de615b353fb` |
+| NSB0 s4 | `2e3d86f521728f135a846b299b2a8714e0728e56bbc9337e7d7a7ba3504de916` | `a353cdfbff838fba191e2aa8447a248e84d82c98a9e2d1641a06bbc3bbe86a6a` | `e2875508dc4251df0edce4f2d910becaeb8ecf7af51b68847015ce11f88a76d3` |
+| NSB0 s5 | `8f2c7d79e58146388565df03d88af5bb7209212b4f677ffc36d2bcbd7a65f1d5` | `aa4b531acc2171d6b7437b0a7a592c89027e4805f18e34a13b6ea06ff2763024` | `0a9a799cebff312898174738daac7b7535d4b6ac9a5934bf3ae0924562ba753b` |
+
+</details>

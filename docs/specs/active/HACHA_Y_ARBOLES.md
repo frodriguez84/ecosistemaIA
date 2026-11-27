@@ -1,6 +1,6 @@
 # Spec: El hacha y los árboles
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol); decisiones cerradas con Fer el 2026-11-25
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol: talar no pasa; lo próximo, un golpe por árbol); decisiones cerradas con Fer el 2026-11-25
 **Prioridad:** Alta — es el ítem que sigue en el [BACKLOG](../../product/BACKLOG.md), decidido con Fer el 2026-11-21
 **Gate:** Ninguno (el spec anterior, [Que aprendan el puzzle solos](../done/PUZZLE_SOLOS.md), cerró el 2026-11-25)
 **Bloquea:** nada
@@ -101,7 +101,9 @@ Fer contestadas antes del código (decisión 9); la del punto, dos veces (abajo)
 | La cadena en NU (pasos 2 a 6, decisión 4) | ✅ Pasa: los cinco pasos, el cofre en 4 de 5 (la semilla 3, 0,4 por generación) | ídem |
 | El hacha (se informa, decisión 6) | ✅ Medido: el 76% de los que tienen el hacha pasa al lado de un árbol y golpea, y solo 2 de 223 se quedan los 240 ticks que piden 3 golpes | ídem |
 | Talar (decisión 5) | ❌ No pasa en NU: 0,56 árboles por generación, ninguna semilla llega a 1. Lo próximo, decidido por Fer: un sensor al árbol más cercano | ídem |
-| El sensor al árbol (`SENSOR_ARBOL`) | 🔄 Implementado y controlado (Sesión 2, 2026-11-27): apagado, las corridas de antes byte a byte; 9 tests; su seguidor perfecto llega el 95%. La tanda, NS contra NSB0, con el criterio escrito antes | [arriba](#el-sensor-al-árbol) y [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
+| El sensor al árbol (`SENSOR_ARBOL`) | ✅ Implementado y controlado (Sesión 2, 2026-11-27): apagado, las corridas de antes byte a byte; 9 tests; su seguidor perfecto llega el 95%. **Queda apagado por defecto** (Fer, 2026-11-27): no enseñó a talar | [arriba](#el-sensor-al-árbol) y [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
+| La cadena en NS (decisión 4) | ✅ Pasa: los cinco pasos, la puerta de hierro y el cofre en 4 de 5 (la semilla 4, 0,4 y 0,2 por generación) | [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
+| Talar en NS (decisión 5) | ❌ No pasa: 0 · 0 · 2,4 · 1,6 · 0,2 árboles por generación (2 de 5), y en toda la corrida cortan lo mismo que NU; la condicional, 0 de 5. Ven el árbol (89-94% de los ticks con el hacha) y casi nadie se queda los 240 ticks. NU sigue de referencia; lo próximo, decidido por Fer: `TREE_HITS_TO_CUT:1` contra NU (NG contra NGB0) | ídem |
 
 ## Criterios de done (DoD)
 
@@ -323,3 +325,74 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
   **Trampas:** la línea base de NS es NSB0, no NUB0; la condicional es la nueva (la de `analizar_sensor_arbol.py`, no la
   de `analizar_hacha.py`); el script necesita la carpeta de la referencia, `results/medicion_hacha_20261126/`, que está
   fuera del repo (si falta, se regenera desde `011d387` con los comandos de la Sesión 1, 2 h 18 min).
+
+### Sesión 2 (continuación) — 2026-11-27 — La lectura del sensor
+
+- **Hecho** (en [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol)):
+  - **la tanda** terminó a las 13:27:07 (2 h 42 min): las 10 con `MEDICION inconsistencias=0 filas=9000` y la red de 13.
+    El control del script con la referencia, 0 errores. El conteo, anotado antes de leer: la condicional se compara en 3
+    semillas, así que no podía acompañar en 4 de 5;
+  - **la lectura,** con los SHA-256 de los 30 CSV:
+    - **talar no pasa** (2 de 5): la 3 y la 4 llegan a 1 árbol por generación, pero en toda la corrida NS corta lo mismo
+      que NU (438 contra 476);
+    - **la condicional,** 0 de 5;
+    - **la cadena pasa,** con la puerta de hierro y el cofre en 4 de 5;
+    - **el sensor descarta que falte información:** ven el árbol en el 89-94% de los ticks con el hacha, y casi nadie se
+      queda los 240 ticks;
+  - **decidido por Fer:** NU sigue de referencia, el sensor queda apagado por defecto, y lo próximo es
+    `TREE_HITS_TO_CUT:1` contra NU.
+
+  Commit: el de esta lectura, confirmado por Fer.
+- **Estados:** el sensor al árbol, ✅ (apagado por defecto); HACHA-04 ✅ en NS; HACHA-06 ❌ en NS.
+- **Desvíos del spec:**
+  - el script de lectura, ya anotado arriba (en AnalisisQA decía `analizar_hacha.py` extendido; corregido);
+  - los porcentajes de golpear: la referencia publicó los de `ENERGIA_GOLPE` (todos los agentes, toda la corrida). La
+    lectura da esos y, aparte, los de los agentes con el hacha en la ventana, con la misma cuenta para NU.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A.
+- **Próxima sesión:** un golpe por árbol, **NG contra NGB0** (NU y NUB0 con `TREE_HITS_TO_CUT:1`), sin código en la
+  simulación.
+  1. `git status -sb`: limpio, con el commit de esta lectura.
+  2. **Antes de preguntarle a Fer,** mirar en el código qué cambia con un golpe para lo que se mide:
+     - qué queda de un árbol cortado y si vuelve;
+     - qué cuentan `ar_ticks_25` y `ar_ticks_golpe_25` (¿solo árboles que se pueden cortar?);
+     - si la condicional sigue diciendo algo cuando el árbol cae al primer golpe.
+
+     Con eso, y con los casos de NUB0 en las 31-150 (49 · 49 · 72 · 56 · 50, LEC-024), preguntarle a Fer por la
+     condicional (LEC-032) y por qué reemplaza a "más de 240 ticks a golpe" en el diagnóstico. Talar y la cadena llevan el
+     criterio de siempre (las decisiones 5 y 4, contra NGB0).
+  3. **Control corto, prendido se ve** (LEC-029): u9h, NU semilla 5, 6 generaciones (`python mediciones/medir_puerta.py .
+     SALIDA 5 evolucion 6 acercarse deslizar fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2
+     pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999
+     hierro brujula-camino acercarse-camino fitness-sin-tope hacha`, con `SALIDA` dentro de `results/`), con y sin
+     `,TREE_HITS_TO_CUT:1` al final del `pesos=`. Con 3 golpes da 11 golpes contados y ningún corte ([la
+     referencia](../../qa/AnalisisQA.md#hacha-referencia)): con uno tiene que cortar, así que cambia `arboles_cortados`.
+     En el log, el `pesos` tiene que decir `TREE_HITS_TO_CUT:1`; `ar_cortes` lee
+     `SimulationConfig.TREE_HITS_TO_CUT` (`medir_puerta.py`, línea 580), así que los cortes de cada uno tienen que seguir
+     sumando `arboles_cortados`. Apagado no hace falta: no cambia código.
+  4. **El script de lectura,** antes de lanzar: el de `analizar_sensor_arbol.py`, con los nombres de NG y NGB0. Esos
+     nombres son los de NU y NUB0 con `-TREE_HITS_TO_CUT1` después de `TREE_CUTTING_THRESHOLD9999`. Van sin los controles
+     del sensor, y con la condicional y el diagnóstico que decida Fer. Probado con la referencia como NG y NGB0: da lo
+     publicado, 0 errores.
+  5. **El criterio en AnalisisQA, antes de lanzar** (una sección nueva, `#un-golpe`), con los comandos (los de NS y NSB0
+     están en el "Diseño" de [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol)):
+     - NG, por semilla S: el de NS sin `sensor-arbol`, con `,TREE_HITS_TO_CUT:1` al final del `pesos=` y la salida en
+       `results/hacha_s3`;
+     - NGB0: el de NSB0, igual.
+     - La ruta más larga en `results/hacha_s3/` da 255 caracteres (calculado hoy; LEC-026): volver a medirla.
+  6. **Commit con Fer y lanzar desde ese commit, con el árbol limpio.** Lo hace un script como el de esta sesión:
+     - escribe `inicio.txt` y `commit.txt` (el `git rev-parse HEAD` y el `git status --porcelain`);
+     - larga las 10 corridas con `python -u` y `&`, hace `wait` y escribe `fin.txt`.
+
+     Unas 2 h 20 a 2 h 40.
+  7. **Leer** como esta vez: el control del script, el conteo antes de leer, la lectura y los SHA-256. Fer decide
+     (decisión 9). Si pasa: ¿la regla de un golpe queda? Cambia el puzzle y va al README. Si no pasa: otro cambio o
+     cerrar talar.
+
+  **Trampas:**
+  - la línea base es NGB0, no NUB0: un golpe también le cambia el mundo a la línea base;
+  - `TREE_HITS_TO_CUT:1` va al final del `pesos=`, así el nombre del archivo es el previsto;
+  - la carpeta de la referencia, `results/medicion_hacha_20261126/`, tiene que existir (si falta, se regenera desde
+    `011d387`, 2 h 18 min);
+  - lo previsible (que pase porque ya golpean en todos lados) está escrito en AnalisisQA antes de medir: no es aprendizaje
+    de quedarse.
