@@ -235,6 +235,10 @@ reglas del mundo: cambian solo si el diagnóstico muestra que traban talar, de a
   demás quedan pegados al tronco a la derecha o abajo, a 26-28 px). El sensor al árbol apunta 8 px afuera y llega el 95%
   (spec, "El sensor al árbol", Sesión 2, 2026-11-27). Fuera de alcance: el guiado no se toca. Cambiarlo cambia la corrida
   del guiado.
+- [ ] **La brújula por el camino no ve los árboles cortados** (`camino.campos`): las grillas se arman la primera vez que se
+  piden en la generación y quedan hasta `World.reset_food`. Un árbol cortado después sigue siendo pared para el camino: el
+  rumbo sigue siendo libre, pero puede ser más largo que el que hay. Con un golpe por árbol se corta más (Sesión 3,
+  2026-11-27). Rearmarlas en cada corte cambia la corrida y cuesta tiempo; no se midió cuánto pesa.
 - [ ] **Código muerto en `Obstacle.hit`** (`obstacles.py:132-136`): la rama de los árboles, con el 3 fijo, no la llama nadie
   (los árboles se golpean con `Tree.hit`, en `world.py`; `Obstacle.hit` solo lo llaman las casitas). Sacarla no cambia la
   simulación.

@@ -9,6 +9,9 @@ El argumento `hacha` de `mediciones/medir_puerta.py` solo mide (decisión 6): co
 mismo CSV de `main.py` byte a byte y las mismas columnas de antes. En dos generaciones sin evolución, alguno agarra el
 hacha y pasa cerca de un árbol, pero nadie golpea uno: la predicción de los golpes y los cortes se controla con la
 referencia (NT, semilla 4, que corta en la generación 9), demasiado larga para un test (docs/qa/AnalisisQA.md#hacha-referencia).
+
+El argumento `llegadas` (va con `hacha`, Sesión 3) también solo mide: suma ar_llegadas y ar_llegadas_golpe a agentes_*.csv
+y deja todo lo demás igual que con `hacha` solo. Cada pasada a golpe de un árbol empieza con una llegada.
 """
 
 import csv
@@ -96,7 +99,7 @@ def medicion(tmp_path_factory):
     """Las dos corridas, a la vez; da, por nombre, el código de salida, la carpeta y el log."""
     carpeta = tmp_path_factory.mktemp("hacha")
     lanzadas = {}
-    for nombre, extra in (("sin", []), ("con", ["hacha"])):
+    for nombre, extra in (("sin", []), ("con", ["hacha"]), ("llegadas", ["hacha", "llegadas"])):
         comando = [sys.executable, *MEDIR[:2], str(carpeta / nombre), *MEDIR[3:], *extra]
         log = open(carpeta / f"{nombre}.log", "wb")
         lanzadas[nombre] = (subprocess.Popen(comando, cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT), log)
@@ -157,3 +160,25 @@ def test_la_medicion_del_hacha_ve_a_los_que_la_agarran(medicion):
         cortes = sum(int(f["ar_cortes"]) for f in agentes if f["generacion"] == fila["generacion"])
         assert cortes == int(fila["arboles_cortados"])
     assert all(int(g["ar_arboles"]) > 0 for g in _leer(_csv(medicion["con"], "geometria")))
+
+
+def test_llegadas_suma_sus_dos_columnas_y_deja_lo_demas_como_con_hacha(medicion):
+    for tipo in ("corrida", "geometria"):
+        assert _csv(medicion["llegadas"], tipo).read_bytes() == _csv(medicion["con"], tipo).read_bytes(), tipo
+    con, lleg = (_leer(_csv(medicion[n], "agentes")) for n in ("con", "llegadas"))
+    assert set(lleg[0]) - set(con[0]) == {"ar_llegadas", "ar_llegadas_golpe"}
+    assert [{k: f[k] for k in con[0]} for f in lleg] == con
+
+
+def test_cada_pasada_a_golpe_de_un_arbol_empieza_con_una_llegada(medicion):
+    # Prendido se ve (LEC-029): hay llegadas, y menos que ticks a golpe (alguna pasada dura más de un tick)
+    agentes = _leer(_csv(medicion["llegadas"], "agentes"))
+    assert all((int(f["ar_llegadas"]) > 0) == (int(f["ar_ticks_25"]) > 0) for f in agentes)
+    assert all(int(f["ar_llegadas_golpe"]) <= min(int(f["ar_llegadas"]), int(f["ar_ticks_golpe_25"])) for f in agentes)
+    assert 0 < sum(int(f["ar_llegadas"]) for f in agentes) < sum(int(f["ar_ticks_25"]) for f in agentes)
+
+
+def test_llegadas_sin_hacha_no_corre():
+    r = subprocess.run([sys.executable, *MEDIR[:2], "x", *MEDIR[3:], "llegadas"], cwd=RAIZ, capture_output=True,
+                       timeout=60)
+    assert r.returncode != 0 and "llegadas va con hacha" in r.stderr.decode("utf-8", "replace")

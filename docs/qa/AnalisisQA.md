@@ -7386,3 +7386,120 @@ línea base NGB0 (NUB0 con un golpe), con el criterio y la condicional fijados a
 | NSB0 s5 | `8f2c7d79e58146388565df03d88af5bb7209212b4f677ffc36d2bcbd7a65f1d5` | `aa4b531acc2171d6b7437b0a7a592c89027e4805f18e34a13b6ea06ff2763024` | `0a9a799cebff312898174738daac7b7535d4b6ac9a5934bf3ae0924562ba753b` |
 
 </details>
+
+<a id="un-golpe"></a>
+## Un golpe por árbol: NG contra su línea base, NGB0 (2026-11-27)
+
+**La pregunta** (sesión 3 del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md), el cambio que eligió
+Fer después de [el sensor al árbol](#sensor-arbol), decisión 8): con un golpe por árbol (`TREE_HITS_TO_CUT:1` en el
+`pesos=`, sin código en la simulación), ¿el modo autónomo tala? ¿Y la cadena sigue pasando? En NU, la referencia vigente,
+y en NS, lo que traba es quedarse: el 76% de los que tienen el hacha pasa a golpe de un árbol y golpea ahí, pero casi
+nadie se queda los más de 240 ticks que piden 3 golpes. NG prueba directo si la traba eran esos 240 ticks.
+
+**Lo previsible, escrito antes de medir** (en [el sensor al árbol](#sensor-arbol)): como golpean en todos lados, con un
+golpe cortarían mucho más, y probablemente pase. Diría que la regla era la traba, no que aprendieron a quedarse: con un
+golpe no hace falta quedarse. Y cambia el puzzle: si la regla queda, lo decide Fer y va al README.
+
+**Qué cambia con un golpe, en el código** (mirado antes de fijar el criterio):
+- el árbol cae en el tick en que le cuenta el golpe (`Tree.should_be_cut`), queda como tronco (no choca) y no vuelve en
+  la generación; en la siguiente, el mapa se arma de nuevo con todos en pie (`reset_food`). `process_tree_hit` vuelve con
+  el primer corte: cada golpe que cuenta corta un árbol, y un golpe ya no cuenta en varios árboles;
+- `ar_ticks_25` y `ar_ticks_golpe_25` cuentan los árboles sin cortar (con el umbral en 9999, todos se pueden cortar): con
+  un golpe, la pasada a golpe de un árbol termina en el tick en que golpea;
+- siguen las dos esperas: la del agente, 120 ticks después de cortar, que es la misma que pone abrir una puerta, así que
+  un corte demora su próxima puerta; y la del mapa, 30 ticks después de cualquier corte;
+- cada corte le paga 15 al que corta y suelta 20 manzanas: con muchos cortes, cambia la comida.
+
+**La condicional, otra vez** (LEC-032; elegida por Fer el 2026-11-27, antes de lanzar). La de la Sesión 2 (de los ticks a
+golpe de un árbol, la parte en que golpea, menos la de todos sus ticks con el hacha) no sirve con un golpe: la pasada se
+corta justo cuando golpea. Se midió con un modelo, no con el juego (LEC-033): agentes que golpean sin mirar dónde están
+(sin aprendizaje: la medida tendría que dar 0), con una cadena de Markov de dos estados (la parte golpeando, p de 0,1 a 0,9;
+rachas de golpe de largo medio 1, 10 o 100 ticks), 2.000 ticks con el hacha, 3 pasadas a golpe de un árbol de 12 ticks de
+media (geométricas) y 1.500 agentes por casilla. Con un golpe, la pasada termina en el primer tick golpeando:
+
+| Cómo golpean | La de la Sesión 2, con 3 golpes | La de la Sesión 2, con 1 golpe | **Al llegar**, con 1 golpe |
+|---|---|---|---|
+| Al azar, tick a tick | −0,004 a +0,002 | +0,023 a +0,074 | −0,008 a +0,003 |
+| En rachas de 10 ticks | −0,002 a +0,005 | −0,185 a −0,062 | −0,006 a +0,011 |
+| En rachas de 100 ticks | −0,007 a +0,009 | −0,245 a −0,075 | −0,010 a +0,005 |
+
+La de la Sesión 2 se mueve sola, para un lado o para el otro según cómo golpeen; la línea base tiene el mismo sesgo, pero
+las redes al azar no golpean como las evolucionadas, así que comparar no lo cancela. **La condicional al llegar:** por
+agente, la parte de sus llegadas a golpe de un árbol (el primer tick de cada pasada, antes del golpe de ese tick) en que
+golpea, menos la parte de todos sus ticks con el hacha en que golpea. El primer tick no depende de que el árbol caiga.
+Razonado, no medido: si hay árboles pegados, cortar uno puede dar una llegada al de al lado que no habría sin golpear; la
+espera de 120 ticks del agente después de cortar lo limita, y la línea base tiene el mismo efecto.
+
+**El diagnóstico, otro** (elegido por Fer): "más de 240 ticks a golpe" no diagnostica con un golpe. Lo reemplaza, sin
+criterio, **el embudo y los frenos**: de los que tienen el hacha, cuántos llegan a golpe de un árbol, golpean ahí, cortan
+y cortan 2 o más; los golpes frenados por la espera del agente y por la del mapa; y los golpes a las puertas frenados por
+un corte (`bloq_agente_corte`, la de madera; `h_bloq_agente`, la de hierro, que también frena abrir la de madera).
+
+**La medición nueva:** el argumento `llegadas` de `medir_puerta.py` (va con `hacha`, solo mide) suma `ar_llegadas` y
+`ar_llegadas_golpe` a `agentes_*.csv`. Va contra `MEDICION inconsistencias` que cada agente con ticks a golpe de un árbol
+tenga al menos una llegada, que las llegadas no pasen de esos ticks y que las llegadas golpeando no pasen de las llegadas
+ni de `ar_ticks_golpe_25`. Tres tests nuevos en `tests/test_arboles.py` (la corrida corta con `hacha llegadas`: suma sus
+dos columnas y deja lo demás igual que con `hacha`; cada pasada empieza con una llegada y hay menos llegadas que ticks a
+golpe; sin `hacha` no corre).
+
+**Los controles, con corridas cortas** (u9h: NU semilla 5, 6 generaciones, con `hacha`; g9h: lo mismo, con
+`,TREE_HITS_TO_CUT:1` al final del `pesos=`):
+- **Un golpe se ve** (LEC-029; con el código de `14e70c1`, en `results/s3c/`, de 15:04 a 15:07): u9h da 11 golpes
+  contados y ningún corte, como en la referencia, y su `corrida_*.csv` es el de u9 publicado (`845c5d6b…`). g9h corta 3
+  árboles en la generación 6, cada golpe contado corta uno (3 golpes, 3 cortes), los cortes de cada uno suman
+  `arboles_cortados` y el `pesos` del CSV termina en `TREE_HITS_TO_CUT:1`. 0 inconsistencias en las dos.
+- **`llegadas` solo mide** (con el código nuevo, en `results/s3n/`, de 15:49 a 15:52): sin el argumento, u9h y g9h dan los
+  tres CSV byte a byte iguales que con el código de antes (corrida, agentes y geometría: `845c5d6b…`, `6325d9ad…` y
+  `029ccad0…`; `e3031d93…`, `28d87d39…` y `32e6b2c8…`). Con `llegadas`, la corrida y la geometría, iguales, y
+  `agentes_*.csv` suma sus dos columnas con el resto igual. 0 inconsistencias en las cuatro. Prendido se ve: 13 y 9
+  llegadas, 9 y 7 de ellas golpeando, y 3 y 2 agentes con dos llegadas o más.
+- La suite, 249 tests (246 y los 3 nuevos), en 2 min 21 s.
+
+**Diseño.** Un cambio contra NU (decisión 8), con su línea base: un golpe también le cambia el mundo a la línea base, así
+que NUB0 deja de servir. 10 corridas, a la vez, en `results/hacha_s3/` (la ruta más larga, 255 caracteres, LEC-026):
+- **NG:** `medir_puerta.py . results/hacha_s3 S evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30
+  sens-etapa0 sens-golpe cruce=0.2
+  pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999,TREE_HITS_TO_CUT:1
+  hierro brujula-camino acercarse-camino fitness-sin-tope hacha llegadas`;
+- **NGB0:** `medir_puerta.py . results/hacha_s3 S sin_evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30
+  sens-etapa0 sens-golpe
+  pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999,TREE_HITS_TO_CUT:1
+  hierro brujula-camino hacha llegadas`.
+- NU y NUB0 no se corren: van sin criterio, desde `results/medicion_hacha_20261126/` (sus SHA-256, en [la
+  referencia](#hacha-referencia)).
+
+**Criterio, fijado antes de lanzar** (gens 146-150; por semilla, NG contra NGB0 de la misma semilla):
+1. **Talar** (la decisión 5, HACHA-06): `arboles_cortados` por generación, **al menos 1 y más que NGB0** (un empate no
+   cuenta), **en 4 de 5 semillas**. Dos medidas independientes (LEC-018):
+   - **a. la de la decisión 5** (de los que agarran el hacha, la parte que corta al menos un árbol): se lee al lado;
+   - **b. la condicional al llegar.** **Acompaña si, en 4 de 5 semillas, NG en las 146-150 tiene al menos 10 agentes con
+     el hacha que llegan a golpe de un árbol y una condicional de al menos +0,10, y NGB0 en las generaciones 31-150 juntas
+     tiene al menos 10 y una condicional menor que la de NG.** Una semilla con menos de 10 en NG o en NGB0 no compara
+     (LEC-032): si quedan menos de 4 comparables, no puede acompañar, y se informa. El +0,10 es el tamaño mínimo de la
+     Sesión 2; el modelo, sin aprendizaje, da de −0,010 a +0,011;
+   - **talar está aprendido si cumple el criterio y la condicional acompaña.** Si pasa el criterio sin la condicional, se
+     anota así (lo previsible: talan porque golpean en todos lados) y lo decide Fer.
+2. **La cadena** (la decisión 4, HACHA-04): cada paso 2 a 6 (`agentes_llave_roja`, `agentes_puerta_madera`,
+   `agentes_llave_dorada`, `agentes_puerta_hierro`, `agentes_cofre`), **al menos 1 agente por generación y más que NGB0, en
+   4 de 5**.
+- **Qué diría cada resultado:**
+  - **talar pasa, con la condicional, y la cadena también:** con un golpe, golpean más al llegar a un árbol que en
+    general: talar aprendido, con la regla de un golpe. Si la regla y NG quedan como la referencia, lo decide Fer
+    (decisión 9), y va al README;
+  - **talar pasa sin la condicional:** lo previsible. La traba eran los 240 ticks, y talan porque golpean en todos lados;
+    Fer decide si la regla queda y si talar se cierra así;
+  - **talar no pasa:** ni con un golpe. El embudo dice dónde se traba (¿llegan?, ¿golpean ahí?, ¿los frena una espera?),
+    y Fer decide;
+  - **la cadena cae:** NG no va a la referencia como está (decisión 4); se miran los golpes a las puertas frenados por un
+    corte, y lo decide Fer;
+  - **si NGB0 tala 1 árbol por generación o más:** la línea base tala sola con un golpe; el criterio pide más que ella, y
+    se informa.
+- **Se informan, sin criterio:** el embudo y los frenos por ventana, los golpes a las puertas frenados por un corte, la
+  condicional de la Sesión 2 (con su sesgo), NG contra NU y NGB0 contra NUB0 (los árboles, la cadena, las manzanas, la
+  edad, por ventana) y el tiempo de cada corrida.
+- **El script:** `mediciones/analizar_un_golpe.py`, nuevo (no toca los que dieron lo publicado). Probado antes de lanzar:
+  con NU y NUB0 como NG y NGB0 da lo publicado en [la referencia](#hacha-referencia) y en [el sensor al
+  árbol](#sensor-arbol), con 0 errores. Y con un par corto de un golpe (g9h con `llegadas` como NG, y NGB0 semilla 5, 6
+  generaciones, en `results/s3t/`), 0 errores: encontró que el script se caía con la base vacía de la condicional de la
+  Sesión 2, corregido antes de lanzar. Antes de leer, `conteo`: los casos de la condicional al llegar y los controles
+  (entre ellos, que con un golpe cada golpe contado corte un árbol y que el `pesos` termine en `TREE_HITS_TO_CUT:1`).

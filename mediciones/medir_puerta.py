@@ -24,7 +24,7 @@ Envuelve, sin consumir azar:
   fitness; con reloj=R, el control de igual costo (docs/qa/AnalisisQA.md#varias-evaluaciones).
 
 Uso, desde la raíz del repo:
-    python mediciones/medir_puerta.py . SALIDA SEMILLA {evolucion|sin_evolucion} GENERACIONES [acercarse] [deslizar] [fortalezas-moviles] [laboratorio] [curriculo30] [curriculo=N] [sens-etapa0] [sens-golpe] [hierro] [brujula-camino] [acercarse-camino] [fitness-sin-tope] [comida-rebrota] [hacha] [sensor-arbol] [cruce=X] [pesos=NOMBRE:VALOR,...] [congelar=G] [evaluaciones=K] [reloj=R]
+    python mediciones/medir_puerta.py . SALIDA SEMILLA {evolucion|sin_evolucion} GENERACIONES [acercarse] [deslizar] [fortalezas-moviles] [laboratorio] [curriculo30] [curriculo=N] [sens-etapa0] [sens-golpe] [hierro] [brujula-camino] [acercarse-camino] [fitness-sin-tope] [comida-rebrota] [hacha] [llegadas] [sensor-arbol] [cruce=X] [pesos=NOMBRE:VALOR,...] [congelar=G] [evaluaciones=K] [reloj=R]
 acercarse, deslizar y fortalezas-moviles le pasan --acercarse, --deslizar y --fortalezas-moviles a
 main.py (con las fortalezas móviles, la geometría y el seguidor miran la puerta de cada generación, y
 geometria_*.csv dice dónde está, puerta_x y puerta_y). laboratorio es el laboratorio de la
@@ -87,6 +87,13 @@ _try_cut_tree con el hacha se predice antes (golpes y corte) y va contra MEDICIO
 ar_cortes contra arboles_cortados de cada generación y ar_t_hacha contra tiene_hacha. geometria_*.csv suma ar_arboles (los
 árboles del mapa). Envuelve World.check_axe_pickup, World.process_tree_hit, World.process_hut_hit y
 AdvancedAgent._try_cut_tree, sin consumir azar. Sin el argumento, los tres CSV son los de antes.
+llegadas (va con hacha) suma a agentes_*.csv ar_llegadas (los ticks con el hacha a golpe de un árbol sin cortar, la cuenta
+de ar_ticks_25, cuyo tick anterior con el hacha no lo estaba: el primero de cada pasada) y ar_llegadas_golpe (de esos,
+golpeando): la condicional al llegar (spec HACHA_Y_ARBOLES, Sesión 3). Con un golpe por árbol, el árbol cae en el tick en
+que lo golpean y la pasada se corta justo ahí, así que la parte de los ticks a golpe en que golpea se mueve sin aprendizaje;
+la del primer tick, no. Va contra MEDICION inconsistencias que cada agente con ticks a golpe tenga al menos una llegada,
+que las llegadas no pasen de esos ticks y las llegadas golpeando, de las llegadas ni de ar_ticks_golpe_25. Sin el
+argumento, los tres CSV son los de antes.
 sensor-arbol le pasa --sensor-arbol a main.py (el sensor al árbol, spec HACHA_Y_ARBOLES: la red tiene 13 entradas), suma
 arbol_ al nombre después de rebrota_ y la columna sensor_arbol a agentes_*.csv y a geometria_*.csv. En cada percepción
 recalcula aparte los sensores 12 y 13 (con el hacha, la dirección y la distancia al más cercano de los puntos a
@@ -151,7 +158,10 @@ if acercarse_camino and not acercarse:
 sin_tope = "fitness-sin-tope" in sys.argv[6:]
 rebrota = "comida-rebrota" in sys.argv[6:]
 hacha = "hacha" in sys.argv[6:]
-sensor_arbol = "sensor-arbol" in sys.argv[6:]
+llegadas = "llegadas" in sys.argv[6:]
+if llegadas and not hacha:
+    sys.exit("llegadas va con hacha: cuenta las pasadas a golpe de un árbol con el hacha")
+sensor_arbol ="sensor-arbol" in sys.argv[6:]
 curriculo30 = "curriculo30" in sys.argv[6:]
 curriculo = next((int(a[len("curriculo="):]) for a in sys.argv[6:] if a.startswith("curriculo=")), None)
 if curriculo is not None and (curriculo30 or curriculo < 1):
@@ -214,6 +224,7 @@ REBROTES = [0]    # con comida-rebrota: las manzanas que volvieron en la generac
 TICK = [0]        # el tick del último act(): el de agarrar el hacha, que main.py llama justo después
 ARBOLES = dict(lista=None, xy=None)  # con hacha: los árboles de la generación y sus esquinas, en un array
 ULTIMO = {}       # con hacha: lo que hizo la última llamada a process_tree_hit, (golpes, cortes)
+PREVIO = {}       # con llegadas: agente -> si su tick anterior con el hacha estaba a golpe de un árbol sin cortar
 SENSOR = dict(con_hacha=0, a_la_vista=0)  # con sensor-arbol: percepciones con el hacha, y con el árbol a la vista
 
 
@@ -247,6 +258,8 @@ def nueva():
     if hacha:  # sin el argumento, tampoco estas
         m.update(ar_t_hacha=None, ar_golpes=0, ar_cortes=0, ar_ticks_25=0, ar_ticks_golpe_25=0, ar_ticks=0,
                  ar_ticks_golpe=0, ar_bloq_agente=0, ar_bloq_mapa=0, ar_bloq_arbol=0, ar_casitas=0)
+    if llegadas:  # sin el argumento, tampoco estas
+        m.update(ar_llegadas=0, ar_llegadas_golpe=0)
     return m
 
 
@@ -599,7 +612,12 @@ def try_cut_tree(self, world, current_tick):
     if cerca:
         m['ar_ticks_25'] += 1
         m['ar_ticks_golpe_25'] += int(self.golpeando)
-    prediccion = prediccion_arboles(self, world, current_tick, m, cerca)
+    if llegadas:
+        if cerca and not PREVIO.get(self):
+            m['ar_llegadas'] += 1  # el primer tick de una pasada a golpe de un árbol, antes del golpe de este tick
+            m['ar_llegadas_golpe'] += int(self.golpeando)
+        PREVIO[self] = bool(cerca)
+    prediccion =prediccion_arboles(self, world, current_tick, m, cerca)
     ULTIMO.clear()
     resultado = _cortar(self, world, current_tick)
     if ULTIMO.get('real', (0, 0)) != prediccion:
@@ -797,6 +815,9 @@ def fila_csv(semilla_, evolucion, generacion, ticks, agents, world, learning_mon
             INCONS[0] += 1  # los golpes contados no son los que el agente le dio a la puerta de hierro
         if hacha and (m['ar_t_hacha'] is not None) != a.tiene_hacha:
             INCONS[0] += 1  # tiene el hacha y no se midió cuándo la agarró, o al revés
+        if llegadas and ((m['ar_llegadas'] > 0) != (m['ar_ticks_25'] > 0) or m['ar_llegadas'] > m['ar_ticks_25']
+                         or m['ar_llegadas_golpe'] > min(m['ar_llegadas'], m['ar_ticks_golpe_25'])):
+            INCONS[0] += 1  # cada pasada a golpe de un árbol empieza con una llegada, y las llegadas son ticks a golpe
         if congelar is not None:
             f['pesos_hash'], f['orden'], f['cerebro'] = hash_pesos(a.brain), posicion[a], ''
             if generacion == congelar:
@@ -861,6 +882,7 @@ def fila_csv(semilla_, evolucion, generacion, ticks, agents, world, learning_mon
                 or fila[main.COLUMNAS_CSV.index('arboles_cortados')] != cortados):
             INCONS[0] += 1  # los árboles que cortó cada uno no suman los cortados del mapa ni los del CSV
     MED.clear()
+    PREVIO.clear()
     return fila
 
 

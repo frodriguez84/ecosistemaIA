@@ -1,6 +1,6 @@
 # Spec: El hacha y los árboles
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol: talar no pasa; lo próximo, un golpe por árbol); decisiones cerradas con Fer el 2026-11-25
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol: talar no pasa; Sesión 3, un golpe por árbol: NG contra NGB0); decisiones cerradas con Fer el 2026-11-25
 **Prioridad:** Alta — es el ítem que sigue en el [BACKLOG](../../product/BACKLOG.md), decidido con Fer el 2026-11-21
 **Gate:** Ninguno (el spec anterior, [Que aprendan el puzzle solos](../done/PUZZLE_SOLOS.md), cerró el 2026-11-25)
 **Bloquea:** nada
@@ -104,6 +104,7 @@ Fer contestadas antes del código (decisión 9); la del punto, dos veces (abajo)
 | El sensor al árbol (`SENSOR_ARBOL`) | ✅ Implementado y controlado (Sesión 2, 2026-11-27): apagado, las corridas de antes byte a byte; 9 tests; su seguidor perfecto llega el 95%. **Queda apagado por defecto** (Fer, 2026-11-27): no enseñó a talar | [arriba](#el-sensor-al-árbol) y [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 | La cadena en NS (decisión 4) | ✅ Pasa: los cinco pasos, la puerta de hierro y el cofre en 4 de 5 (la semilla 4, 0,4 y 0,2 por generación) | [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 | Talar en NS (decisión 5) | ❌ No pasa: 0 · 0 · 2,4 · 1,6 · 0,2 árboles por generación (2 de 5), y en toda la corrida cortan lo mismo que NU; la condicional, 0 de 5. Ven el árbol (89-94% de los ticks con el hacha) y casi nadie se queda los 240 ticks. NU sigue de referencia; lo próximo, decidido por Fer: `TREE_HITS_TO_CUT:1` contra NU (NG contra NGB0) | ídem |
+| Un golpe por árbol (NG contra NGB0, `TREE_HITS_TO_CUT:1` en el `pesos=`) | 🔄 Sesión 3 (2026-11-27): el criterio escrito antes de lanzar, con la **condicional al llegar** (Fer: la de la Sesión 2 se mueve sola con un golpe) y el argumento `llegadas` de `medir_puerta.py`, que solo mide; la tanda, desde el commit del criterio | [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe) |
 
 ## Criterios de done (DoD)
 
