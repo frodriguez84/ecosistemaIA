@@ -104,7 +104,7 @@ Fer contestadas antes del código (decisión 9); la del punto, dos veces (abajo)
 | El sensor al árbol (`SENSOR_ARBOL`) | ✅ Implementado y controlado (Sesión 2, 2026-11-27): apagado, las corridas de antes byte a byte; 9 tests; su seguidor perfecto llega el 95%. **Queda apagado por defecto** (Fer, 2026-11-27): no enseñó a talar | [arriba](#el-sensor-al-árbol) y [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 | La cadena en NS (decisión 4) | ✅ Pasa: los cinco pasos, la puerta de hierro y el cofre en 4 de 5 (la semilla 4, 0,4 y 0,2 por generación) | [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 | Talar en NS (decisión 5) | ❌ No pasa: 0 · 0 · 2,4 · 1,6 · 0,2 árboles por generación (2 de 5), y en toda la corrida cortan lo mismo que NU; la condicional, 0 de 5. Ven el árbol (89-94% de los ticks con el hacha) y casi nadie se queda los 240 ticks. NU sigue de referencia; lo próximo, decidido por Fer: `TREE_HITS_TO_CUT:1` contra NU (NG contra NGB0) | ídem |
-| Un golpe por árbol (NG contra NGB0, `TREE_HITS_TO_CUT:1` en el `pesos=`) | 🔄 Sesión 3 (2026-11-27): el criterio escrito antes de lanzar, con la **condicional al llegar** (Fer: la de la Sesión 2 se mueve sola con un golpe) y el argumento `llegadas` de `medir_puerta.py`, que solo mide; la tanda, desde el commit del criterio | [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe) |
+| Un golpe por árbol (NG contra NGB0, `TREE_HITS_TO_CUT:1` en el `pesos=`) | 🔄 Sesión 3 (2026-11-27): el criterio escrito antes de lanzar, con la **condicional al llegar** (Fer: la de la Sesión 2 se mueve sola con un golpe) y el argumento `llegadas` de `medir_puerta.py`, que solo mide; la tanda, desde `2ab5e15`, lanzada el 2026-11-27 a las 16:00:12 en `results/hacha_s3/` | [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe) |
 
 ## Criterios de done (DoD)
 
@@ -397,3 +397,65 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
     `011d387`, 2 h 18 min);
   - lo previsible (que pase porque ya golpean en todos lados) está escrito en AnalisisQA antes de medir: no es aprendizaje
     de quedarse.
+
+### Sesión 3 — 2026-11-27 — Un golpe por árbol
+
+- **Hecho** (todo en [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe)):
+  - **lo que cambia con un golpe, mirado en el código antes de preguntar:** el árbol cae con el golpe que le cuenta, queda
+    como tronco y no vuelve en la generación; `ar_ticks_25` cuenta los árboles en pie, así que la pasada a golpe de un
+    árbol termina en el tick en que golpea. Eso le mueve la condicional de la Sesión 2 sin aprendizaje: **medido con un
+    modelo** antes de preguntar (LEC-033), da de −0,245 a +0,074 según golpeen al azar o en rachas (con 3 golpes, ±0,01).
+    La del tick en que llegan, de −0,010 a +0,011;
+  - **decidido por Fer:** la **condicional al llegar** (por agente, la parte de sus llegadas a golpe de un árbol en que
+    golpea, menos la de todos sus ticks con el hacha; el mismo umbral de la Sesión 2, con al menos 10 agentes también en
+    NGB0), y en el diagnóstico, **el embudo y los frenos** en lugar de "más de 240 ticks a golpe";
+  - **el control corto** (u9h y g9h, NU semilla 5, 6 generaciones, con 3 golpes y con 1): con 3, 11 golpes y ningún corte,
+    como la referencia; con 1, 3 cortes, cada golpe contado corta uno, 0 inconsistencias;
+  - **el argumento `llegadas`** de `medir_puerta.py` (va con `hacha`, solo mide: `ar_llegadas` y `ar_llegadas_golpe`), con
+    3 tests (la suite, 249) y sus controles: sin el argumento, los CSV byte a byte iguales que con el código de antes;
+  - **`mediciones/analizar_un_golpe.py`**, probado con la referencia (lo publicado, 0 errores) y con un par corto de un
+    golpe (encontró un error con la base vacía, corregido antes de lanzar);
+  - el criterio en AnalisisQA, antes de lanzar; el BACKLOG; mejoras futuras (la brújula por el camino no ve los árboles
+    cortados);
+  - **la tanda,** desde `2ab5e15` con el árbol limpio, las 10 a la vez, en `results/hacha_s3/`, lanzada el 2026-11-27 a
+    las 16:00:12. Los comandos, en AnalisisQA: NG y NGB0 son los de NU y NUB0 con `,TREE_HITS_TO_CUT:1` al final del
+    `pesos=`, `llegadas` después de `hacha` y la carpeta nueva.
+
+  Commits: `2ab5e15` (el código y el criterio, antes de lanzar) y el de esta entrada, confirmados por Fer.
+- **Estados:** un golpe por árbol, 🔄 lanzada; HACHA-04 y HACHA-06 en NG, ⏳ hasta leer la tanda.
+- **Desvíos del spec:**
+  - **la condicional cambió otra vez,** y la nueva pide código de medición (`llegadas`), que la "Próxima sesión" no
+    preveía: con un golpe, la de la Sesión 2 tiene sesgo;
+  - **el diagnóstico:** el embudo y los frenos reemplazan a "más de 240 ticks a golpe", que con un golpe no diagnostica;
+  - el modelo del sesgo no se commiteó, como el seguidor de la Sesión 2: queda descrito en AnalisisQA, con sus parámetros;
+  - `pesos=` pone `TREE_HITS_TO_CUT` en 1.0, un float: `hit_count >= 1.0` corta igual (g9h lo muestra), y el nombre del
+    archivo dice `TREE_HITS_TO_CUT1`.
+- **A medias o bloqueado:** la lectura de la tanda (termina hacia las 18:30 o 18:45 del 2026-11-27).
+- **Para verificar en producción:** N/A.
+- **Próxima sesión:** leer la tanda de un golpe.
+  1. `git status -sb` (limpio, con el commit de esta entrada). Que la tanda terminó: existe `results/hacha_s3/fin.txt` (si
+     no, esperarlo en segundo plano); `commit.txt` dice `2ab5e15…` y nada más (el árbol limpio); `grep -c "MEDICION
+     inconsistencias=0 filas=9000" results/hacha_s3/log_*.txt` da 1 en cada uno de los 10 logs (LEC-017).
+  2. El control del script, antes de leer: `python mediciones/analizar_un_golpe.py results/medicion_hacha_20261126
+     results/medicion_hacha_20261126` da `errores: 0`.
+  3. **Antes de leer:** `python mediciones/analizar_un_golpe.py results/hacha_s3 results/medicion_hacha_20261126 conteo`.
+     Los casos y los controles van a AnalisisQA #un-golpe, en "Antes de leer", con `errores: 0`. Una semilla con menos de
+     10 agentes que llegan a golpe de un árbol, en NG en la ventana o en NGB0 en las 31-150, no compara la condicional:
+     se anota antes de leer.
+  4. **Leer:** el mismo comando sin `conteo`, con la salida a `results/hacha_s3/analisis.txt`. En AnalisisQA: cómo se
+     corrió (las horas de `inicio.txt`, `fin.txt` y los logs), los resultados (talar, la de la decisión 5, la condicional al
+     llegar y los cinco pasos de la cadena), la lectura (el embudo y los frenos, los golpes a las puertas frenados por un
+     corte, la condicional de la Sesión 2 con su sesgo, NG contra NU), qué sugiere y los SHA-256 de los 30 CSV.
+  5. Fer decide (decisión 9). Si talar pasa con la condicional y con la cadena: ¿la regla de un golpe y NG quedan como la
+     referencia? Cambia el puzzle: va al README y a `TREE_HITS_TO_CUT` de `config.py`. Si pasa sin la condicional (lo
+     previsible): ¿la regla queda y talar se cierra así? Si no pasa: otro cambio o cerrar talar como no aprendido.
+  6. Al cerrar: los estados (la fila de un golpe en la tabla de arriba, HACHA-04 y HACHA-06 en NG), el BACKLOG, la
+     bitácora y el commit con Fer.
+
+  **Trampas:**
+  - la línea base es NGB0, no NUB0;
+  - la condicional del criterio es la de llegar (`al_llegar`); la de la Sesión 2 se informa, con su sesgo;
+  - el script necesita la carpeta de la referencia, `results/medicion_hacha_20261126/`, que está fuera del repo (si falta,
+    se regenera desde `011d387` con los comandos de la Sesión 1, 2 h 18 min);
+  - los CSV de NG y NGB0 llevan `-TREE_HITS_TO_CUT1` en el nombre, y su `pesos` termina en `TREE_HITS_TO_CUT:1` (el
+    control lo mira).
