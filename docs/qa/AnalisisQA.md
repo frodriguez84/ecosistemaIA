@@ -7503,3 +7503,105 @@ que NUB0 deja de servir. 10 corridas, a la vez, en `results/hacha_s3/` (la ruta 
   generaciones, en `results/s3t/`), 0 errores: encontró que el script se caía con la base vacía de la condicional de la
   Sesión 2, corregido antes de lanzar. Antes de leer, `conteo`: los casos de la condicional al llegar y los controles
   (entre ellos, que con un golpe cada golpe contado corte un árbol y que el `pesos` termine en `TREE_HITS_TO_CUT:1`).
+
+**Cómo se corrió.** Las 10 a la vez, desde `2ab5e15` con el árbol limpio (`commit.txt`), en `results/hacha_s3/`, del
+2026-11-27 a las 16:00:12 a las 18:49:54 (2 h 50 min; NG, 2,68 h a 2,83 h; NGB0, 1,92 h a 1,94 h). Las 10 líneas
+`MEDICION inconsistencias=0 filas=9000`, todas con la red de 11 entradas. El control del script, antes de leer: con la
+referencia como NG y NGB0 da lo publicado, 0 errores. La salida de la lectura, en `analisis.txt` de esa carpeta.
+
+**Antes de leer** (`conteo`): agentes con el hacha en las 146-150, NG 10 · 41 · 19 · 15 · 24 (4,4 por generación; NU tenía
+8,9) y NGB0 4 · 4 · 3 · 6 · 1 (0,7). **Llegan a golpe de un árbol en la ventana, NG 6 · 15 · 10 · 9 · 19:** la condicional
+al llegar se compara en las semillas 2, 3 y 5; en la 1 y la 4 no llega a los 10 casos. **Con 3 comparables no puede
+acompañar en 4 de 5, dé lo que dé:** se lee igual y se informa. La base de NGB0 en las 31-150 tiene 60 · 56 · 60 · 48 · 57
+casos. Los controles, 0 errores: 9.000 filas por corrida, nada dado al nacer desde la 31, el `pesos` termina en
+`TREE_CUTTING_THRESHOLD:9999,TREE_HITS_TO_CUT:1`, cada golpe contado corta un árbol (golpes igual a cortes), los cortes de
+cada uno suman `arboles_cortados`, las columnas de `llegadas` están, la red de 11 en el log, y la gen 1 de NGB0 es la de NG
+salvo `evolucion` y el fitness.
+
+**Resultados** (gens 146-150, por semilla, 1 a 5):
+
+| | NG | NGB0 | Pasa (pide 4 de 5) |
+|---|---|---|---|
+| **Talar:** árboles por generación | 1,6 · 4,6 · 3,2 · 1,6 · 6,8 (3,56) | 0,8 · 0,2 · 1,0 · 0 · 0,6 (0,52) | ✅ **5 de 5** |
+| (a) de los que agarran el hacha, los que cortan | 40% (4 de 10) · 37% (15 de 41) · 47% (9 de 19) · 20% (3 de 15) · 75% (18 de 24) | 50% (2 de 4) · 25% (1 de 4) · 67% (2 de 3) · 0% (0 de 6) · 100% (1 de 1) | se lee al lado: más que NGB0 en 2 de 5 |
+| (b) la condicional al llegar, NG en la ventana (agentes) contra NGB0 en las 31-150 | +0,089 (6) · +0,041 (15) · +0,000 (10) · −0,019 (9) · +0,021 (19) | +0,006 (60) · +0,024 (56) · −0,030 (60) · +0,039 (48) · −0,004 (57) | ❌ **0 de 5** (comparables, la 2, la 3 y la 5; ninguna llega a +0,10) |
+| Llave roja | 55,0 · 56,4 · 43,0 · 18,6 · 55,0 (45,60) | 1,6 · 1,4 · 1,4 · 1,0 · 2,0 (1,48) | ✅ 5 de 5 |
+| Puerta de madera | 45,0 · 47,6 · 41,0 · 0,4 · 49,6 (36,72) | 0 · 0 · 0,2 · 0,2 · 0,2 (0,12) | ✅ 4 de 5 (la 4, 0,4) |
+| Llave dorada | 43,0 · 47,4 · 40,8 · 0 · 48,6 (35,96) | 0 · 0 · 0,2 · 0,2 · 0,2 (0,12) | ✅ 4 de 5 (la 4, 0) |
+| Puerta de hierro | 17,8 · 21,6 · 17,6 · 0 · 16,2 (14,64) | 0 | ✅ 4 de 5 (la 4, 0) |
+| Cofre | 12,6 · 18,0 · 12,0 · 0 · 11,2 (10,76) | 0 | ✅ 4 de 5 (la 4, 0) |
+
+**Lectura.**
+1. **Talar pasa el criterio en 5 de 5** (HACHA-06, el criterio ✅ en NG): 3,56 árboles por generación en la ventana, contra
+   0,52 de NGB0 y 0,56 de NU. En toda la corrida, NG corta 3.021 árboles (620 · 177 · 791 · 711 · 722), seis veces los 476
+   de NU. La línea base también corta más con un golpe (NGB0, 279 en toda la tanda; NUB0, 41), y en la semilla 3 llega a
+   1,0 por generación en la ventana: el aviso del criterio. Esa semilla igual pasa, con 3,2.
+2. **La condicional al llegar no acompaña:** con 3 comparables no podía, y en esas tres da +0,041, +0,000 y +0,021, lejos
+   de +0,10. La de la semilla 1, +0,089, es con 6 agentes. Por ventana, las cinco semillas juntas: +0,052 · +0,033 · +0,026
+   · +0,017 · +0,001 · +0,023; baja, no sube. **Talar pasa el criterio, pero no está aprendido** como lo define el spec: lo
+   previsible.
+3. **Golpean en todos lados, y cada vez más** (medido aparte con los `agentes_*.csv`, la suma de `ar_ticks_golpe` sobre la
+   de `ar_ticks` de los que tienen el hacha, y lo mismo con las llegadas; la misma cuenta da para NU los números
+   publicados). En la ventana, los que tienen el hacha golpean en el 78 · 94 · 100 · 15 · 84% de sus ticks con el hacha, y
+   en el 65 · 98 · 100 · 15 · 75% de sus llegadas a golpe de un árbol. Por ventana, todas las semillas, sus ticks golpeando
+   suben del 47% en las 1-30 al 86% en las 121-145 (83% en la ventana), y sus llegadas golpeando, del 46% al 82% (69%);
+   en NGB0 quedan entre 31% y 42%. Lo que sube con la evolución es golpear en general (golpear no cuesta: `HIT_ENERGY_COST`
+   en 0), y lo que tala sale de ahí. NU golpeaba casi lo mismo (84 · 83 · 21 · 90 · 85%) y no talaba: la traba era la
+   regla de 3 golpes.
+4. **El embudo dice dónde cambió** (la ventana): de los 109 que tienen el hacha, el 54% llega a golpe de un árbol, el 50%
+   golpea ahí y el 45% corta (24, el 22%, cortan 2 o más). En NU llegaba el 76% y golpeaba ahí el 67%, pero cortaba el 6%:
+   de los que golpean al lado de un árbol, NG corta el 91% y NU el 9%. En las 31-145, corta el 34% de los que tienen el
+   hacha en NG y el 25% en NGB0. Los frenos, por generación en la ventana: 36 golpes por la espera del agente y 5 por la
+   del mapa (NU, 16 y 8, más 147 por la del árbol, que con un golpe no frena).
+5. **La cadena se sostiene** (HACHA-04 ✅ en NG): los cinco pasos, 4 de 5. La semilla 4 nunca armó la cadena: la puerta de
+   madera, de 0,4 a 2,7 por generación en todas las ventanas, mientras corta de 4,6 a 6,6 árboles por generación en las del
+   medio; en la ventana, sus agentes con el hacha golpean en el 15% de sus ticks. En NU se quedó corta la 3 (la puerta de madera, 23), en
+   NS la 4 (9,8): que una semilla de cinco se quede corta en la cadena pasó en las tres tandas. Contando las cuatro que la arman en cada una, NG queda debajo
+   de NU: la puerta de madera, 45,8 contra 52,6 por generación; la de hierro, 18,3 contra 23,9; el cofre, 13,5 contra 18,1.
+6. **Los golpes a las puertas frenados por un corte se multiplican:** a la de madera, 37 por generación en la ventana (NU,
+   4,4), y de 820 a 3.051 por ventana en toda la corrida (NU, de 7 a 596); a la de hierro, por la espera del agente, 5 por
+   generación en la ventana (NU, 0), y de 244 a 1.665 por ventana (NU, de 0 a 208). No está medido cuánto le cuestan a la
+   cadena: un golpe frenado demora la puerta, pero el agente sigue golpeando. Con una tanda, la diferencia con NU en la
+   cadena no se le puede atribuir.
+7. **La condicional de la Sesión 2** (sin criterio, con su sesgo): +0,044 (6) · +0,010 (15) · +0,000 (10) · −0,078 (9) ·
+   +0,015 (19), contra NGB0 +0,023 · +0,038 · −0,037 · +0,001 · −0,071. Ninguna cerca de +0,10: dice lo mismo que la de
+   llegar.
+8. **Más comida, generaciones más largas:** cada corte suelta 20 manzanas. En la ventana, NG tiene 1,43 manzanas por agente
+   (NU, 0,92), vive 1.081 ticks (NU, 1.039) y la generación dura 1.742 ticks (NU, 1.399); por eso cada corrida de NG tardó
+   de 2,7 a 2,8 h. El hacha: 4,36 agentes por generación en la ventana, en el tick 219 (mediana; NU, 8,92 en el 163); en
+   las ventanas del medio, de 7,5 a 8,6, como NU. Las casitas: NG destruye 1 en toda la tanda; NGB0, ninguna (NU, 18).
+
+**Qué sugiere** (lo decide Fer, decisión 9). Pasó lo previsible: con un golpe, talar pasa el criterio y la cadena se
+sostiene, pero no hay aprendizaje del árbol. Talan porque golpean en todos lados, cada vez más, y un golpe alcanza. Quedan
+tres caminos:
+- **La regla de un golpe queda y talar se cierra así**, como "pasa, sin condicional": NG pasa a ser la referencia del modo
+  autónomo, y el README lo dice. Hay dos maneras:
+  - **NG con su `pesos=`, sin tocar `config.py`**, como NU con sus switches;
+  - **`TREE_HITS_TO_CUT` en 1 en `config.py`:** cambia el puzzle de los dos modos y la corrida por defecto. El modo guiado
+    con un golpe no se midió, y hay un test que pide 3 (`test_tree_hits_to_cut_vale_3_y_el_arbol_se_corta_con_el_tercer_golpe`).
+- **Que golpeen donde hay un árbol:** el costo de golpear ya se probó con la puerta (0,05, 0,01 y 0; en [el costo
+  chico](#costo-chico-comida20)): mueve una perilla entre no golpear y golpear siempre, y ninguno de los tres valores condiciona el
+  golpe. Lo que podría darlo es código, sin medir: que golpear lejos de algo cueste y al lado no.
+- **Volver a 3 golpes y cerrar talar como no aprendido:** NU sigue de referencia.
+
+**Decidido por Fer (2026-11-27):** la regla de un golpe queda y talar se cierra como "pasa, sin condicional". NG pasa a
+ser la referencia vigente del modo autónomo, con NGB0 de línea base, **con su `pesos=` y sin tocar `config.py`**: por
+defecto, el umbral sigue en 30 manzanas y `TREE_HITS_TO_CUT` en 3 (el modo guiado con un golpe no se midió). Queda el
+cierre del spec: el README con los números de NG (HACHA-07) y las rarezas en mejoras futuras.
+
+<details><summary>SHA-256 de la tanda (corrida · agentes · geometría; se regenera desde 2ab5e15 con los comandos de arriba)</summary>
+
+| Corrida | `corrida_*.csv` | `agentes_*.csv` | `geometria_*.csv` |
+|---|---|---|---|
+| NG s1 | `88160bf54599c0a38b9b39eeea066415a8f4ca7b9595bd324d3704a52a8484e5` | `171c70459e34e4c79cddbfaa52270fea8160251002dc3f23c948d86602298b05` | `1e70013a52efd72be21662422eedd896941aa6b83d444e987291a81e0081b468` |
+| NG s2 | `b24ce26178677e678ef98e5cd886a57031eb5c1ff50782e74a3c82e334e52328` | `f288b393421d6512fd147391f7771ff2d3967e8d3230ad6418b11ad03ea7a926` | `b7aef233776176a53beabf6a4a0e8d95d0b16352d49ea7115f0c28cf0729ba88` |
+| NG s3 | `4728d155390c36eebe4c458961d948cf5b59155a109d4553a2d407cd81f1e650` | `64f39d3886ae4206d62e138efec3c2761316afe24ebc2400f45b1614045c690e` | `6d0c2bdb92e89a37c82c4600bdb12f3b2791e757b35399fbbf73a90b04a93d00` |
+| NG s4 | `57ade74fcd0dcf2056e33df87062c61d49c3c03531882feec3783b6d4772ccb1` | `beb46ef78151e6d7a1a5a0f6374a510e4b0dc1043fc42421e563644337bad8a1` | `198f08116a0b573bc823c02cd42634be3b05d51af4645dc6de88eecfe2abad25` |
+| NG s5 | `fc32b6896e5e860959f075810c90acfcd884302f2398d31b147d22c6dfcd4214` | `82e5a862fb017e21b7c9872841231d97c1480e29e08b346ec668bc877a08a5dd` | `d09d5671ccdc639261af9ac65c7f42789c387ba3ce56ed393557844698e85c66` |
+| NGB0 s1 | `318d3e5500d312392e0e1b4957443a3bb0ebf49de557d610dee64aad9f845c04` | `d14c1f7eb4eca8bcd5f59dd466a3a242ab8c6dad792ee93142142b5925b36179` | `aa38d487738f0e85118f346bbb843c9f0f0d7cfedd4d35ebbddc4e79af784533` |
+| NGB0 s2 | `a45b5302a910bd5f0bf3b778a3153b835c27b9ef0bd1d95b4a2e0b182ee25853` | `27831ceef040fa3b516b2d07d68c4fc14b137b87f260602884513ab86839dc1b` | `12c5d08a7f42975b2ede5cd120339d9562e2ae27ebe292e7efe0658fc62ba024` |
+| NGB0 s3 | `f25fda0a41a7e1b0ae4d81c83b42fdea34afa9364e3273b716fa1100fcb8c2eb` | `bf333e2d0ccea3e7696f6735de02694b4d44fd1c2491fcffb86085a65a73da75` | `8b411038a912d544f48f5e3d50a8c83c621c925f2c0357886a07c64540c657f9` |
+| NGB0 s4 | `5fc3e462e7c86efbab07bec63de8329c4edb430d2f310aca47f15bed48399124` | `9c83718228ad8f4e1f4dda43b9576c069108b18d31211463ecba82d3f2be690f` | `26d7dbca7b469d273b7a199b86c84dae88a2dcc4650e927b52ee490a5aa4255c` |
+| NGB0 s5 | `39650f02ed38c535defa1de2bd3d6dfd5028d2787e35a61c97ce2b1fce971d42` | `fd14444a0be373c9e57d9622558602e5ea752eda9eb96f4dd087b4974938df91` | `baeddac72194d83d6114fe1e345a78a40c3115281e2a47be242771688042da8e` |
+
+</details>

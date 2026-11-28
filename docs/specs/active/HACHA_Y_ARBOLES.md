@@ -1,6 +1,6 @@
 # Spec: El hacha y los árboles
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol: talar no pasa; Sesión 3, un golpe por árbol: NG contra NGB0); decisiones cerradas con Fer el 2026-11-25
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-25 (Sesión 1, la referencia; Sesión 2, el sensor al árbol: talar no pasa; Sesión 3, un golpe por árbol: talar pasa sin la condicional y NG queda de referencia; falta el cierre); decisiones cerradas con Fer el 2026-11-25
 **Prioridad:** Alta — es el ítem que sigue en el [BACKLOG](../../product/BACKLOG.md), decidido con Fer el 2026-11-21
 **Gate:** Ninguno (el spec anterior, [Que aprendan el puzzle solos](../done/PUZZLE_SOLOS.md), cerró el 2026-11-25)
 **Bloquea:** nada
@@ -104,7 +104,9 @@ Fer contestadas antes del código (decisión 9); la del punto, dos veces (abajo)
 | El sensor al árbol (`SENSOR_ARBOL`) | ✅ Implementado y controlado (Sesión 2, 2026-11-27): apagado, las corridas de antes byte a byte; 9 tests; su seguidor perfecto llega el 95%. **Queda apagado por defecto** (Fer, 2026-11-27): no enseñó a talar | [arriba](#el-sensor-al-árbol) y [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 | La cadena en NS (decisión 4) | ✅ Pasa: los cinco pasos, la puerta de hierro y el cofre en 4 de 5 (la semilla 4, 0,4 y 0,2 por generación) | [el sensor al árbol](../../qa/AnalisisQA.md#sensor-arbol) |
 | Talar en NS (decisión 5) | ❌ No pasa: 0 · 0 · 2,4 · 1,6 · 0,2 árboles por generación (2 de 5), y en toda la corrida cortan lo mismo que NU; la condicional, 0 de 5. Ven el árbol (89-94% de los ticks con el hacha) y casi nadie se queda los 240 ticks. NU sigue de referencia; lo próximo, decidido por Fer: `TREE_HITS_TO_CUT:1` contra NU (NG contra NGB0) | ídem |
-| Un golpe por árbol (NG contra NGB0, `TREE_HITS_TO_CUT:1` en el `pesos=`) | 🔄 Sesión 3 (2026-11-27): el criterio escrito antes de lanzar, con la **condicional al llegar** (Fer: la de la Sesión 2 se mueve sola con un golpe) y el argumento `llegadas` de `medir_puerta.py`, que solo mide; la tanda, desde `2ab5e15`, lanzada el 2026-11-27 a las 16:00:12 en `results/hacha_s3/` | [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe) |
+| Un golpe por árbol (NG contra NGB0, `TREE_HITS_TO_CUT:1` en el `pesos=`) | ✅ Sesión 3 (2026-11-27): la tanda, desde `2ab5e15`, leída con el criterio y la **condicional al llegar** escritos antes de lanzar (el argumento `llegadas` de `medir_puerta.py`, que solo mide). **NG queda como la referencia vigente** (Fer, 2026-11-27), con su `pesos=`: `config.py` no cambia | [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe) |
+| La cadena en NG (decisión 4) | ✅ Pasa: los cinco pasos en 4 de 5 (la semilla 4 nunca armó la cadena: la puerta de madera, 0,4 por generación); el cofre, 10,76 por generación (NU, 14,52) | ídem |
+| Talar en NG (decisión 5) | ✅ El criterio, 5 de 5: 1,6 · 4,6 · 3,2 · 1,6 · 6,8 árboles por generación (NGB0, 0,52). ❌ La condicional al llegar no acompaña (3 semillas comparables, ninguna llega a +0,10): talan porque golpean en todos lados (el 83% de sus ticks con el hacha) y un golpe alcanza. **Fer lo cierra así, "pasa, sin condicional"** (decisión 9): no es "aprendido" como lo define la decisión 5 | ídem |
 
 ## Criterios de done (DoD)
 
@@ -115,10 +117,13 @@ Fer contestadas antes del código (decisión 9); la del punto, dos veces (abajo)
       corta, da el prefijo publicado byte a byte.)*
 - [x] La referencia (NU) y su línea base (NUB0), corridas en las 5 semillas, con sus comandos en la bitácora y los SHA-256
       de sus CSV en AnalisisQA; la cadena (decisión 4) y el hacha (decisión 6), medidos en ellas. *(Sesión 1.)*
-- [ ] Talar cumple la decisión 5 en la referencia vigente, con la cadena cumpliendo la decisión 4 en la misma tanda; o
-      Fer lo cierra como no aprendido (decisión 9), con sus mediciones en AnalisisQA.
-- [ ] Cada cambio a la simulación que hizo falta, con su switch apagado por defecto, sus tests y la decisión de Fer sobre
-      si va por defecto.
+- [x] Talar cumple la decisión 5 en la referencia vigente, con la cadena cumpliendo la decisión 4 en la misma tanda; o
+      Fer lo cierra como no aprendido (decisión 9), con sus mediciones en AnalisisQA. *(Ni lo uno ni lo otro al pie de
+      la letra: en NG, la referencia vigente, cumple el criterio con la cadena, sin la condicional; Fer lo cerró así,
+      "pasa, sin condicional", el 2026-11-27. En [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe).)*
+- [x] Cada cambio a la simulación que hizo falta, con su switch apagado por defecto, sus tests y la decisión de Fer sobre
+      si va por defecto. *(El sensor al árbol, `SENSOR_ARBOL`, con 9 tests: Fer lo dejó apagado. Un golpe por árbol no
+      tocó la simulación: va en el `pesos=` de NG, y `config.py` no cambia, por decisión de Fer.)*
 - [ ] El README dice lo que hace el modo autónomo con el hacha y los árboles, con los números de la última tanda, y es
       verdad (incluido `TREE_HITS_TO_CUT`).
 - [ ] Las rarezas que no se tocaron, anotadas en mejoras futuras. *(Anotadas en la Sesión 1, con una nueva: un golpe cuenta
@@ -459,3 +464,69 @@ leé la última entrada de la Bitácora de ejecución y tomá su "Próxima sesi�
     se regenera desde `011d387` con los comandos de la Sesión 1, 2 h 18 min);
   - los CSV de NG y NGB0 llevan `-TREE_HITS_TO_CUT1` en el nombre, y su `pesos` termina en `TREE_HITS_TO_CUT:1` (el
     control lo mira).
+
+### Sesión 3 (continuación) — 2026-11-27 — La lectura de un golpe
+
+- **Hecho** (en [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe)):
+  - **la tanda** terminó a las 18:49:54 (2 h 50 min): las 10 con `MEDICION inconsistencias=0 filas=9000` y la red de 11;
+    `commit.txt`, `2ab5e15` con el árbol limpio. El control del script con la referencia, 0 errores. El conteo, anotado
+    antes de leer: la condicional al llegar se compara en 3 semillas (la 1 y la 4 no llegan a 10 agentes), así que no
+    podía acompañar en 4 de 5;
+  - **la lectura,** con los SHA-256 de los 30 CSV:
+    - **talar pasa el criterio en 5 de 5:** 3,56 árboles por generación en la ventana (NGB0, 0,52; NU, 0,56); en toda la
+      corrida, 3.021 árboles, seis veces los de NU. NGB0 llega a 1,0 en la semilla 3 (el aviso del criterio);
+    - **la condicional al llegar no acompaña:** +0,041, +0,000 y +0,021 en las comparables;
+    - **golpean en todos lados, y cada vez más** (medido aparte con los `agentes_*.csv`): los que tienen el hacha golpean
+      del 47% de sus ticks en las 1-30 al 86% en las 121-145, y al llegar a un árbol lo mismo; NGB0, del 31 al 42%. NU
+      golpeaba casi igual y no talaba: la traba era la regla. De los que golpean al lado de un árbol, NG corta el 91% y NU
+      el 9%;
+    - **la cadena pasa,** los cinco pasos en 4 de 5 (la semilla 4 nunca la armó), algo debajo de NU; los golpes a la
+      puerta de madera frenados por un corte, en la ventana, unas 8 veces los de NU, sin medir cuánto le cuestan;
+  - **decidido por Fer:** la regla de un golpe queda y talar se cierra como **"pasa, sin condicional"**. NG pasa a ser la
+    referencia vigente, con NGB0 de línea base, **con su `pesos=` y sin tocar `config.py`** (el modo guiado con un golpe
+    no se midió). **El comando de la referencia** (decisión 3), por semilla S: `python mediciones/medir_puerta.py .
+    SALIDA S evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2
+    pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999,TREE_HITS_TO_CUT:1
+    hierro brujula-camino acercarse-camino fitness-sin-tope hacha llegadas`; NGB0, el mismo con `sin_evolucion` y sin
+    `cruce=0.2`, `acercarse-camino` ni `fitness-sin-tope`.
+
+  Commit: el de esta lectura, confirmado por Fer.
+- **Estados:** un golpe por árbol, ✅ (NG, la referencia vigente); HACHA-04 ✅ en NG; HACHA-06 en NG, el criterio ✅ y la
+  condicional ❌: cerrado por Fer como "pasa, sin condicional". En el DoD, talar y los cambios a la simulación, ✅; quedan
+  el README y las rarezas.
+- **Desvíos del spec:**
+  - **talar cierra por un camino que la decisión 5 no tenía:** ni "aprendido" (le falta la condicional) ni "no
+    aprendido". Fer lo cerró como "pasa, sin condicional" (decisión 9);
+  - **la referencia vigente no está en `config.py`:** el spec decía que una regla nueva iba al README y a
+    `TREE_HITS_TO_CUT`; Fer eligió dejarla en el `pesos=`, como el umbral (decisión 2);
+  - los porcentajes de golpear se midieron con un script del scratchpad, sin commitear (la cuenta está descrita en
+    AnalisisQA, y da para NU los números publicados).
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A.
+- **Próxima sesión:** el cierre del spec.
+  1. `git status -sb`: limpio, con el commit de esta lectura.
+  2. **El README** (HACHA-07; los números, de [un golpe por árbol](../../qa/AnalisisQA.md#un-golpe), "Resultados" y
+     "Lectura"):
+     - **"Lo que aprende el modo autónomo"** pasa a NG, la referencia vigente: su comando (el de arriba, con la salida en
+       `results/referencia`), la tabla de la cadena con los números de NG y su semilla más baja de cada paso, y talar:
+       pasa el criterio (3,56 árboles por generación, contra 0,52 sin evolución) sin la condicional, porque golpean en
+       todos lados (el 83% de sus ticks con el hacha) y un golpe alcanza. "Para verla con ventana" pasa de seis valores
+       de `config.py` a ocho (más `TREE_CUTTING_THRESHOLD` 9999 y `TREE_HITS_TO_CUT` 1);
+     - **"Lo que no aprende: comer"** sigue con los números de su medición, que es de NT: decir de qué tanda son;
+     - **el Sistema de Corte:** los valores por defecto no cambian (30 manzanas, 3 golpes); sumar que la referencia del
+       modo autónomo corre con el umbral en 9999 y un golpe (`pesos=`), y que con un golpe cada golpe corta un árbol;
+     - control: cada número del README que habla del hacha, de los árboles o de la cadena se busca en AnalisisQA.
+  3. **Las rarezas en mejoras futuras** (la sección del hacha y los árboles): se revisan contra NG. Con un golpe, "un golpe
+     cuenta en varios árboles" y "los golpes compartidos para el tercero" no pasan; la espera compartida con la puerta sí
+     se midió (37 golpes por generación a la puerta de madera frenados por un corte, en la ventana): anotarlo ahí.
+  4. **`/close-spec docs/specs/active/HACHA_Y_ARBOLES.md`:** el QA de HACHA-01 a 07 con `/qa-spec`, SPECS_ARCHIVO, el
+     estado, `git mv` a `done/`, el manifiesto, el BACKLOG ✅, el stub y las lecciones si hay. Borrar la memoria del spec
+     en ejecución y actualizar la del estado del proyecto.
+  5. El commit con Fer.
+
+  **Trampas:**
+  - `config.py` no cambia (Fer): `TREE_HITS_TO_CUT` sigue en 3 y el test que lo pide se queda;
+  - los números de la cadena de NG no son los de NT ni los de NU: cada número del README dice de qué tanda es;
+  - el README dice hoy que la cadena pasa "en las 5 semillas" (NT): NG la pasa en 4 de 5 (la semilla 4 no la armó), y
+    "la semilla más baja de cada paso" da 0 desde la puerta de madera: decirlo así;
+  - QA bloqueado, no se cierra: si `/qa-spec` no aprueba, se arregla y se vuelve a correr.
