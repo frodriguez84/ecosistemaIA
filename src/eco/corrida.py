@@ -5,6 +5,9 @@ Una corrida deja en su carpeta:
 - examen.csv: una fila por episodio de examen;
 - foto_ultima.npz en cada fila (pisando la anterior) y foto_<tick>.npz cada 500.000 ticks, con el 0;
 - log.txt: lo que se imprime, con los pasos por segundo (no van al CSV: no se repiten byte a byte).
+
+También están acá los chequeos de la calibración que tienen su comando: el banco (f) y los programados en
+el examen (a a d, `calibrar`).
 """
 import csv
 import os
@@ -13,9 +16,11 @@ import time
 import numpy as np
 
 from src.eco import examen as examen_mod
+from src.eco.cerebro import cerebro_al_azar
 from src.eco.mundo import (C_CORTADOS, C_GOLPES, C_GOLPES_ARBOL, C_HAMBRE, C_INMIGRANTES, C_NACIMIENTOS,
                            C_VEJEZ, Mundo)
 from src.eco.parametros import ParametrosEco
+from src.eco.programados import GOLPEA_SIEMPRE, NOMBRES, POLITICA_RED, RECOLECTOR, TALADOR
 
 COLUMNAS_CORRIDA = [
     "semilla", "aprendiz", "herencia", "tick", "vivos", "nacimientos", "inmigrantes", "muertes_hambre",
@@ -107,7 +112,7 @@ def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=Param
         ultimo = {"t": time.perf_counter(), "pasos": 0}
 
         def registrar():
-            resumen, filas = examen_mod.examinar(mundo) if examen else (None, [])
+            resumen, filas = examen_mod.examinar(mundo, aprendiz) if examen else (None, [])
             for fila in filas:
                 e_examen.writerow(_redondear(fila))
             f_examen.flush()
@@ -151,3 +156,77 @@ def banco(p=ParametrosEco(), semilla=1, eco=print):
     eco(f"Banco: {p.banco_agentes} agentes × {p.banco_ticks} ticks en {segundos:.2f} s -> "
         f"{velocidad:,.0f} pasos de agente por segundo ({cumple} el objetivo de {p.banco_objetivo:,.0f})")
     return velocidad
+
+
+COLUMNAS_CALIBRACION = ["programado", "juego"] + examen_mod.COLUMNAS_RESUMEN
+
+
+def chequeos_programados(resumenes, p=ParametrosEco()):
+    """Los chequeos a a d, de los resúmenes del examen de cada programado: {nombre: [resumen por juego]}.
+    Devuelve [(letra, qué pide, lo medido, cumple)]."""
+    azar = resumenes["azar"]
+    rec = resumenes["recolector"][0]
+    tal = resumenes["talador"][0]
+    gol = resumenes["golpea_siempre"][0]
+    balances_azar = [r["examen_balance"] for r in azar]
+    precision = gol["examen_precision"]
+    return [
+        ("a", "el azar: examen_balance < 0 en los juegos",
+         "balance " + ", ".join(f"{b:.2f}" for b in balances_azar), all(b < 0 for b in balances_azar)),
+        ("b", f"el recolector: examen_manzanas >= {p.chequeo_b_manzanas:g} y examen_balance > 0",
+         f"manzanas {rec['examen_manzanas']:.2f}, balance {rec['examen_balance']:.2f}",
+         rec["examen_manzanas"] >= p.chequeo_b_manzanas and rec["examen_balance"] > 0),
+        ("c", f"el talador: examen_arboles >= {p.chequeo_c_arboles:g} y examen_balance >= "
+              f"{p.chequeo_c_veces:g} × el del recolector",
+         f"árboles {tal['examen_arboles']:.2f}, balance {tal['examen_balance']:.2f} "
+         f"(el recolector × {p.chequeo_c_veces:g}: {p.chequeo_c_veces * rec['examen_balance']:.2f})",
+         tal["examen_arboles"] >= p.chequeo_c_arboles
+         and tal["examen_balance"] >= p.chequeo_c_veces * rec["examen_balance"]),
+        ("d", f"golpea siempre: examen_precision <= {p.chequeo_d_precision:g} y examen_balance < el del talador",
+         f"precisión {precision if precision == '' else f'{precision:.3f}'}, balance {gol['examen_balance']:.2f}",
+         precision != "" and precision <= p.chequeo_d_precision and gol["examen_balance"] < tal["examen_balance"]),
+    ]
+
+
+def calibrar(p=ParametrosEco(), salida=None, eco=print):
+    """Los chequeos a a d: los programados en el examen (los 64 lugares × 4 mapas, 256 episodios cada uno).
+    El azar son 64 cerebros al azar puros por juego, sorteados con Generator(PCG64(S)) para S de 1 a 5.
+    Deja calibracion.csv (una fila por programado y juego) y log.txt. Devuelve los chequeos."""
+    salida = salida or os.path.join("results", "eco_calibracion")
+    os.makedirs(salida, exist_ok=True)
+    n = p.examen_cerebros
+    juegos = []
+    for s in range(1, p.calibracion_juegos_azar + 1):
+        rng = np.random.Generator(np.random.PCG64(s))
+        pesos = np.array([cerebro_al_azar(rng, p) for _ in range(n)])
+        juegos.append((POLITICA_RED, s, pesos))
+    vacios = np.zeros((n, p.n_parametros))
+    juegos += [(RECOLECTOR, 1, vacios), (TALADOR, 1, vacios), (GOLPEA_SIEMPRE, 1, vacios)]
+    resumenes = {}
+    with open(os.path.join(salida, "calibracion.csv"), "w", newline="", encoding="utf-8") as f_cal, \
+            open(os.path.join(salida, "log.txt"), "w", encoding="utf-8") as f_log:
+
+        def anotar(texto):
+            eco(texto)
+            f_log.write(texto + "\n")
+            f_log.flush()
+
+        anotar(f"Calibración: los programados en el examen ({n} lugares × {p.examen_mapas} mapas, "
+               f"{p.examen_ticks} ticks) -> {salida}")
+        escritor = csv.writer(f_cal)
+        escritor.writerow(COLUMNAS_CALIBRACION)
+        for politica, juego, pesos in juegos:
+            inicio = time.perf_counter()
+            resumen = examen_mod.resumir(examen_mod.examinar_cerebros(p, pesos, politica), p)
+            nombre = NOMBRES[politica]
+            resumenes.setdefault(nombre, []).append(resumen)
+            escritor.writerow(_redondear([nombre, juego] + [resumen[c] for c in examen_mod.COLUMNAS_RESUMEN]))
+            f_cal.flush()
+            columnas = examen_mod.COLUMNAS_RESUMEN[1:]
+            valores = _redondear([resumen[c] for c in columnas])
+            anotar(f"  {nombre} {juego}: " + ", ".join(f"{c[len('examen_'):]} {v}" for c, v in zip(columnas, valores))
+                   + f"; {time.perf_counter() - inicio:.1f} s")
+        chequeos = chequeos_programados(resumenes, p)
+        for letra, pide, medido, cumple in chequeos:
+            anotar(f"Chequeo {letra} ({pide}): {medido} -> {'cumple' if cumple else 'NO cumple'}")
+    return chequeos

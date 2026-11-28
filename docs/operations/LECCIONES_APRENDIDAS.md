@@ -5,6 +5,21 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-035 — 2026-11-28 — Un umbral que sale de un prototipo vale para ese prototipo
+
+**Qué pasó.** En la sesión 2 de Un ecosistema que aprenda solo, dos chequeos de la calibración no se cumplieron por cómo se
+habían fijado, no por el mundo. El b pedía que el recolector comiera 12 o más, "con margen" sobre los 16,5 del seguidor del
+prototipo, y dio 11,33: el seguidor se destrababa girando 0,6 rad de una vez y el recolector del spec gira 0,1 por tick.
+Solo con ese cambio, el prototipo cae a 10,3. El d pedía una precisión de 0,20 o menos al que golpea siempre, razonada,
+y dio 0,371. Dos frases del spec (el azar gira hacia la manzana "cerca de 1/3", y "no muere" en el examen) dieron 0,13 a
+0,16 y la mitad muerta. Se vio al correr la calibración, como estaba previsto, y la decisión 24 frenó el ajuste: lo
+decidió Fer con lo medido.
+
+**Regla.** Un umbral que sale de un prototipo se fija después de comparar, regla por regla, el programado del spec con el
+del prototipo (cómo gira, cómo se destraba, cómo come), o de medir el programado mismo. Si el número no se traslada, el
+prototipo con las reglas nuevas de a una dice cuál lo cambia. Razonado, se dice que es razonado (LEC-033). Aplicada en
+[`OPERACIONES.md`](OPERACIONES.md) § Medir.
+
 ## LEC-034 — 2026-11-28 — Un DoD con dos salidas no cubre una tercera que el criterio sí preveía
 
 **Qué pasó.** En la Sesión 3 de El hacha y los árboles, el criterio de NG, escrito antes de lanzar, tenía tres salidas para

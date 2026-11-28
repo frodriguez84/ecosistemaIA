@@ -10,8 +10,8 @@ from src.eco.corrida import COLUMNAS_CORRIDA, banco, correr, ruta_por_defecto
 from src.eco.examen import COLUMNAS_EXAMEN
 from src.eco.parametros import ParametrosEco
 
-# Una corrida corta con filas cada 500 ticks y fotos numeradas cada 1.000
-P_CORTA = ParametrosEco()._replace(examen_cada=500, foto_cada=1000)
+# Una corrida corta con filas cada 500 ticks y fotos numeradas cada 1.000, y un examen chico (4 cerebros, 100 ticks)
+P_CORTA = ParametrosEco()._replace(examen_cada=500, foto_cada=1000, examen_cerebros=4, examen_ticks=100)
 
 
 def _correr(carpeta, semilla=1, ticks=2000, **kw):
@@ -39,12 +39,13 @@ def test_las_columnas_son_las_del_spec():
 
 
 def test_la_misma_semilla_da_los_mismos_csv_byte_a_byte(tmp_path):
-    """ECO-05 y el chequeo g (sin el examen, que llega en la sesión 2)."""
+    """ECO-05 y el chequeo g, con el examen."""
     a = _correr(tmp_path / "a", ticks=4000)
     b = _correr(tmp_path / "b", ticks=4000)
     for nombre in ("corrida.csv", "examen.csv"):
         with open(os.path.join(a, nombre), "rb") as fa, open(os.path.join(b, nombre), "rb") as fb:
             assert fa.read() == fb.read()
+    assert len(_filas(os.path.join(a, "examen.csv"))) == 1 + 9 * 4 * 4  # 9 exámenes de 4 cerebros × 4 mapas
     # La corrida pasó por muertes e inmigrantes: lo repetido no es trivial
     filas = _filas(os.path.join(a, "corrida.csv"))
     columnas = filas[0]
@@ -71,7 +72,14 @@ def test_las_filas_van_en_el_tick_0_cada_tanto_y_en_el_ultimo(tmp_path):
     primera = dict(zip(filas[0], filas[1]))
     assert primera["vivos"] == "100" and primera["manzanas_mapa"] == "150" and primera["arboles_en_pie"] == "40"
     assert primera["aprendiz"] == "evolucion" and primera["herencia"] == "1"
-    assert primera["examen_manzanas"] == ""  # el examen, stub hasta la sesión 2
+    assert primera["examen_cerebros"] == "4" and primera["examen_manzanas"] != ""
+
+
+def test_sin_examen_sus_columnas_quedan_vacias(tmp_path):
+    filas = _filas(os.path.join(_correr(tmp_path / "c", ticks=500, examen=False), "corrida.csv"))
+    n = COLUMNAS_CORRIDA.index("examen_cerebros")
+    assert all(v == "" for f in filas[1:] for v in f[n:])
+    assert len(_filas(os.path.join(tmp_path / "c", "examen.csv"))) == 1
 
 
 def test_las_cuentas_son_desde_la_fila_anterior_y_cierran_con_los_vivos(tmp_path):

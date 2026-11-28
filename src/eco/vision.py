@@ -106,3 +106,38 @@ def rayos_agente(grilla, p, co, so, x, y, rumbo, propio, salida):
                 tipo = T_AGENTE if v >= AGENTE0 else v
             salida[r * p.tipos + tipo] = 1.0 - d / p.alcance
             break
+
+
+@njit(cache=True)
+def rayo_mas_cercano(entradas, tipo, p):
+    """El rayo cuyo primer toque es de ese tipo y más cerca, y su entrada: (rayo, 1 − d/150), o (−1, 0).
+
+    Con empate (la misma muestra en dos rayos), el más cercano al centro; si siguen empatados, el de la
+    izquierda. Lo usan el examen ("una manzana a un costado") y los programados.
+    """
+    mejor = -1
+    mejor_v = 0.0
+    mejor_c = 0
+    for r in range(p.rayos):
+        v = entradas[r * p.tipos + tipo]
+        if v > 0.0:
+            c = abs(2 * r - (p.rayos - 1))  # la distancia al centro, en medios rayos
+            if mejor < 0 or v > mejor_v or (v == mejor_v and c < mejor_c):
+                mejor = r
+                mejor_v = v
+                mejor_c = c
+    return mejor, mejor_v
+
+
+@njit(cache=True)
+def lado_rayo(r, p):
+    """El lado del rayo r, como el giro que va hacia él: −1 a la izquierda, 1 a la derecha y 0 si es uno de
+    los del centro (o si r es −1). Girar −1 baja el rumbo, hacia los rayos de ángulo negativo."""
+    if r < 0:
+        return 0
+    n_lado = (p.rayos - p.rayos_centro) // 2
+    if r < n_lado:
+        return -1
+    if r >= p.rayos - n_lado:
+        return 1
+    return 0

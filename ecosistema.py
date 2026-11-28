@@ -3,15 +3,16 @@
     python ecosistema.py --semilla 1                  # una corrida de 3.000.000 de ticks, con evolución
     python ecosistema.py --semilla 1 --sin-herencia   # la línea base: cada hijo nace con un cerebro al azar
     python ecosistema.py --banco                      # el chequeo f: la velocidad
+    python ecosistema.py --calibrar                   # los chequeos a a d: los programados en el examen
 
-v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py. El examen, la calibración,
-el visor y PPO llegan en las sesiones que siguen.
+v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py. El visor y PPO llegan en las
+sesiones que siguen.
 """
 import argparse
 import random
 import sys
 
-from src.eco.corrida import banco, correr, ruta_por_defecto
+from src.eco.corrida import banco, calibrar, correr, ruta_por_defecto
 from src.eco.parametros import ParametrosEco
 
 
@@ -32,6 +33,9 @@ def _argumentos(argv=None):
                         help="Sin el examen: sus columnas de corrida.csv quedan vacías")
     parser.add_argument("--banco", action="store_true",
                         help="Mide la velocidad (el chequeo f) y termina")
+    parser.add_argument("--calibrar", action="store_true",
+                        help="Juega los programados en el examen (los chequeos a a d), deja calibracion.csv "
+                             "(en --salida o en results/eco_calibracion/) y termina")
     args = parser.parse_args(argv)
     if args.semilla is not None and not 0 <= args.semilla < 2 ** 32:
         parser.error("--semilla tiene que estar entre 0 y 4294967295")
@@ -46,6 +50,9 @@ def main(argv=None):
     args = _argumentos(argv)
     if args.banco:
         banco()
+        return 0
+    if args.calibrar:
+        calibrar(salida=args.salida)
         return 0
     # Sin --semilla se sortea una y se imprime: cualquier corrida se puede repetir
     semilla = args.semilla if args.semilla is not None else random.SystemRandom().randrange(1_000_000)

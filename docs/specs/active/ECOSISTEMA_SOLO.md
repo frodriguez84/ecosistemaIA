@@ -1,6 +1,6 @@
 # Spec: Un ecosistema que aprenda solo
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (sesión 1, la fase 0); decisiones cerradas con Fer el 2026-11-28 (siete rondas)
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2; sigue la fase 1, el visor); decisiones cerradas con Fer el 2026-11-28 (siete rondas)
 **Prioridad:** Alta — es el ítem 8 del [BACKLOG](../../product/BACKLOG.md), que va antes que el 6 y el 7 (Fer, 2026-11-28)
 **Gate:** Ninguno
 **Bloquea:** el spec del puzzle en el núcleo nuevo (se diseña solo si pasa la prueba chica) y las mecánicas nuevas (ítem 6), que corren sobre el núcleo nuevo
@@ -218,11 +218,12 @@ menos de ~38 px, y antes con uno de los dos si está un poco corrida. El seguido
 | **Cuándo** | En el tick 0 y cada 100.000 ticks: 31 exámenes por corrida. | El del tick 0 es el punto de partida (decisión 25). |
 | **A quién** | 64 cerebros al azar entre los vivos (con el azar del examen); si hay menos de 64, todos (`examen_cerebros` dice cuántos). En PPO, el cerebro compartido, en los mismos 64 lugares. | Decisión 13. |
 | **Dónde** | 4 mapas fijos, con las semillas 9001 a 9004, iguales para todas las corridas, semillas y aprendices: 40 árboles, 3 hachas y 70 manzanas, con las reglas del mundo. Una de las 70 que se come reaparece en otro lugar al azar (con el azar del examen); las que suelta un árbol no reaparecen. Las hachas no se mudan. | La misma densidad que el seguidor: sus 16,5 manzanas son el techo con que se compara. |
-| **Cómo** | Cada cerebro juega solo cada mapa durante 2.000 ticks, desde un lugar y un rumbo que salen de la semilla del mapa y del número del cerebro en la muestra (de 0 a 63). Arranca con energía 100 y sin hacha; no tiene hijos (la energía se junta hasta 200); si muere, el resto del episodio cuenta como nada. Decide con la salida más alta de cada grupo, también en PPO. | Solo: sin competencia ni densidad que cambie (LEC-022). Con 100 de energía, el azar no muere antes de terminar. |
+| **Cómo** | Cada cerebro juega solo cada mapa durante 2.000 ticks, desde un lugar y un rumbo que salen de la semilla del mapa y del número del cerebro en la muestra (de 0 a 63). Arranca con energía 100 y sin hacha; no tiene hijos (la energía se junta hasta 200); si muere, el resto del episodio cuenta como nada. Decide con la salida más alta de cada grupo, también en PPO. | Solo: sin competencia ni densidad que cambie (LEC-022). Se razonó que con 100 de energía el azar no muere antes de terminar; medido en la calibración, muere la mitad (128 de 256 episodios en el tick 0): el que avanza, gira y golpea siempre gasta 0,095 por tick y dura ~1.050. |
+| **El azar del examen** (fijado en la sesión 2) | La muestra de cerebros sale de `SeedSequence([semilla, tick])`. Cada lugar del examen (el mapa m y el cerebro k) tiene su generador, `SeedSequence([9001 + m, k])`: da el lugar y el rumbo de salida y, después, dónde reaparecen las manzanas y rebrotan los árboles. | Un examen no depende de los anteriores, y el mismo cerebro en el mismo lugar juega siempre el mismo episodio: los dos brazos de una comparación se examinan con el mismo azar. |
 | **Lo que no toca** | El examen no consume el azar de la corrida: con `--sin-examen`, las columnas de la corrida en `corrida.csv` salen iguales byte a byte. | Que medir no cambie lo que se mide. |
 | **Lo que mide** | Por episodio, una fila de `examen.csv`: las manzanas comidas; los ticks con una manzana a un costado y, de esos, los que gira hacia ese lado; el tick en que agarra el hacha (−1 si no la agarra); los golpes, los golpes con el hacha y los golpes con el hacha que dieron en un árbol; los árboles que cortó; el balance (la energía que ganó comiendo menos la que gastó, sin el tope de 200); la energía final y los ticks que vivió. | |
-| **"Una manzana a un costado"** | En ese tick, el rayo que ve la manzana más cercana (entre los rayos cuyo primer toque es una manzana) es uno de los 5 de la izquierda (de −82,5° a −22,5°) o de los 5 de la derecha (de +22,5° a +82,5°). Los 2 del centro (±7,5°) no cuentan: la manzana ya está adelante. "Gira hacia ese lado": su decisión de girar en ese tick va hacia el lado de esa manzana. | Separa "come más porque camina más", lo que pasó en v1, de ir a buscar la comida. |
-| **Lo que resume** (por examen, en `corrida.csv`) | `examen_manzanas`: las manzanas por 1.000 ticks (las de cada episodio, sobre 2), promedio de los episodios. `examen_giro`: los ticks que gira hacia la manzana sobre los ticks con una manzana a un costado, sumados todos los episodios; `examen_costado`, esa suma. `examen_hacha`: la proporción de episodios en que agarra el hacha. `examen_arboles`: los árboles por 1.000 ticks, promedio. `examen_precision`: los golpes con el hacha que dieron en un árbol sobre los golpes con el hacha, sumados (vacío si no hubo ninguno); `examen_golpes_hacha`, esa suma. `examen_balance`: el balance por 1.000 ticks, promedio. | |
+| **"Una manzana a un costado"** | En ese tick, el rayo que ve la manzana más cercana (entre los rayos cuyo primer toque es una manzana) es uno de los 5 de la izquierda (de −82,5° a −22,5°) o de los 5 de la derecha (de +22,5° a +82,5°). Los 2 del centro (±7,5°) no cuentan: la manzana ya está adelante. Si dos rayos la ven a la misma distancia, cuenta el más cercano al centro (sesión 2). "Gira hacia ese lado": su decisión de girar en ese tick va hacia el lado de esa manzana. | Separa "come más porque camina más", lo que pasó en v1, de ir a buscar la comida. |
+| **Lo que resume** (por examen, en `corrida.csv`) | `examen_manzanas`: las manzanas por 1.000 ticks (las de cada episodio, sobre 2), promedio de los episodios. `examen_giro`: los ticks que gira hacia la manzana sobre los ticks con una manzana a un costado, sumados todos los episodios (vacío si no hubo ninguno); `examen_costado`, esa suma. `examen_hacha`: la proporción de episodios en que agarra el hacha. `examen_arboles`: los árboles por 1.000 ticks, promedio. `examen_precision`: los golpes con el hacha que dieron en un árbol sobre los golpes con el hacha, sumados (vacío si no hubo ninguno); `examen_golpes_hacha`, esa suma. `examen_balance`: el balance por 1.000 ticks, promedio. | |
 | **El costo** | 64 × 4 × 2.000 = 512.000 pasos: ~2 s si los 256 episodios se juegan en lote, cerca del 2% de la corrida con 300 vivos. | |
 
 ## La línea base
@@ -245,9 +246,10 @@ veces, y los mínimos son la protección (LEC-018).
 **Comer aprendido** (decisión 15):
 
 1. En 4 de 5 semillas, `examen_manzanas` es al menos el doble que el de la línea base y al menos 6,0 (3 veces el azar,
-   un 36% del seguidor).
+   un 36% del seguidor, razonado con el prototipo; medido en la calibración, el azar del examen da de 0,16 a 0,29 y el
+   recolector 11,33, así que 6,0 es el 53% del recolector).
 2. **La medida independiente,** en 4 de 5 semillas: `examen_giro` es al menos 0,50 y mayor que el de la línea base. El
-   azar da cerca de 1/3. Una semilla cuenta si cada una de las dos corridas tiene al menos 500 ticks con una manzana a
+   azar da de 0,13 a 0,16 (medido en la calibración; se había razonado cerca de 1/3). Una semilla cuenta si cada una de las dos corridas tiene al menos 500 ticks con una manzana a
    un costado en esos 3 exámenes (LEC-024 y LEC-032); si no, cuenta como que no cumple.
 
 | Resultado | Rama |
@@ -289,15 +291,17 @@ Los programados (`src/eco/programados.py`) deciden con lo mismo que ve la red:
   derecha hasta que vuelve a moverse. No golpea;
 - **talador:** con el hacha, si un rayo ve un árbol a 12 px o menos (así sabe que lo tiene a alcance, si lo tiene
   adelante: el borde del tronco a 12 px es el centro a 26), golpea; si ve un árbol más lejos, va hacia el más cercano, con la misma regla de giro; si no, recolecta. Sin
-  el hacha, si ve un hacha, va hacia la más cercana; si no, recolecta;
+  el hacha, si ve un hacha, va hacia la más cercana; si no, recolecta. Fijado en la sesión 2: mientras golpea, sigue yendo
+  hacia el árbol (un rayo puede verlo a 12 px con el centro a más de 26, y quieto golpearía el aire); fuera de eso, si
+  chocó, gira a la derecha antes de ir hacia un árbol o un hacha, como el recolector;
 - **golpea siempre:** el talador, que además decide golpear en todos los ticks.
 
 | # | Chequeo | Condición |
 |---|---|---|
 | a | El azar no se sostiene | `examen_balance` menor que 0, en los 5 juegos. |
-| b | Recolectar se sostiene | El recolector: `examen_manzanas` de 12 o más (el prototipo dio 16,5 en un mundo parecido; 12 deja margen por las diferencias) y `examen_balance` mayor que 0. |
+| b | Recolectar se sostiene | El recolector: `examen_manzanas` de 12 o más (el prototipo dio 16,5 en un mundo parecido; 12 deja margen por las diferencias) y `examen_balance` mayor que 0. **Dio 11,33 y +72; Fer lo dio por cumplido el 2026-11-28 (decisión 24):** el 12 suponía el seguidor del prototipo, que se destrababa girando 0,6 rad de una vez; con el recolector de acá, el prototipo da 10,3. |
 | c | Talar paga | El talador: `examen_arboles` de 3 o más y `examen_balance` de al menos 1,5 veces el del recolector. Si talar paga apenas más, la selección no lo encuentra en 3.000.000 de ticks. |
-| d | Golpear en todos lados no paga | Golpea siempre: `examen_precision` de 0,20 o menos y `examen_balance` menor que el del talador. |
+| d | Golpear en todos lados no paga | Golpea siempre: `examen_precision` menor que la condicional del criterio 16 (0,50) y `examen_balance` menor que el del talador. **Releído por Fer el 2026-11-28 (decisión 24):** pedía una precisión de 0,20 o menos, razonada sin medir, y dio 0,371: golpea cada 10 ticks esté donde esté, y su precisión es la parte de su tiempo con el hacha que pasa a alcance de un árbol. |
 | e | La evolución puede arrancar | La corrida con herencia, semilla 1, 300.000 ticks: 100 nacimientos o más (sin contar los inmigrantes). La sin herencia se informa, sin condición: no acumula, porque cada hijo es un cerebro al azar (lo decidió Fer el 2026-11-28; antes pedía los 100 a la sin herencia, que dio 43). |
 | f | La velocidad | El banco (`ecosistema.py --banco`: el mundo de la semilla 1 con 256 cerebros al azar, sin muertes ni nacimientos, 5.000 ticks, una corrida sola, sin contar la compilación): 300.000 pasos de agente por segundo o más. |
 | g | La reproducibilidad | Dos corridas de 20.000 ticks con la misma semilla dan los mismos `corrida.csv` y `examen.csv`, byte a byte; con `--sin-examen`, las columnas de la corrida son iguales. |
@@ -368,8 +372,9 @@ Las sesiones van en secuencia, con la bitácora de abajo. Al arrancar la primera
       y talar (3 golpes compartidos, 6 manzanas, el rebrote a los 300), el hacha (agarrarla, que quede, que se mude),
       los costos, nacer, morir, los inmigrantes y el techo; los rayos, con casos geométricos (una manzana en la
       dirección de un rayo, la oclusión de un árbol, el propio cuerpo que no se ve); la red y la mutación.
-- [ ] **La calibración:** los chequeos a-g, con sus números, en AnalisisQA; cada uno cumple su condición o tiene la
-      decisión de Fer registrada (decisión 24).
+- [x] **La calibración:** los chequeos a-g, con sus números, en AnalisisQA; cada uno cumple su condición o tiene la
+      decisión de Fer registrada (decisión 24). Sesión 2: a, c, e, f y g cumplen; b y d, con la decisión de Fer
+      ([AnalisisQA](../../qa/AnalisisQA.md#eco-calibracion)).
 - [ ] **El visor:** abre una foto, la sigue, muestra el panel y los rayos del agente elegido (verificado en el log,
       LEC-004).
 - [ ] **La evolución:** la tanda de 10, leída con los criterios 15 y 16 escritos antes en AnalisisQA, con la rama de
@@ -523,3 +528,71 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
     la manzana más cercana, entre los rayos cuyo primer toque es una manzana. `examen_precision` queda vacío si no hubo
     golpes con el hacha. Con ~200 vivos la corrida va a ~470.000 pasos por segundo: unos 20 min por corrida de
     3.000.000 de ticks sola, sin contar el examen.
+
+### Sesión 2 — 2026-11-28 — Fase 0, el examen y la calibración
+
+- **Hecho:**
+  - el turno de cada agente y el rebrote de los árboles, sacados de `_actuar_y_mundo` a `mundo.actuar_agente` y
+    `mundo.rebrotar`, que el examen usa con las mismas reglas; el mundo lleva `man_suelta` (si la manzana la soltó un
+    árbol), que el examen necesita para reponer solo las otras. Control: `--semilla 1 --ticks 20000 --sin-examen` da
+    `be67aaea…` antes y después, y el banco sigue en ~500.000;
+  - `src/eco/examen.py`, de verdad: la muestra, los 4 mapas fijos (un `Mundo` con las semillas 9001 a 9004), los
+    episodios de a uno con una sola grilla que se rehace solo cuando cambian las manzanas o los árboles (el agente está
+    solo y no se ve), las filas de `examen.csv` y el resumen de `corrida.csv`. ~1 s por examen de 64 cerebros;
+  - `src/eco/programados.py` (el recolector, el talador y el que golpea siempre, con las 63 entradas; el azar son
+    cerebros al azar) y `--calibrar`, que deja `calibracion.csv` y los veredictos de a a d en el log (`corrida.calibrar`);
+    en `vision.py`, `rayo_mas_cercano` y `lado_rayo`; en `parametros.py`, los números de la calibración y de los
+    criterios;
+  - `mediciones/analizar_eco.py`, probado con el par del chequeo e y con una mini tanda de 5 semillas × 2 de 20.000
+    ticks (`results/eco_pt/`), y con tests de cada rama;
+  - 25 tests nuevos (`test_eco_examen.py` 12, `test_eco_programados.py` 7, `test_eco_analizar.py` 5 y uno en
+    `test_eco_corrida.py`); el examen chico en `P_CORTA`. La suite: 330, en 2 min 24 s;
+  - la calibración, en [AnalisisQA](../../qa/AnalisisQA.md#eco-calibracion): las condiciones, escritas antes de correr;
+    después, los números. **a, c, e, f y g cumplen; b y d, con la decisión de Fer** (abajo). LEC-035.
+- **Estados:** el DoD de la calibración, ✅. ECO-05: la evolución, con el examen, ✅ (PPO, en la fase 3). ECO-07, ✅.
+  ECO-01: v1 no se tocó (`git diff` sin archivos de v1). ECO-03: 81 tests del núcleo nuevo.
+- **Desvíos del spec, y por qué:**
+  1. **b, dado por cumplido por Fer (decisión 24):** el recolector come 11,33 (pedía 12) con +72 de balance. El 12 era un
+     margen sobre el seguidor del prototipo, que se destrababa girando 0,6 rad de una vez: con el "gira a la derecha
+     hasta que vuelve a moverse" del spec, el prototipo cae de 16,5 a 10,3 (las otras reglas nuevas no restan). El
+     techo del examen para comer pasa a ser 11,33, y el 6,0 del criterio 15, el 53% del recolector.
+  2. **d, releído por Fer (decisión 24):** golpea siempre acierta 0,371 (pedía 0,20 o menos). Golpea cada 10 ticks esté
+     donde esté, así que su precisión es la parte de su tiempo con el hacha a alcance de un árbol. d pasa a pedir que
+     quede debajo de la condicional del criterio 16 (0,50) y gane menos que el talador: 0,371 y 236 contra 278.
+  3. **Dos frases razonadas que no se sostienen,** corregidas con el número sin cambiar reglas: el azar gira hacia la
+     manzana 0,13 a 0,16 (no "cerca de 1/3"), y en el examen muere la mitad de los cerebros al azar (no "no muere").
+  4. **Lo que el spec no fijaba, fijado en el código y escrito en sus tablas:** el azar del examen (la muestra, de
+     `SeedSequence([semilla, tick])`; cada lugar, de `SeedSequence([9001 + m, k])`, que también da dónde reaparecen las
+     manzanas y rebrotan los árboles: el mismo cerebro en el mismo lugar juega siempre el mismo episodio); el empate de
+     "una manzana a un costado" (el rayo más cercano al centro); `examen_giro` vacío sin ticks a un costado; el talador
+     sigue hacia el árbol mientras golpea, y si chocó gira a la derecha antes de ir hacia un árbol o un hacha.
+- **Lo que se vio, sin criterio:** la corrida del e con herencia ya come 8,9 manzanas por 1.000 ticks en el examen del
+  tick 100.000 (el azar, 0,2) y gira hacia la manzana 0,51 a 0,60; talar, todavía no. Es una semilla y un décimo de la
+  corrida: no es la lectura.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la fase 1, el visor ("El visor (fase 1)"; DoD "El visor"; ECO-08).
+  1. Un `Mundo` desde una foto (por ejemplo, `Mundo.desde_foto(ruta, semilla)`: arma un mundo vacío y copia los
+     arreglos de la foto; `man_suelta` en False, la foto no lo guarda). Control: `--semilla 1 --ticks 20000
+     --sin-examen` sigue dando `be67aaea…` y la suite pasa.
+  2. `src/eco/visor.py` (pygame) y `--visor RUTA` en `ecosistema.py`: con una foto o con una carpeta (abre su
+     `foto_ultima.npz`); ventana de 1.200×800, el mapa a la izquierda (960) y el panel a la derecha (240). Anda desde
+     la foto con las mismas reglas y su propio azar, a 30 ticks por segundo; espacio, pausa; + y −, ×1, ×4 y ×16. Con
+     una carpeta, cada 10 s mira si `foto_ultima.npz` cambió y salta a la nueva. No guarda nada.
+  3. El panel: el tick de la foto, la población, la energía promedio, los nacimientos y las muertes por causa de los
+     últimos 1.000 ticks del visor, y las curvas de `examen_manzanas` y `examen_arboles` de `corrida.csv` (y, si existe,
+     las de `results/eco_s<S>_evolucion_sin_herencia/corrida.csv`, en otro color). Un clic elige un agente: sus 12
+     rayos del color de lo que tocan, su energía, su edad y si tiene el hacha.
+  4. Los sprites de v1: qué archivo es cada cosa, en `src/ui/renderer.py:45` en adelante (`assets/sprites/characters/`
+     y `environment/NNN.png`); lo que no tenga sprite, como lo dibuja v1. Cada tecla y cada salto de foto, con su
+     `print` (LEC-004).
+  5. Verificarlo con el par del chequeo e, corrido otra vez con los nombres por defecto, así el panel encuentra la
+     curva de la línea base: `ecosistema.py --semilla 1 --ticks 300000` (deja `results/eco_s1_evolucion/`, ~2 min) y lo
+     mismo con `--sin-herencia` (`results/eco_s1_evolucion_sin_herencia/`, ~30 s); tienen que dar los SHA-256 de
+     `results/eco_e_con/` y `eco_e_sin/` publicados en AnalisisQA (#eco-calibracion). La tanda de la fase 2 los pisa
+     después. Para "seguir", el visor mirando `results/eco_s1_evolucion/` mientras esa corrida anda (una foto cada
+     100.000 ticks, ~40 s). Los tests, con `SDL_VIDEODRIVER=dummy`, como `tests/test_pantallas.py:38`.
+  - **Trampas:** el visor no puede tocar una corrida ni sus archivos (solo lee); su azar no es el de la corrida (la
+    foto no guarda el generador). Los archivos nuevos en LF (LEC-027), y después de editar, `git diff` (LEC-002). La
+    tanda de la fase 2, después del visor: una corrida con herencia sola, ~19 min (300.000 ticks en 114 s con ~200
+    vivos; si la población crece hacia 400, más); las 10 a la vez, a medir.

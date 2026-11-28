@@ -7652,3 +7652,155 @@ Lo que dieron los checkers, y qué se hizo:
 | HACHA-QA-07 | Lo que dice el README (HACHA-07) | ✅ | "Lo que aprende el modo autónomo" y el Sistema de Corte: cada número, igual a [un golpe por árbol](#un-golpe) y recalculado desde `results/hacha_s3/` (la tabla; 3,56 y 0,52, de 1,6 a 6,8; el 83% de los ticks con el hacha golpeando, 82,6% recalculado; 16,2 y 11,2; 0,4) y desde la referencia (0,56 de NU). Los valores por defecto y las esperas, iguales al código (`config.py:101-104`; `world.py:836`, `:907`, `:912-918`; `advanced_agent.py:119`, `:683`, `:720`). `medir_puerta.py` acepta cada argumento del comando y `main.py` cada flag del de ventana. La ruta más larga con `results/referencia`, 257. Dos frases, corregidas antes de aprobar (arriba) |
 | HACHA-QA-08 | Cada cambio a la simulación, con su switch (DoD) | ✅ | El sensor al árbol: `SENSOR_ARBOL = False` (`config.py:73`), `entradas()` (`:225-228`), `--sensor-arbol` (`main.py:173-176`, `:341`; `experimento.py:379`), `sensor-arbol` (`medir_puerta.py:164`, `:1123`), 9 tests en `test_sensor_arbol.py` (apagado, `:72-73`), su línea base NSB0 (:7250-7253) y la decisión de Fer: apagado (:7369-7371). Un golpe por árbol no tocó la simulación: va en el `pesos=` (`medir_puerta.py:170`), y `config.py` queda en 3 por decisión de Fer (:7587-7590) |
 | HACHA-QA-09 | Las rarezas, en mejoras futuras (DoD) | ✅ | Las tres de la decisión 7, y dos más, en `mejoras_futuras.md` ("Aparecido en El hacha y los árboles"), contrastadas con el código: `world.py` no cambió desde `011d387`, el commit que hizo leer `TREE_HITS_TO_CUT`. Revisadas contra NG al cerrar. El checker dio PARCIAL (arriba) |
+
+---
+
+<a id="eco-calibracion"></a>
+## La calibración del núcleo nuevo: los chequeos a a g (2026-11-28, ECO-07)
+
+**La pregunta** (sesión 2 de la fase 0 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md)):
+antes del aprendiz, ¿el mundo nuevo y su economía son los que supone el diseño? Si no, la prueba chica podría fallar por
+el mundo y no por el aprendiz (LEC-025). Si un chequeo no se cumple, la sesión no toca el valor: trae lo medido y una
+propuesta, y elige Fer (decisión 24).
+
+**Las condiciones, escritas antes de correr.** Son las de la tabla del spec ("La calibración (fase 0)"); la del e, con la
+decisión de Fer del 2026-11-28 (pasó de la corrida sin herencia a la con herencia). Los números viven en
+`src/eco/parametros.py` (`chequeo_*`, `banco_objetivo`).
+
+| # | Chequeo | Condición | Con qué se mide |
+|---|---------|-----------|-----------------|
+| a | El azar no se sostiene | `examen_balance` menor que 0 en los 5 juegos | `ecosistema.py --calibrar`: 64 cerebros al azar puros por juego, sorteados con `Generator(PCG64(S))`, S de 1 a 5 |
+| b | Recolectar se sostiene | El recolector: `examen_manzanas` de 12 o más y `examen_balance` mayor que 0 | `--calibrar` |
+| c | Talar paga | El talador: `examen_arboles` de 3 o más y `examen_balance` de al menos 1,5 veces el del recolector | `--calibrar` |
+| d | Golpear en todos lados no paga | Golpea siempre: `examen_precision` de 0,20 o menos y `examen_balance` menor que el del talador | `--calibrar` |
+| e | La evolución puede arrancar | La corrida con herencia, semilla 1, 300.000 ticks: 100 nacimientos o más, sin contar los inmigrantes. La sin herencia se informa, sin condición | `ecosistema.py --semilla 1 --ticks 300000`, con el examen, y lo mismo con `--sin-herencia` |
+| f | La velocidad | `ecosistema.py --banco` (el mundo de la semilla 1 con 256 cerebros al azar, sin muertes ni nacimientos, 5.000 ticks, sin la compilación): 300.000 pasos de agente por segundo o más | `--banco`, tres veces seguidas |
+| g | La reproducibilidad | Dos corridas de 20.000 ticks con la misma semilla dan los mismos `corrida.csv` y `examen.csv`, byte a byte; con `--sin-examen`, las columnas de la corrida son iguales | `--semilla 1 --ticks 20000` dos veces, y una tercera con `--sin-examen` |
+
+**El examen y los programados, como quedaron en el código** (lo que el spec no fijaba; también en la bitácora del spec):
+- **el azar del examen:** la muestra de 64 cerebros sale de `SeedSequence([semilla, tick])`, así un examen no depende de
+  los anteriores. Cada lugar del examen (el mapa m y el cerebro k de la muestra) tiene su propio generador,
+  `SeedSequence([9001 + m, k])`, que da el lugar y el rumbo de salida y, después, dónde reaparecen las manzanas y
+  rebrotan los árboles: el mismo cerebro en el mismo lugar juega siempre el mismo episodio, en cualquier corrida,
+  semilla o aprendiz, y los dos brazos de cada comparación se examinan con el mismo azar;
+- **"una manzana a un costado", con empate** (la misma muestra en dos rayos): cuenta el rayo más cercano al centro;
+- **las proporciones sin casos quedan vacías:** `examen_precision` sin golpes con el hacha (lo dice el spec) y
+  `examen_giro` sin ticks a un costado;
+- **el talador, mientras golpea,** sigue yendo hacia el árbol (avanza y gira hacia él): un rayo puede ver el tronco a
+  12 px con el centro a más de 26 (la celda de 4 px corre el toque), y quieto golpearía el aire para siempre; pegado al
+  tronco, el centro está a 20. Fuera de eso, si chocó, gira a la derecha antes de ir hacia un árbol o un hacha, como el
+  recolector.
+
+**El turno del agente, sacado del mundo sin cambiarlo** (`mundo.actuar_agente` y `mundo.rebrotar`, que el examen usa
+con las mismas reglas): con el código nuevo, `--semilla 1 --ticks 20000 --sin-examen` da el `corrida.csv` de la sesión
+1, `be67aaeab653d1b2ac34dd08ffa13282b0402d39d833db25392f20d360bb5308`, igual que con el código de antes en esta máquina.
+
+### Lo que dio
+
+Con el código de la sesión 2, en `results/eco_calibracion/`, `results/eco_e_con/`, `results/eco_e_sin/` y
+`results/eco_g1/` a `eco_g3/` (fuera de git). El banco, solo en la máquina; lo demás, con dos corridas a la vez como mucho.
+
+| # | Lo medido | Resultado |
+|---|-----------|-----------|
+| a | `examen_balance` del azar: −37,10 · −37,69 · −37,17 · −36,55 · −37,33 | ✅ cumple |
+| b | El recolector: `examen_manzanas` 11,33 y `examen_balance` +72,23 | ❌ 11,33 < 12 → **Fer: cumple así** (abajo) |
+| c | El talador: `examen_arboles` 7,52 y `examen_balance` +278,11 (1,5 × el del recolector: 108,35) | ✅ cumple |
+| d | Golpea siempre: `examen_precision` 0,371 (con 30.667 golpes con el hacha) y `examen_balance` +236,18 (el talador, 278,11) | ❌ 0,371 > 0,20 → **Fer: cumple así**, releído (abajo) |
+| e | Con herencia: **16.623 nacimientos** (3.309, 6.415 y 6.899 por tramo de 100.000 ticks); 452 inmigrantes, todos en el primer tramo. Sin herencia, informado: 43 (13, 13 y 17), con 20 vivos sostenidos por ~1.200 inmigrantes por tramo | ✅ cumple |
+| f | 526.561 · 519.831 · 528.561 pasos de agente por segundo (5.000 ticks en ~2,4 s) | ✅ cumple |
+| g | Dos corridas de 20.000 ticks con el examen: `corrida.csv` `e1a7eb56…` y `examen.csv` `22c841ab…` en las dos; con `--sin-examen`, `be67aaea…` (el de la sesión 1) y las 17 columnas de la corrida iguales | ✅ cumple |
+
+Las dos corridas del e, con el examen, dan las 17 columnas de la corrida iguales a las de la sesión 1 (que se corrieron
+sin examen): el examen no tocó la corrida en 300.000 ticks. Tardaron 114 s (con herencia, ~200 vivos) y 27 s (sin
+herencia, 20 vivos); un examen de 64 cerebros, ~1 s.
+
+**La calibración entera** (`calibracion.csv`, `a446d86b…`; 256 episodios por fila, ~1 s cada una):
+
+| Programado | Manzanas | Giro (costado) | Hacha | Árboles | Precisión (golpes con el hacha) | Balance |
+|------------|----------|----------------|-------|---------|----------------------------------|---------|
+| azar 1 | 0,21 | 0,138 (265.451) | 0,012 | 0 | 0 (252) | −37,10 |
+| azar 2 | 0,27 | 0,139 (256.545) | 0,016 | 0,004 | 0,066 (121) | −37,69 |
+| azar 3 | 0,19 | 0,153 (237.701) | 0,016 | 0,002 | 0,015 (196) | −37,17 |
+| azar 4 | 0,16 | 0,140 (241.993) | 0,027 | 0 | 0 (808) | −36,55 |
+| azar 5 | 0,29 | 0,156 (244.293) | 0,012 | 0 | 0 (247) | −37,33 |
+| recolector | 11,33 | 0,885 (101.883) | 0,219 | 0 | — (0) | +72,23 |
+| talador | 33,06 | 0,354 (190.932) | 0,691 | 7,52 | 0,9999 (11.610) | +278,11 |
+| golpea siempre | 32,23 | 0,331 (191.912) | 0,691 | 7,36 | 0,371 (30.667) | +236,18 |
+
+**b, de dónde sale la diferencia** (diagnóstico sin cambiar nada del spec; scripts descartables). El 12 se había fijado
+como margen sobre los 16,5 del seguidor del prototipo de la sesión de diseño (`results/perfil_20261128/seguidor_vision.py`),
+que en esta máquina da 16,52 otra vez. Con 12 rayos en 180°, cada rayo está a 7,5° o más del rumbo, más que los 0,1 rad
+(5,7°) de giro: **el prototipo ya giraba en pasos discretos de 0,1**, hacia cualquier rayo. En el examen, girar también
+hacia los 2 del centro da 10,48 (menos). Con las reglas del mundo nuevo, de a una, en el prototipo (200 episodios):
+
+| El prototipo, con… | Manzanas por 1.000 ticks |
+|--------------------|--------------------------|
+| nada cambiado | 16,52 ± 0,68 |
+| **trabado: gira a la derecha 0,1 por tick** (en vez de 0,6 rad de una vez) | **10,34 ± 0,61** |
+| come una por tick | 16,56 ± 0,69 |
+| los árboles a 50 px o más | 16,71 ± 0,72 |
+| la manzana reaparece a más de 35 px del agente | 17,25 ± 0,69 |
+| no gira con los 2 rayos del centro | 17,60 ± 0,68 |
+| los rayos desde los 9 px | 16,51 ± 0,68 |
+| todo menos lo de los rayos del centro | 10,72 ± 0,58 |
+| todo | 12,19 ± 0,65 |
+
+La diferencia es **cómo se destraba**: trabado contra un tronco con una manzana detrás, el recolector gira 0,1, se suelta
+un paso, vuelve a apuntar a la manzana y se traba otra vez; el prototipo giraba 0,6 de una vez y se iba. Sin memoria y con
+giros de 0,1 por tick, un agente no puede hacer lo del prototipo. El resto (12,2 contra 11,33) es la visión por grilla y
+lo que no se replicó. **No es el mundo:** el recolector se sostiene de sobra (+72, unas 50 veces las manzanas del azar).
+
+**d, por qué 0,37.** Golpea siempre es el talador que además golpea en todos los ticks: golpea cada 10 ticks esté donde
+esté, así que su precisión es la parte de su tiempo con el hacha que pasa a alcance de un árbol (3 golpes con 10 ticks de
+espera son 20 ticks o más por árbol, a 7,4 árboles por 1.000 ticks). Es el mejor caso de golpear en todos lados: busca los
+árboles como el talador; uno que los busque peor acierta menos. El 0,20 se había razonado, sin medir (LEC-033). Lo que d
+protege es que la condicional del criterio 16 (0,50) separe golpear en todos lados de golpear en el árbol, y la separa:
+0,371 < 0,50 < 0,9999. Golpear en todos lados cuesta 42 por 1.000 ticks (236 contra 278), el 15% del balance del talador.
+
+**Decidido por Fer el 2026-11-28 (decisión 24):**
+- **b cumple así.** Recolectar se sostiene, y el 12 era un margen sobre un seguidor que se destrababa de otra manera. No
+  cambia nada. El techo del examen para comer pasa a ser 11,33, y el mínimo de 6,0 del criterio 15 queda en el 53% del
+  recolector (el spec decía el 36% del seguidor). Las otras opciones eran darle al recolector otra forma de destrabarse y
+  medir otra vez, o bajar el umbral a 10.
+- **d cumple así, releído:** golpea siempre queda debajo de la condicional del criterio 16 (0,50) y gana menos que el
+  talador. No cambia nada del mundo ni de los criterios; el margen es 0,13. Las otras opciones eran subir la condicional
+  a 0,60 o hacer golpear más caro (de 0,5 a 1,0).
+
+**Dos frases del spec que no se sostienen** (razonadas, sin medir; corregidas en el spec con el número, sin cambiar
+reglas):
+- "El azar da cerca de 1/3" de giro hacia la manzana: da de 0,13 a 0,16. Muchos cerebros al azar no giran, o se quedan
+  quietos con una manzana al costado (por eso el azar suma tantos ticks a un costado). El criterio pide 0,50 y más que la
+  línea base: no cambia.
+- "Con 100 de energía, el azar no muere antes de terminar": en el examen del tick 0 muere la mitad (128 de 256 episodios).
+  El que avanza, gira y golpea siempre gasta 0,095 por tick sin comer y dura ~1.050 ticks. Lo dice el examen tal cual: el
+  resto del episodio cuenta como nada.
+
+**Un adelanto, sin criterio** (la corrida del e con herencia, semilla 1: una sola semilla y 300.000 de los 3.000.000 de
+ticks; no es la lectura):
+
+| Tick | Vivos | Manzanas | Giro | Hacha | Árboles | Precisión (golpes con el hacha) | Balance |
+|------|-------|----------|------|-------|---------|----------------------------------|---------|
+| 0 | 100 | 0,22 | 0,143 | 0,012 | 0 | 0 (136) | −38,06 |
+| 100.000 | 169 | 8,86 | 0,511 | 0,422 | 0,21 | 0,073 (9.133) | +28,17 |
+| 200.000 | 197 | 5,56 | 0,600 | 0,305 | 0,03 | 0,171 (683) | +7,38 |
+| 300.000 | 207 | 6,84 | 0,591 | 0,309 | 0,06 | 0,389 (311) | +19,19 |
+
+En los primeros 100.000 ticks ya comen 40 veces lo del azar y giran hacia la manzana más de la mitad de las veces; la sin
+herencia queda en el azar (0,15 a 0,50 manzanas, giro de 0,11 a 0,19). Talar, todavía no. `mediciones/analizar_eco.py`,
+con este par (`--tanda results/eco_e_con --base results/eco_e_sin --semillas 1`), da 7,08 contra 0,29 manzanas y giro
+0,562 contra 0,136 (comer: las dos condiciones, en 1 de 1), y talar 0,10 contra 0, con precisión 0,089: lo mismo que los
+resúmenes de `corrida.csv`, recalculado a mano. Con 5 semillas lo leyó en una mini tanda de 20.000 ticks
+(`results/eco_pt/`): los dos brazos en el azar, ninguna condición, y el aviso de que no es la lectura.
+
+<details>
+<summary>SHA-256 de los CSV</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` |
+|---------|---------------|--------------|
+| e, con herencia | `e93d783a8c5f4094e05be218765439968e06afa7ae2f62d5d122a9617a4e91ab` | `7853a2fbe7984706f873f59ad5527ed1c8dd66bfd5be71433982e9c47d2073f9` |
+| e, sin herencia | `901f9c77f3467f36c5b2f6672017941ca93ff97ba3144b0ab8fff6e679b81330` | `cf0450502788f8ca212bc4b304a07cb5540a0a44d6632c691cca798560df26ea` |
+| g, las dos con el examen | `e1a7eb56412babf6c45d40aac56897f3b7e0939316519b77e4bbfb59de973a91` | `22c841ab8755b7552183c5fe887ea052cad0909c4b89f903a3de715d33d5c491` |
+| g, sin el examen | `be67aaeab653d1b2ac34dd08ffa13282b0402d39d833db25392f20d360bb5308` | `967a5fcdfc80e8f75bfc7f6c5e441822e6940f1476ff688f97db7e91435462a2` |
+| la calibración | `calibracion.csv`: `a446d86b9bc05d2ce2aee70fc1c49063440a1e6b0a563b4f92485715d9e090ee` | — |
+
+</details>

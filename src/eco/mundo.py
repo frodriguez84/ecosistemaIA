@@ -15,7 +15,10 @@ El azar sale de un solo `numpy.random.Generator(PCG64(semilla))`. Los uniformes 
 bloques y los kernels los consumen en orden con un cursor (`estado[E_CURSOR]`): numba recibe los
 números ya sorteados. Las normales de los cerebros salen del mismo generador, con `standard_normal`.
 Las manzanas vivas ocupan las posiciones 0 a n−1 de sus arreglos; la que se come o se borra se
-reemplaza por la última.
+reemplaza por la última. `man_suelta` dice si la soltó un árbol: el examen repone solo las otras.
+
+El turno de un agente (`actuar_agente`) y el rebrote de los árboles (`rebrotar`) son funciones aparte
+porque el examen juega con las mismas reglas.
 """
 import math
 
@@ -108,11 +111,12 @@ def _lugar_agente(x, y, p, arbol_x, arbol_y, arbol_en_pie):
 # --- Las manzanas ------------------------------------------------------------------------------
 
 @njit(cache=True)
-def _quitar_manzana(m, man_x, man_y, n_man):
+def _quitar_manzana(m, man_x, man_y, man_suelta, n_man):
     """Saca la manzana m: la reemplaza la última. Devuelve cuántas quedan."""
     n_man -= 1
     man_x[m] = man_x[n_man]
     man_y[m] = man_y[n_man]
+    man_suelta[m] = man_suelta[n_man]
     return n_man
 
 
@@ -134,7 +138,8 @@ def _manzana_cercana(x, y, radio, man_x, man_y, n_man):
 
 
 @njit(cache=True)
-def _poner_manzana(p, arbol_x, arbol_y, arbol_en_pie, ag_x, ag_y, vivo, man_x, man_y, n_man, azar, cursor):
+def poner_manzana(p, arbol_x, arbol_y, arbol_en_pie, ag_x, ag_y, vivo, man_x, man_y, man_suelta, n_man, azar,
+                  cursor):
     """Una manzana al azar: a 21 px o más del centro de todo árbol, a 5 px o más del borde y a más de
     35 px de todo vivo. Si en 20 intentos no hay, la primera de esos intentos que cumple sin la
     condición de los vivos; si ninguna la cumple, no aparece. Devuelve (n_man, cursor)."""
@@ -152,6 +157,7 @@ def _poner_manzana(p, arbol_x, arbol_y, arbol_en_pie, ag_x, ag_y, vivo, man_x, m
         if _lejos_vivos(cx, cy, ag_x, ag_y, vivo, p.manzana_lejos):
             man_x[n_man] = cx
             man_y[n_man] = cy
+            man_suelta[n_man] = False
             return n_man + 1, cursor
         if sin_vivos_x < 0.0:
             sin_vivos_x = cx
@@ -159,12 +165,13 @@ def _poner_manzana(p, arbol_x, arbol_y, arbol_en_pie, ag_x, ag_y, vivo, man_x, m
     if sin_vivos_x >= 0.0:
         man_x[n_man] = sin_vivos_x
         man_y[n_man] = sin_vivos_y
+        man_suelta[n_man] = False
         n_man += 1
     return n_man, cursor
 
 
 @njit(cache=True)
-def _soltar_manzanas(t, p, arbol_x, arbol_y, arbol_en_pie, man_x, man_y, n_man, azar, cursor):
+def _soltar_manzanas(t, p, arbol_x, arbol_y, arbol_en_pie, man_x, man_y, man_suelta, n_man, azar, cursor):
     """Las 6 manzanas del árbol t, recién cortado: a 20-35 px de su centro, en ángulos al azar, a 21 px
     o más del centro de otros árboles y a 5 px o más del borde. Hasta 10 intentos cada una; si no hay
     lugar, esa no aparece. No miran el tope. Devuelve (n_man, cursor)."""
@@ -183,6 +190,7 @@ def _soltar_manzanas(t, p, arbol_x, arbol_y, arbol_en_pie, man_x, man_y, n_man, 
             if n_man < man_x.shape[0]:
                 man_x[n_man] = cx
                 man_y[n_man] = cy
+                man_suelta[n_man] = True
                 n_man += 1
             break
     return n_man, cursor
@@ -239,9 +247,119 @@ def _arbol_a_alcance(x, y, p, arbol_x, arbol_y, arbol_en_pie):
 
 
 @njit(cache=True)
+def actuar_agente(a, tick, p, x, y, rumbo, energia, edad, hacha, choco, ultimo_golpe, avanzar, girar, golpear,
+                  arbol_x, arbol_y, arbol_en_pie, arbol_golpes, arbol_cortado, man_x, man_y, man_suelta, n_man,
+                  hacha_x, hacha_y, azar, cursor, cuentas):
+    """El turno del agente a (paso 3): girar, avanzar, golpear (y talar), agarrar el hacha y comer;
+    después paga vivir y envejece 1. Lo usan el mundo y el examen, que juega con las mismas reglas.
+
+    Devuelve (n_man, cursor, comida, gasto): `comida` es 0 si no comió, 1 si comió una manzana que
+    apareció sola y 2 si comió una que soltó un árbol; `gasto`, la energía que pagó en el turno.
+    """
+    gasto = 0.0
+    # Girar
+    if girar != 0:
+        rumbo[a] = (rumbo[a] + girar * p.giro) % DOS_PI
+        energia[a] -= p.costo_girar
+        gasto += p.costo_girar
+    # Avanzar: si choca, desliza (solo en x y, si no, solo en y); si no se mueve nada, chocó
+    choco[a] = False
+    if avanzar == 1:
+        energia[a] -= p.costo_avanzar
+        gasto += p.costo_avanzar
+        x0 = x[a]
+        y0 = y[a]
+        nx = x0 + p.velocidad * math.cos(rumbo[a])
+        ny = y0 + p.velocidad * math.sin(rumbo[a])
+        if _libre(nx, ny, p, arbol_x, arbol_y, arbol_en_pie):
+            x[a] = nx
+            y[a] = ny
+        elif _libre(nx, y0, p, arbol_x, arbol_y, arbol_en_pie):
+            x[a] = nx
+        elif _libre(x0, ny, p, arbol_x, arbol_y, arbol_en_pie):
+            y[a] = ny
+        # De frente contra una pared, deslizar mueve ~1e-16 px y el float no cambia: no se movió
+        choco[a] = x[a] == x0 and y[a] == y0
+    # Golpear (uno cada 10 ticks como máximo) y talar
+    if golpear == 1 and tick - ultimo_golpe[a] >= p.golpe_espera:
+        ultimo_golpe[a] = tick
+        energia[a] -= p.costo_golpe
+        gasto += p.costo_golpe
+        cuentas[C_GOLPES] += 1
+        if hacha[a]:
+            t = _arbol_a_alcance(x[a], y[a], p, arbol_x, arbol_y, arbol_en_pie)
+            if t >= 0:
+                cuentas[C_GOLPES_ARBOL] += 1
+                arbol_golpes[t] += 1
+                if arbol_golpes[t] >= p.golpes_talar:
+                    arbol_en_pie[t] = False
+                    arbol_golpes[t] = 0
+                    arbol_cortado[t] = tick
+                    cuentas[C_CORTADOS] += 1
+                    n_man, cursor = _soltar_manzanas(t, p, arbol_x, arbol_y, arbol_en_pie,
+                                                     man_x, man_y, man_suelta, n_man, azar, cursor)
+    # Agarrar el hacha: por contacto, y queda en el mapa
+    if not hacha[a]:
+        r2_agarrar = p.radio_agarrar * p.radio_agarrar
+        for h in range(hacha_x.shape[0]):
+            dx = hacha_x[h] - x[a]
+            dy = hacha_y[h] - y[a]
+            if dx * dx + dy * dy < r2_agarrar:
+                hacha[a] = True
+                break
+    # Comer: la más cercana a menos de 20 px, una por tick; lo que pasa de 200 se pierde
+    comida = 0
+    m = _manzana_cercana(x[a], y[a], p.radio_comer, man_x, man_y, n_man)
+    if m >= 0:
+        comida = 2 if man_suelta[m] else 1
+        energia[a] = min(energia[a] + p.energia_manzana, p.energia_max)
+        n_man = _quitar_manzana(m, man_x, man_y, man_suelta, n_man)
+    # Vivir
+    energia[a] -= p.costo_vivir
+    gasto += p.costo_vivir
+    edad[a] += 1
+    return n_man, cursor, comida, gasto
+
+
+@njit(cache=True)
+def rebrotar(tick, p, arbol_x, arbol_y, arbol_en_pie, arbol_cortado, x, y, vivo, hacha_x, hacha_y,
+             man_x, man_y, man_suelta, n_man, azar, cursor):
+    """Paso 5, los árboles: vuelven los que cumplieron su rebrote, al azar con las reglas del comienzo y
+    a más de 35 px de todo vivo y de toda hacha (hasta 100 intentos; si no, en el tick siguiente).
+    Lo usan el mundo y el examen. Devuelve (n_man, cursor, cuántos volvieron)."""
+    vueltos = 0
+    for t in range(arbol_x.shape[0]):
+        if arbol_en_pie[t] or arbol_cortado[t] < 0 or tick - arbol_cortado[t] < p.rebrote:
+            continue
+        b = p.arbol_borde
+        for _ in range(p.rebrote_intentos):
+            cx = b + (p.ancho - 2.0 * b) * azar[cursor]
+            cy = b + (p.alto - 2.0 * b) * azar[cursor + 1]
+            cursor += 2
+            if (_lejos_arboles(cx, cy, arbol_x, arbol_y, arbol_en_pie, p.arbol_separacion)
+                    and _lejos_vivos(cx, cy, x, y, vivo, p.rebrote_lejos)
+                    and _lejos_puntos(cx, cy, hacha_x, hacha_y, p.rebrote_lejos)):
+                arbol_x[t] = cx
+                arbol_y[t] = cy
+                arbol_en_pie[t] = True
+                arbol_cortado[t] = -1
+                vueltos += 1
+                # Las manzanas que quedan adentro del tronco nuevo se borran (de atrás para adelante:
+                # la que reemplaza a una borrada ya se miró)
+                r2 = p.radio_arbol * p.radio_arbol
+                for mm in range(n_man - 1, -1, -1):
+                    dx = man_x[mm] - cx
+                    dy = man_y[mm] - cy
+                    if dx * dx + dy * dy < r2:
+                        n_man = _quitar_manzana(mm, man_x, man_y, man_suelta, n_man)
+                break
+    return n_man, cursor, vueltos
+
+
+@njit(cache=True)
 def _actuar_y_mundo(tick, p, banco, vivo, x, y, rumbo, energia, edad, hacha, choco, ultimo_golpe,
                     dec_avanzar, dec_girar, dec_golpear, arbol_x, arbol_y, arbol_en_pie, arbol_golpes,
-                    arbol_cortado, man_x, man_y, hacha_x, hacha_y, orden, azar, estado, cuentas):
+                    arbol_cortado, man_x, man_y, man_suelta, hacha_x, hacha_y, orden, azar, estado, cuentas):
     """Pasos 3 a 5 (sin la mudanza de las hachas). Devuelve cuántos vivos pueden tener un hijo.
 
     Con `banco`, nadie muere (el chequeo f mide la velocidad con la población fija).
@@ -263,64 +381,12 @@ def _actuar_y_mundo(tick, p, banco, vivo, x, y, rumbo, energia, edad, hacha, cho
         orden[k] = orden[j]
         orden[j] = tmp
 
-    r2_agarrar = p.radio_agarrar * p.radio_agarrar
     for k in range(n):
         a = orden[k]
-        # Girar
-        g = dec_girar[a]
-        if g != 0:
-            rumbo[a] = (rumbo[a] + g * p.giro) % DOS_PI
-            energia[a] -= p.costo_girar
-        # Avanzar: si choca, desliza (solo en x y, si no, solo en y); si no se mueve nada, chocó
-        choco[a] = False
-        if dec_avanzar[a] == 1:
-            energia[a] -= p.costo_avanzar
-            x0 = x[a]
-            y0 = y[a]
-            nx = x0 + p.velocidad * math.cos(rumbo[a])
-            ny = y0 + p.velocidad * math.sin(rumbo[a])
-            if _libre(nx, ny, p, arbol_x, arbol_y, arbol_en_pie):
-                x[a] = nx
-                y[a] = ny
-            elif _libre(nx, y0, p, arbol_x, arbol_y, arbol_en_pie):
-                x[a] = nx
-            elif _libre(x0, ny, p, arbol_x, arbol_y, arbol_en_pie):
-                y[a] = ny
-            # De frente contra una pared, deslizar mueve ~1e-16 px y el float no cambia: no se movió
-            choco[a] = x[a] == x0 and y[a] == y0
-        # Golpear (uno cada 10 ticks como máximo) y talar
-        if dec_golpear[a] == 1 and tick - ultimo_golpe[a] >= p.golpe_espera:
-            ultimo_golpe[a] = tick
-            energia[a] -= p.costo_golpe
-            cuentas[C_GOLPES] += 1
-            if hacha[a]:
-                t = _arbol_a_alcance(x[a], y[a], p, arbol_x, arbol_y, arbol_en_pie)
-                if t >= 0:
-                    cuentas[C_GOLPES_ARBOL] += 1
-                    arbol_golpes[t] += 1
-                    if arbol_golpes[t] >= p.golpes_talar:
-                        arbol_en_pie[t] = False
-                        arbol_golpes[t] = 0
-                        arbol_cortado[t] = tick
-                        cuentas[C_CORTADOS] += 1
-                        n_man, cursor = _soltar_manzanas(t, p, arbol_x, arbol_y, arbol_en_pie,
-                                                         man_x, man_y, n_man, azar, cursor)
-        # Agarrar el hacha: por contacto, y queda en el mapa
-        if not hacha[a]:
-            for h in range(hacha_x.shape[0]):
-                dx = hacha_x[h] - x[a]
-                dy = hacha_y[h] - y[a]
-                if dx * dx + dy * dy < r2_agarrar:
-                    hacha[a] = True
-                    break
-        # Comer: la más cercana a menos de 20 px, una por tick; lo que pasa de 200 se pierde
-        m = _manzana_cercana(x[a], y[a], p.radio_comer, man_x, man_y, n_man)
-        if m >= 0:
-            energia[a] = min(energia[a] + p.energia_manzana, p.energia_max)
-            n_man = _quitar_manzana(m, man_x, man_y, n_man)
-        # Vivir
-        energia[a] -= p.costo_vivir
-        edad[a] += 1
+        n_man, cursor, _comida, _gasto = actuar_agente(
+            a, tick, p, x, y, rumbo, energia, edad, hacha, choco, ultimo_golpe, dec_avanzar[a], dec_girar[a],
+            dec_golpear[a], arbol_x, arbol_y, arbol_en_pie, arbol_golpes, arbol_cortado, man_x, man_y,
+            man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas)
 
     # 4. Morir, con su causa
     n_elegibles = 0
@@ -338,37 +404,15 @@ def _actuar_y_mundo(tick, p, banco, vivo, x, y, rumbo, energia, edad, hacha, cho
                 n_elegibles += 1
 
     # 5. El mundo: vuelven los árboles que cumplieron su rebrote...
-    for t in range(arbol_x.shape[0]):
-        if arbol_en_pie[t] or arbol_cortado[t] < 0 or tick - arbol_cortado[t] < p.rebrote:
-            continue
-        b = p.arbol_borde
-        for _ in range(p.rebrote_intentos):
-            cx = b + (p.ancho - 2.0 * b) * azar[cursor]
-            cy = b + (p.alto - 2.0 * b) * azar[cursor + 1]
-            cursor += 2
-            if (_lejos_arboles(cx, cy, arbol_x, arbol_y, arbol_en_pie, p.arbol_separacion)
-                    and _lejos_vivos(cx, cy, x, y, vivo, p.rebrote_lejos)
-                    and _lejos_puntos(cx, cy, hacha_x, hacha_y, p.rebrote_lejos)):
-                arbol_x[t] = cx
-                arbol_y[t] = cy
-                arbol_en_pie[t] = True
-                arbol_cortado[t] = -1
-                # Las manzanas que quedan adentro del tronco nuevo se borran (de atrás para adelante:
-                # la que reemplaza a una borrada ya se miró)
-                r2 = p.radio_arbol * p.radio_arbol
-                for mm in range(n_man - 1, -1, -1):
-                    dx = man_x[mm] - cx
-                    dy = man_y[mm] - cy
-                    if dx * dx + dy * dy < r2:
-                        n_man = _quitar_manzana(mm, man_x, man_y, n_man)
-                break
+    n_man, cursor, _vueltos = rebrotar(tick, p, arbol_x, arbol_y, arbol_en_pie, arbol_cortado, x, y, vivo,
+                                       hacha_x, hacha_y, man_x, man_y, man_suelta, n_man, azar, cursor)
     # ... y aparecen las manzanas: si hay menos de 300, una, más otra con probabilidad 0,5
     if n_man < p.manzanas_tope:
         cuantas = 2 if azar[cursor] < p.manzana_segunda else 1
         cursor += 1
         for _ in range(cuantas):
-            n_man, cursor = _poner_manzana(p, arbol_x, arbol_y, arbol_en_pie, x, y, vivo, man_x, man_y,
-                                           n_man, azar, cursor)
+            n_man, cursor = poner_manzana(p, arbol_x, arbol_y, arbol_en_pie, x, y, vivo, man_x, man_y,
+                                          man_suelta, n_man, azar, cursor)
 
     estado[E_CURSOR] = cursor
     estado[E_MANZANAS] = n_man
@@ -531,6 +575,7 @@ class Mundo:
         self.arbol_cortado = np.full(p.arboles, -1, dtype=np.int64)  # −1: en pie (o no existe)
         self.man_x = np.zeros(p.manzanas_capacidad)
         self.man_y = np.zeros(p.manzanas_capacidad)
+        self.man_suelta = np.zeros(p.manzanas_capacidad, dtype=np.bool_)
         self.hacha_x = np.zeros(p.hachas)
         self.hacha_y = np.zeros(p.hachas)
         self.grilla = np.zeros((int(round(p.alto / p.celda)), int(round(p.ancho / p.celda))), dtype=np.int16)
@@ -546,9 +591,9 @@ class Mundo:
         self._poner_hachas()
         for _ in range(p.manzanas_inicio):
             self._asegurar_azar(2 * p.manzana_intentos)
-            n_man, cursor = _poner_manzana(p, self.arbol_x, self.arbol_y, self.arbol_en_pie, self.x, self.y,
-                                           self.vivo, self.man_x, self.man_y, self.estado[E_MANZANAS],
-                                           self.azar, self.estado[E_CURSOR])
+            n_man, cursor = poner_manzana(p, self.arbol_x, self.arbol_y, self.arbol_en_pie, self.x, self.y,
+                                          self.vivo, self.man_x, self.man_y, self.man_suelta,
+                                          self.estado[E_MANZANAS], self.azar, self.estado[E_CURSOR])
             self.estado[E_MANZANAS] = n_man
             self.estado[E_CURSOR] = cursor
         self._poner_agentes(p.poblacion_inicio if poblacion is None else poblacion)
@@ -670,8 +715,8 @@ class Mundo:
                                     self.edad, self.hacha, self.choco, self.ultimo_golpe, self.dec_avanzar,
                                     self.dec_girar, self.dec_golpear, self.arbol_x, self.arbol_y,
                                     self.arbol_en_pie, self.arbol_golpes, self.arbol_cortado, self.man_x,
-                                    self.man_y, self.hacha_x, self.hacha_y, self.orden, self.azar, self.estado,
-                                    self.cuentas)
+                                    self.man_y, self.man_suelta, self.hacha_x, self.hacha_y, self.orden, self.azar,
+                                    self.estado, self.cuentas)
         if self.tick % p.hacha_mudanza == 0:
             self._poner_hachas()
         if not self.banco and (elegibles > 0 or self.estado[E_VIVOS] < p.poblacion_min):

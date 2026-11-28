@@ -112,7 +112,7 @@ class ParametrosEco(NamedTuple):
     # El ruido mueve ~15% el vector de pesos (0,02 × √2.279 ≈ 0,95, contra un largo de ~6,2)
     mutacion: float = 0.02
 
-    # --- El examen (la sesión 2) ---------------------------------------------------------------
+    # --- El examen ----------------------------------------------------------------------------
     examen_cada: int = 100_000     # 31 exámenes por corrida, con el del tick 0
     examen_cerebros: int = 64
     examen_semilla_mapa: int = 9001  # 4 mapas fijos, con las semillas 9001 a 9004
@@ -120,6 +120,33 @@ class ParametrosEco(NamedTuple):
     examen_ticks: int = 2000
     examen_manzanas: int = 70      # la densidad del seguidor: sus 16,5 manzanas son el techo
     examen_energia: float = 100.0  # con 100, el azar no muere antes de terminar
+    # "Una manzana a un costado": los 2 rayos del centro (±7,5°) no cuentan, la manzana ya está adelante
+    rayos_centro: int = 2
+
+    # --- La calibración (fase 0) ---------------------------------------------------------------
+    calibracion_juegos_azar: int = 5   # el azar: 64 cerebros por juego, con Generator(PCG64(S)), S de 1 a 5
+    # El talador golpea si un rayo ve un árbol a 12 px o menos: el borde del tronco a 12 px es el centro a
+    # 26, así sabe que lo tiene a alcance si lo tiene adelante
+    talador_alcance: float = 12.0
+    chequeo_b_manzanas: float = 12.0   # el prototipo dio 16,5 en un mundo parecido; 12 deja margen
+    chequeo_c_arboles: float = 3.0
+    # Si talar paga apenas más que recolectar, la selección no lo encuentra en 3.000.000 de ticks
+    chequeo_c_veces: float = 1.5
+    chequeo_d_precision: float = 0.20  # golpear en todos lados da poca precisión
+    chequeo_e_nacimientos: int = 100   # la evolución puede arrancar: en la corrida con herencia
+    chequeo_e_ticks: int = 300_000
+
+    # --- Los criterios (decisiones 15 y 16) ----------------------------------------------------
+    criterio_examenes: int = 3     # se leen juntos los 3 últimos: 2.800.000, 2.900.000 y 3.000.000
+    # "4 de 5" sale por azar el 19% de las veces, y los mínimos son la protección (LEC-018)
+    criterio_semillas: int = 4
+    criterio_manzanas_veces: float = 2.0   # al menos el doble que la línea base...
+    criterio_manzanas_min: float = 6.0     # ... y al menos 6,0: 3 veces el azar, un 36% del seguidor
+    criterio_giro: float = 0.50            # el azar da cerca de 1/3
+    criterio_costado_min: int = 500        # ticks con una manzana a un costado, en cada corrida (LEC-024, LEC-032)
+    criterio_arboles_min: float = 1.0      # árboles por 1.000 ticks
+    criterio_precision: float = 0.50       # contra un número fijo: la línea base casi no tiene el hacha
+    criterio_golpes_hacha_min: int = 30    # en la corrida que aprende
 
     # --- La corrida y el banco -----------------------------------------------------------------
     ticks: int = 3_000_000         # decisión 22
