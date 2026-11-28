@@ -1,0 +1,438 @@
+# Spec: Un ecosistema que aprenda solo
+
+**Estado:** 🔵 Planned — decisiones cerradas con Fer el 2026-11-28 (siete rondas); sin código
+**Prioridad:** Alta — es el ítem 8 del [BACKLOG](../../product/BACKLOG.md), que va antes que el 6 y el 7 (Fer, 2026-11-28)
+**Gate:** Ninguno
+**Bloquea:** el spec del puzzle en el núcleo nuevo (se diseña solo si pasa la prueba chica) y las mecánicas nuevas (ítem 6), que corren sobre el núcleo nuevo
+**Depende de:** lo aprendido en v1 ([Que aprendan el puzzle solos](../done/PUZZLE_SOLOS.md), [El hacha y los árboles](../done/HACHA_Y_ARBOLES.md) y las [lecciones](../../operations/LECCIONES_APRENDIDAS.md)), la propuesta de [mejoras futuras](../../product/mejoras_futuras.md#un-ecosistema-que-aprenda-solo--2026-11-28) y lo medido en la sesión de diseño (abajo)
+
+---
+
+## Problema
+
+v1 llegó a su techo. Al cerrar [El hacha y los árboles](../done/HACHA_Y_ARBOLES.md) quedó esto, medido:
+
+- **Aprenden la suma de premios que diseñamos, por el camino más barato.** Con golpear gratis, golpean siempre (el 83%
+  de los ticks con el hacha, en NG). Comer paga poco frente al puzzle (una manzana, 10; un paso, de 37 a 78).
+- **La brújula hace lo difícil.** La cadena se aprendió siguiéndola (5 de 5 en NT). Lo que no señala no se aprendió:
+  comer (1 de 5) y talar (no aprendido).
+- **La energía no es una moneda.** Un agente que no come vive 1.000 ticks (energía 100, gasta 0,1 por tick), y las
+  primeras generaciones duran 960: comer no hace falta para llegar al final.
+- **Poco cómputo y mucho ruido.** 60 agentes por 150 generaciones son 9.000 vidas en 2 a 3 h, y el fitness de una vida
+  es casi todo suerte (entre episodios, el orden se repite 0,05: [el ruido del fitness](../../qa/AnalisisQA.md#ruido-fitness)).
+- **El simulador es lento por cómo está hecho.** ~9.900 pasos de agente por segundo, y la red es el 4% del tiempo: el
+  resto es el mundo en Python, agente por agente (abajo).
+
+## Objetivo
+
+Un núcleo nuevo, al lado de v1 y sin tocarla, donde:
+
+1. la energía es la única moneda: todo cuesta, comer paga, y se reproduce el que junta (no hay fitness escrito);
+2. ven el mundo con rayos, sin brújula ni sensores hechos para una tarea;
+3. la simulación de entrenamiento es unas 30 veces más rápida que la de hoy (numba, sin pygame);
+4. aprenden dos aprendices enchufables sobre el mismo mundo y el mismo examen: la evolución primero y PPO después;
+5. se responde la prueba chica, con los criterios escritos antes de correr: **¿aprenden a comer y a talar, contra una
+   línea base sin herencia?**
+
+Si pasa, el puzzle se diseña en un spec siguiente. Si no, la comparación entre los dos aprendices dice si el techo es del
+aprendiz o del mundo.
+
+## Lo medido antes de decidir
+
+En la sesión de diseño, el 2026-11-28, sin tocar el código. Los archivos (perfiles, CSV, prototipos y sus salidas)
+quedaron en `results/perfil_20261128/`, fuera de git: los números que importan están acá.
+
+**El tiempo de hoy** (3 generaciones de 960 ticks, semilla 1, `--sin-ventana`):
+
+| Corrida | Tiempo | Pasos de agente por segundo |
+|---|---|---|
+| `--modo autonomo` | 19,1 s (~3 s de arranque): ~5,4 s por generación | ~9.900 |
+| con los switches de la referencia (deslizar, fortalezas móviles, brújula y acercarse por el camino, sin tope, currículo) | 32,4 s | ~5.400 |
+
+Con el perfilador (autónomo): los sensores (`perceive`) son el 39% del tiempo; `act`, el 43% (comer el 11%, porque
+recorre las 70 manzanas en cada intento; los choques el 12%; las métricas de movimiento el 9%; las zonas el 6%); **la
+red, el 4%**. En la de la referencia, la brújula por el camino suma otro 20%.
+
+**El hardware:** AMD Ryzen 5 8500G (6 núcleos, 12 hilos), 31 GB de RAM y una GPU integrada Radeon 740M, sin CUDA: todo
+corre en CPU. **PyTorch 2.9.0+cpu ya está en el `.venv`**, aunque `requirements.txt` no lo lista (una red de
+4.096×64×64 con tanh hace 1.000 pasadas en 0,35 s). **numba 0.68.1 entra en el `.venv` sin mover numpy** (2.3.4), según
+`pip install --dry-run numba`; se probó en un entorno aparte.
+
+**Qué se conserva de v1:** v1 queda entera y congelada (decisión 3). El núcleo nuevo reusa los sprites y las fuentes
+(`assets/`) y, como ideas y no como código, las reglas de choque y de deslizamiento. Se rehacen el agente
+(`advanced_agent.py`, 1.146 líneas), el AG, el loop (`main.py`) y la UI, que lee los objetos directo. De los ~208 tests,
+ninguno prueba el mundo solo (casi todos pasan por `AdvancedAgent`), y se quedan con v1.
+
+**El prototipo de velocidad** (descartable: un tick completo con rayos, red, movimiento y comer, en un hilo):
+
+| Variante | Pasos de agente por segundo |
+|---|---|
+| numpy, rayos contra cada objeto | ~28.000; viendo también a los otros agentes, de 6.000 a 9.000 (cuesta N²) |
+| numpy, rayos que avanzan por una grilla del mundo | ~70.000, casi igual de 60 a 2.048 agentes (los rayos, el 75%) |
+| **numba, la misma grilla** | **~400.000 a 600.000** con 256 a 2.048 agentes (con 60, 140.000) |
+
+**El seguidor perfecto de la visión** (LEC-025 y LEC-033: antes de preguntar a qué apunta un sensor, se corre su
+seguidor). Un agente programado, solo en un mapa de 960×800 con 40 árboles (radio 14, son obstáculos) y 70 manzanas
+(radio 5; la que come reaparece en otro lugar, así la densidad no cambia). Avanza 3 px por tick, gira hasta 0,1 rad por
+tick, desliza y come al pasar a menos de 20 px. Va hacia lo que ve. 200 episodios de 2.000 ticks:
+
+| Lo que ve | Manzanas por 1.000 ticks (± error estándar) |
+|---|---|
+| azar (acciones al azar) | 2,0 ± 0,1 |
+| explorador (no ve manzanas; avanza y gira al chocar) | 1,9 ± 0,1 |
+| omnisciente (va a la más cercana del mapa, en línea recta) | 11,2 ± 0,8 |
+| conos: 8 o 12 sectores en 180°, sin oclusión | 10,6 ± 0,7 |
+| rayos: 8 / 12 / 16 / 24 en 120° | 5,7 / 6,0 / 6,3 / 7,2 |
+| **rayos: 12 en 180°, hasta 150 px** | **16,5 ± 0,7** |
+| rayos: 8 / 16 / 24 en 180° | 13,3 / 17,6 / 19,6 |
+| rayos: 12 en 360° | 16,4 |
+| rayos: 12 en 180°, hasta 100 / 200 / 300 px | 13,5 / 18,8 / 22,2 |
+
+El omnisciente y los conos rinden menos que los rayos: ven a través de los árboles y persiguen manzanas que tienen un
+tronco adelante (lo de la brújula en línea recta, LEC-025). Con 120° se pierde la mitad; 360° no suma.
+
+## Qué NO es esta feature
+
+- **El puzzle** (llaves, puertas, cofre): se diseña en un spec siguiente si pasa la prueba chica. El esbozo, en "Después
+  de este spec".
+- **Cambiar v1.** El guiado y el autónomo quedan congelados: `python main.py` da los mismos CSV byte a byte, con sus
+  tests y sus mediciones. Solo recibe arreglos de bugs, con su registro de siempre.
+- **La búsqueda por novedad, la memoria (red recurrente), el endurecimiento explícito, la ecología del ítem 7 y las
+  mecánicas del ítem 6:** quedan para después (decisiones 6, 12, 19 y 20).
+- **Agua, zonas, casitas, pociones y fortalezas:** el mundo de la prueba chica no las tiene.
+- **Comparar con v1 número a número:** el mundo y la medida son otros. Lo aprendido se mide contra la línea base sin
+  herencia.
+
+## Decisiones cerradas
+
+Con Fer, el 2026-11-28, en siete rondas, cada una con una recomendación y sus contras. Los números de cada regla, con
+su porqué, están en las secciones que siguen.
+
+| # | Decisión |
+|---|----------|
+| 1 | **Dos aprendices sobre una interfaz común; la evolución primero, PPO después.** El mundo recibe las decisiones y devuelve lo que ve cada agente y su energía; no sabe quién aprende. La evolución es la fase 2; PPO, la 3, sobre el mismo mundo, el mismo examen y la misma línea base. |
+| 2 | **Reproducción continua, por energía.** Un mundo que no se reinicia: el que junta suficiente energía tiene un hijo, que es una copia mutada suya, sin cruce (en v1 el cruce fue el freno: [el laboratorio con menos cruce](../../qa/AnalisisQA.md#laboratorio-menos-cruce)). No hay fitness: la selección es vivir y juntar. |
+| 3 | **v1 queda congelada,** como "v1". El núcleo nuevo vive en `src/eco/` con su comando, `ecosistema.py`, y puede importar de v1 sin modificarla (los sprites, las fuentes). |
+| 4 | **El alcance: el núcleo nuevo y la prueba chica** (comer y talar). El puzzle va en otro spec, con lo aprendido acá. |
+| 5 | **La visión: 12 rayos en 180°, hasta 150 px,** con 5 tipos (pared, árbol, manzana, hacha y otro agente): 60 entradas. Sin brújula ("La visión"). |
+| 6 | **Sin memoria.** Lo que tiene (el hacha), la energía y si chocó son entradas. Una capa oculta de 32 ("El cerebro"). |
+| 7 | **Tres decisiones por tick: avanzar, girar y golpear. Se come al pasar.** "Aprender a comer" es ir a buscar la comida; "cuándo actuar" es golpear, que cuesta ("Las acciones y la energía"). |
+| 8 | **numba, con un objetivo de 300.000 pasos de agente por segundo o más** en el banco fijo, en un hilo por corrida; las semillas, en paralelo. |
+| 9 | **Todo cuesta, con los valores calibrados con el seguidor:** manzana +10; vivir 0,02 por tick, avanzar +0,02, girar +0,005, golpear 0,5 por golpe (uno cada 10 ticks como máximo); energía máxima 200 ("Las acciones y la energía"). |
+| 10 | **La población:** al llegar a 150 tiene un hijo, que nace con 50, y paga 100; muere con 0 o a los 3.000 ticks; arrancan 100; entre 20 (inmigrantes al azar) y 400 (no nace nadie) ("La población"). |
+| 11 | **El mundo de la prueba chica:** el mapa de v1 (960×800) sin puzzle; 40 árboles; manzanas al azar, 1,5 por tick hasta 300; 3 hachas; talar son 3 golpes con el hacha y suelta 6 manzanas ("El mundo"). |
+| 12 | **El mundo se endurece solo por la población:** no hay reglas que endurezcan; cuanto mejores son, más son, y menos comida hay por cabeza. El endurecimiento explícito queda para el spec del puzzle. |
+| 13 | **Lo aprendido se mide con un examen de cerebros congelados,** solos, en 4 mapas fijos, cada 100.000 ticks; el examen tiene su propio azar y no cambia la corrida ("El examen"). |
+| 14 | **La línea base es el mismo ecosistema sin herencia:** cada hijo nace con un cerebro al azar. Se examina igual. Los cerebros al azar puros y los agentes programados se informan como piso y techo ("La línea base"). |
+| 15 | **Comer aprendido:** al menos el doble de manzanas que la línea base y 6 como mínimo, y girar hacia la manzana que ve, en 4 de 5 semillas ("Los criterios"). |
+| 16 | **Talar aprendido:** más árboles que la línea base y 1 como mínimo por 1.000 ticks, y que al menos la mitad de los golpes con el hacha den en un árbol, en 4 de 5 semillas ("Los criterios"). |
+| 17 | **Un visor aparte que sigue la corrida:** la corrida guarda fotos; el visor las abre con los sprites de v1, las deja andar a velocidad de ojo y salta a la nueva cuando aparece ("El visor"). |
+| 18 | **PPO, con el mismo cerebro y en el mismo ecosistema; la recompensa es la energía.** Cambia solo el aprendiz (LEC-019) ("PPO"). |
+| 19 | **La búsqueda por novedad queda fuera:** sería una segunda moneda. Es candidata, en mejoras futuras, si la prueba chica falla por falta de exploración. |
+| 20 | **No absorbe los ítems 6 ni 7.** El 8 va primero. El 6 queda para después de este spec y del spec del puzzle, sobre el núcleo nuevo; la parte visual del 7 se puede hacer en v1 cuando Fer quiera; la ecología del 7 (manzanas bajo los árboles) pasa a candidata del núcleo nuevo, después de la prueba chica. |
+| 21 | **Las fases, en orden:** el mundo nuevo y su calibración → el visor → la evolución → PPO → lo que decide Fer y el cierre ("Fases y sesiones"). |
+| 22 | **Cada corrida dura 3.000.000 de ticks, con las semillas 1 a 5.** Hay un examen cada 100.000 ticks, y el criterio se lee en los 3 últimos. |
+| 23 | **Si la evolución no pasa, se hace PPO igual,** después de un diagnóstico de dónde se traba que no cambia la simulación. Con los dos resultados, decide Fer. |
+| 24 | **Si un chequeo de la calibración falla, la sesión no ajusta sola:** trae lo medido y una propuesta, y elige Fer (es un desvío, LEC-014). |
+| 25 | **Los detalles** (séptima ronda): los agentes no chocan entre sí; las hachas se mudan cada 50.000 ticks; la mutación suma a cada peso un ruido de desvío 0,02; PPO usa los hiperparámetros de manual; en el examen arrancan con 100 de energía y sin hijos, y hay examen en el tick 0; la calibración pide que talar rinda 1,5 veces lo que recolectar; los parámetros van en `src/eco/parametros.py`. |
+
+## El mundo
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **El mapa** | 960×800 px; los bordes son pared. Sin agua, zonas, casitas ni puzzle. | Es el área de juego de v1 (1.200 × 0,8 por 800): entran los sprites, y ahí se midió el seguidor. |
+| **El tiempo** | Un tick es una vuelta del mundo para todos ("El orden del tick"). No hay generaciones: la corrida es un solo mundo de 3.000.000 de ticks. | Decisión 2. |
+| **Los árboles** | 40. El tronco es un círculo de radio 14 px y es obstáculo. Al empezar, al azar, con el centro a 30 px o más del borde y a 50 px o más del de otro árbol. | Unos 40 por mapa, como en v1. 50 px entre centros dejan 22 px de paso, y el agente mide 12. |
+| **Un lugar para un agente** | El centro a 21 px o más del de todo árbol y a 6 px o más del borde: fuera de los troncos y adentro del mapa. Lo usan los agentes del comienzo, los hijos, los inmigrantes y los lugares de salida del examen. | 21 = 14 de tronco + 6 de radio + 1. |
+| **Las manzanas** | Radio 5 px. Arranca con 150. En cada tick, si hay menos de 300 en el mapa (todas, también las que soltó un árbol), aparecen 1 o 2: una, más otra con probabilidad 0,5 (1,5 en promedio). El lugar, al azar: con el centro a 21 px o más del de todo árbol, a 5 px o más del borde y a más de 35 px de todo agente vivo; si en 20 intentos no hay, sin la condición de los agentes. | 1,5 por tick sostiene unos 200 agentes con la eficacia del seguidor (cada uno necesita ~7,6 manzanas por 1.000 ticks: 4,25 para vivir y moverse, y 3,3 para un hijo por vida). Con el tope de 300, un agente que solo camina (el explorador: ~8 manzanas por 1.000 ticks con 300 en el mapa, 80 de energía contra 40 de gasto) llega a tener un hijo por vida, y así arranca la evolución. Cuanto mejores son, menos manzanas quedan (decisión 12). Los 35 px vienen de la comida que rebrota de v1. |
+| **Las hachas** | 3, de radio 8 px. Al azar, a 20 px o más del borde y a 24 px o más del centro de todo árbol. Se agarran al pasar a menos de 20 px y quedan en el mapa para los demás; el que la agarra la tiene hasta morir, y el hijo nace sin ella. Cada 50.000 ticks, cada una se muda a otro lugar al azar, con las mismas reglas. | Con 200 agentes, una sola hacha mediría la suerte de uno (Fer). Se mudan porque en una corrida que no se reinicia los linajes que nacen al lado la tendrían sin buscarla (decisión 25). |
+| **Talar** | Con el hacha, un golpe ("Las acciones y la energía") a un árbol cuyo centro está a 26 px o menos del centro del agente (6 px o menos de su tronco, desde cualquier lado) le suma 1 a ese árbol; con dos a alcance, al más cercano. Con 3, se corta: los golpes de cualquiera suman, el contador no baja, y el corte cuenta para el que da el tercero. El árbol cortado desaparece y suelta 6 manzanas a 20-35 px de su centro, en ángulos al azar, a 21 px o más del centro de otros árboles y a 5 px o más del borde (hasta 10 intentos cada una; si no hay lugar, esa manzana no aparece); esas no miran el tope. A los 300 ticks vuelve a crecer en otro lugar al azar, con las reglas del comienzo y a más de 35 px de todo vivo y de toda hacha (hasta 100 intentos; si no hay lugar, prueba en el tick siguiente); las manzanas que queden adentro del tronco nuevo se borran. | 3 golpes, como en v1 (`TREE_HITS_TO_CUT`). 6 manzanas son 60 de energía, por tres golpes de 0,5. Con un árbol casi siempre a la vista (40 árboles a ~140 px uno de otro, con 150 de visión), un talador puede cortar uno cada ~60 ticks: mucho más que recolectar, y eso lo confirma la calibración (chequeo c). Con 300 ticks de rebrote, los 40 árboles dan como mucho 0,8 manzanas por tick en todo el mapa: un recurso rico, pero con techo. |
+
+## Las acciones y la energía
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **Las decisiones** | Tres por tick: avanzar (no, sí), girar (izquierda, nada, derecha) y golpear (no, sí). | Decisión 7. Discretas, porque PPO las maneja mejor y la interfaz es la misma para los dos aprendices. |
+| **Avanzar** | 3 px en la dirección del rumbo. Si choca contra un borde o un tronco, desliza: prueba solo en x y, si no, solo en y (como `DESLIZAR` en v1). Si no se mueve nada, "chocó". Los agentes no chocan entre sí. | 3 px por tick, como v1 (`AGENT_SPEED`). Deslizar abrió el camino en v1 (llegaban 3 veces más a la puerta). Sin choques entre agentes: con 400 se forman tapones, y cuesta cálculo (decisión 25). |
+| **Girar** | 0,1 rad por tick. | El seguidor se midió con 0,1; v1 gira hasta ~0,07. |
+| **Golpear** | Si decide golpear y pasaron 10 ticks o más desde su último golpe, golpea: paga 0,5, tenga el hacha o no y dé en algo o no. Con el hacha y un árbol a alcance, cuenta para talar; sin el hacha, no hace nada más. | Que golpear en todos lados no convenga: golpeando siempre se pagan 50 por 1.000 ticks, tanto como vivir. Con los 10 ticks, talar pide quedarse ~20 ticks al lado del árbol, no los 240 de v1. |
+| **Comer** | Al final de su turno, si hay una manzana a menos de 20 px de su centro, come la más cercana: +10, hasta 200 (con 200, la come igual y lo que sobra se pierde). Una por tick. No es una decisión. | Es el radio de comer de v1 y del seguidor. |
+| **El hacha** | Al final de su turno, si no la tiene y hay un hacha a menos de 20 px, la agarra. | Como en v1: por contacto, y queda en el mapa. |
+| **Los costos** | Vivir, 0,02 por tick; avanzar, 0,02 más en cada tick que decide avanzar (aunque choque); girar, 0,005 más en cada tick que decide girar; golpear, 0,5 por golpe. | Con 70 manzanas en el mapa y 50 de energía, el azar pierde ~38 por 1.000 ticks y muere en ~1.300; el seguidor gana ~120. Un recién nacido que no hace nada vive 2.500 ticks, y uno que camina sin comer, 1.250: lo que mata es no juntar. Lo verifica la calibración (chequeos a y b). |
+| **La energía** | Máxima, 200; lo que pasa se pierde. El hijo y el inmigrante nacen con 50, y los 100 del comienzo, también. | |
+| **Lo que sabe de sí** | La energía sobre 200, si tiene el hacha (0 o 1) y si chocó en el tick anterior (0 o 1). | Decisión 6: el inventario como entrada, sin memoria. |
+
+## La población
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **El comienzo** | 100 agentes con cerebros al azar, con energía 50 y rumbo al azar, cada uno en un lugar para un agente ("El mundo") a más de 35 px de los demás. | |
+| **Nacer** | Al final del tick, los vivos con energía 150 o más, en un orden al azar, tienen un hijo mientras haya menos de 400 vivos: el padre paga 100, y el hijo nace con 50 a 15-25 px del padre, en un ángulo al azar, en un lugar para un agente (hasta 10 intentos; si no hay lugar, prueba en el tick siguiente), con rumbo al azar y edad 0. | El padre queda en 50: la mitad de lo que paga es el costo de criar. El seguidor tendría un hijo cada ~800 ticks, unos 3 por vida: en 3.000.000 de ticks, del orden de 3.000 generaciones (en v1 eran 150). |
+| **El cerebro del hijo** | En la evolución, el del padre más el ruido de la mutación ("El cerebro"). Sin herencia, uno al azar. En PPO, el cerebro compartido. | Decisiones 2, 14 y 18. |
+| **Morir** | Con energía 0 o menos, o a los 3.000 ticks de edad. | La vejez renueva: sin ella, con el techo lleno no nace nadie y la evolución se frena (Fer). |
+| **Los inmigrantes** | Al final del tick, si hay menos de 20 vivos, entran agentes nuevos hasta llegar a 20: cerebro al azar (en PPO, el compartido), energía 50, rumbo al azar, en un lugar para un agente a más de 35 px de todo vivo (hasta 100 intentos; si no, sin la condición de los vivos). | Que el ecosistema no se apague mientras nadie sabe juntar. |
+| **El techo** | 400 vivos. Con el techo lleno no nace nadie, y la energía se sigue juntando hasta 200. | Es el tamaño de los arreglos, y con 400 el mapa ya está lleno (un agente cada ~1.900 px²). |
+
+## El orden del tick
+
+1. **Ver:** se estampan los agentes vivos en la grilla y cada uno tira sus 12 rayos ("La visión").
+2. **Decidir:** la red de cada vivo da sus tres decisiones.
+3. **Actuar,** en un orden al azar de los vivos (una permutación nueva en cada tick): girar, avanzar, golpear (y
+   talar), agarrar el hacha y comer; después paga vivir y envejece 1. El orden al azar reparte las manzanas disputadas
+   y el tercer golpe sin favorecer a nadie por su número.
+4. **Morir:** los que quedaron con energía 0 o menos, o con 3.000 ticks (cada muerte, con su causa).
+5. **El mundo:** vuelven los árboles que cumplieron sus 300 ticks, aparecen las manzanas y, cada 50.000 ticks, se mudan
+   las hachas.
+6. **Nacer:** los hijos y, si hacen falta, los inmigrantes.
+7. **Cada 100.000 ticks** (y en el tick 0, antes del primero): el examen, la fila de `corrida.csv` y la foto.
+
+El azar de la corrida sale de un solo `numpy.random.Generator(PCG64(semilla))`: se sortea con numpy, y numba recibe los
+números ya sorteados. El examen tiene su propio generador (decisión 13). En PPO, torch usa la misma semilla.
+
+## La visión
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **Los rayos** | 12, cada uno en el centro de uno de los 12 sectores de 15° de los 180° de adelante: a −82,5°, −67,5°, …, +82,5° del rumbo. | El seguidor: 16,5 manzanas por 1.000 ticks (decisión 5). |
+| **Hasta dónde** | Cada rayo mira la grilla cada 3 px, desde los 9 px del centro (3 más allá del propio radio) hasta los 150: 48 muestras. Lo primero que toca es lo que ve, a la distancia de esa muestra. Una muestra afuera del mapa es pared. | 150 px es la visión de v1. Con pasos de 3 px, un rayo no saltea una manzana (5 px de radio). |
+| **La grilla** | Celdas de 4 px (240×200). Cada celda guarda un tipo. Se estampan, en este orden y pisando lo anterior, los árboles, las hachas, las manzanas y los agentes vivos, cada objeto en las celdas cuyo centro queda adentro de su radio. La celda de un agente guarda su número, y un rayo no se ve a sí mismo. Los árboles y las hachas se reestampan cuando cambian; las manzanas, cuando aparecen o se comen; los agentes, en cada tick. | Es lo que hizo rápido al prototipo (~70.000 pasos por segundo con numpy, ~400.000 con numba). |
+| **Lo que entra a la red** | Por rayo y por tipo (pared, árbol, manzana, hacha, agente): 1 − d/150 si lo primero que toca el rayo es de ese tipo, a d px; si no, 0. Son 12 × 5 = 60 entradas. | Una sola cifra por tipo dice qué es y qué tan cerca está; sin nada a la vista, todo da 0. |
+
+Ningún rayo mira justo adelante: los dos del centro van a ±7,5°. Una manzana adelante se ve con los dos cuando está a
+menos de ~38 px, y antes con uno de los dos si está un poco corrida. El seguidor se midió así.
+
+## El cerebro
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **Las entradas** | 63: las 60 de la visión, la energía sobre 200, si tiene el hacha y si chocó. Ni la posición ni el rumbo en el mapa, que v1 sí tenía. | Lo que ve y lo que sabe de sí, nada más (decisiones 5 y 6). |
+| **La red** | Una capa oculta de 32 con tanh y 7 salidas lineales: avanzar (2), girar (3) y golpear (2). Cada decisión es la salida más alta de su grupo. Son 2.279 parámetros (v1: 773). | Decisión 6: lo más simple que alcanza para la prueba chica; con solo mutación, menos pesos evolucionan más rápido. |
+| **El cálculo** | En lote, para todos los vivos a la vez (numpy); en la evolución, cada agente con sus pesos. | En el prototipo, la red fue del 4 al 30% del tick. |
+| **Los pesos al azar** | Normales, de media 0 y desvío 1/√(entradas de la capa): 0,126 en la primera capa y 0,177 en la segunda. Los sesgos, en 0. | La escala habitual para tanh. Es la misma para los cerebros al azar, los inmigrantes, la línea base y el comienzo de PPO. |
+| **La mutación** | El hijo suma a cada peso y a cada sesgo un ruido normal de desvío 0,02. Es fija, sin mutación adaptativa. | El ruido mueve ~15% el vector de pesos (0,02 × √2.279 ≈ 0,95, contra un largo de ~6,2). La adaptativa de v1 leía el desvío del fitness (LEC-030), y acá no hay fitness. |
+
+## El examen
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **Cuándo** | En el tick 0 y cada 100.000 ticks: 31 exámenes por corrida. | El del tick 0 es el punto de partida (decisión 25). |
+| **A quién** | 64 cerebros al azar entre los vivos (con el azar del examen); si hay menos de 64, todos (`examen_cerebros` dice cuántos). En PPO, el cerebro compartido, en los mismos 64 lugares. | Decisión 13. |
+| **Dónde** | 4 mapas fijos, con las semillas 9001 a 9004, iguales para todas las corridas, semillas y aprendices: 40 árboles, 3 hachas y 70 manzanas, con las reglas del mundo. Una de las 70 que se come reaparece en otro lugar al azar (con el azar del examen); las que suelta un árbol no reaparecen. Las hachas no se mudan. | La misma densidad que el seguidor: sus 16,5 manzanas son el techo con que se compara. |
+| **Cómo** | Cada cerebro juega solo cada mapa durante 2.000 ticks, desde un lugar y un rumbo que salen de la semilla del mapa y del número del cerebro en la muestra (de 0 a 63). Arranca con energía 100 y sin hacha; no tiene hijos (la energía se junta hasta 200); si muere, el resto del episodio cuenta como nada. Decide con la salida más alta de cada grupo, también en PPO. | Solo: sin competencia ni densidad que cambie (LEC-022). Con 100 de energía, el azar no muere antes de terminar. |
+| **Lo que no toca** | El examen no consume el azar de la corrida: con `--sin-examen`, las columnas de la corrida en `corrida.csv` salen iguales byte a byte. | Que medir no cambie lo que se mide. |
+| **Lo que mide** | Por episodio, una fila de `examen.csv`: las manzanas comidas; los ticks con una manzana a un costado y, de esos, los que gira hacia ese lado; el tick en que agarra el hacha (−1 si no la agarra); los golpes, los golpes con el hacha y los golpes con el hacha que dieron en un árbol; los árboles que cortó; el balance (la energía que ganó comiendo menos la que gastó, sin el tope de 200); la energía final y los ticks que vivió. | |
+| **"Una manzana a un costado"** | En ese tick, el rayo que ve la manzana más cercana (entre los rayos cuyo primer toque es una manzana) es uno de los 5 de la izquierda (de −82,5° a −22,5°) o de los 5 de la derecha (de +22,5° a +82,5°). Los 2 del centro (±7,5°) no cuentan: la manzana ya está adelante. "Gira hacia ese lado": su decisión de girar en ese tick va hacia el lado de esa manzana. | Separa "come más porque camina más", lo que pasó en v1, de ir a buscar la comida. |
+| **Lo que resume** (por examen, en `corrida.csv`) | `examen_manzanas`: las manzanas por 1.000 ticks (las de cada episodio, sobre 2), promedio de los episodios. `examen_giro`: los ticks que gira hacia la manzana sobre los ticks con una manzana a un costado, sumados todos los episodios; `examen_costado`, esa suma. `examen_hacha`: la proporción de episodios en que agarra el hacha. `examen_arboles`: los árboles por 1.000 ticks, promedio. `examen_precision`: los golpes con el hacha que dieron en un árbol sobre los golpes con el hacha, sumados (vacío si no hubo ninguno); `examen_golpes_hacha`, esa suma. `examen_balance`: el balance por 1.000 ticks, promedio. | |
+| **El costo** | 64 × 4 × 2.000 = 512.000 pasos: ~2 s si los 256 episodios se juegan en lote, cerca del 2% de la corrida con 300 vivos. | |
+
+## La línea base
+
+- **El mismo ecosistema sin herencia** (`--sin-herencia`): la misma corrida, con la misma semilla, pero cada hijo nace con
+  un cerebro al azar en lugar de la copia mutada del padre. Se examina igual. Tiene la selección dentro de la vida
+  (sobreviven los que juntan) sin la herencia: es la línea base de v1 (LEC-001), traducida. No depende del aprendiz: la
+  de la fase 2 sirve también para la 3.
+- **El piso y el techo, informados sin criterio:** 64 cerebros al azar puros por semilla y los agentes programados de la
+  calibración, en el mismo examen, medidos una vez en la fase 0.
+
+## Los criterios
+
+Se escriben en AnalisisQA antes de lanzar cada tanda, con estos números. Se leen en los exámenes de los ticks 2.800.000,
+2.900.000 y 3.000.000, juntos: por semilla, hasta 3 × 64 cerebros × 4 mapas = 768 episodios de cada corrida (en PPO,
+3 × 256 del cerebro compartido). Cada comparación es contra la línea base de la misma semilla, y las dos condiciones de cada criterio se
+cuentan por separado (no tienen que cumplirse en las mismas semillas, como en v1). "4 de 5" sale por azar el 19% de las
+veces, y los mínimos son la protección (LEC-018).
+
+**Comer aprendido** (decisión 15):
+
+1. En 4 de 5 semillas, `examen_manzanas` es al menos el doble que el de la línea base y al menos 6,0 (3 veces el azar,
+   un 36% del seguidor).
+2. **La medida independiente,** en 4 de 5 semillas: `examen_giro` es al menos 0,50 y mayor que el de la línea base. El
+   azar da cerca de 1/3. Una semilla cuenta si cada una de las dos corridas tiene al menos 500 ticks con una manzana a
+   un costado en esos 3 exámenes (LEC-024 y LEC-032); si no, cuenta como que no cumple.
+
+| Resultado | Rama |
+|---|---|
+| 1 y 2 | **Comer aprendido.** |
+| 1 sin 2 | No aprendido: come más sin ir a buscar la comida (lo que pasó en v1). |
+| 2 sin 1 | No aprendido: gira hacia la comida, pero no come lo pedido. |
+| Ni 1 ni 2 | No aprendido. |
+
+**Talar aprendido** (decisión 16):
+
+1. En 4 de 5 semillas, `examen_arboles` es mayor que el de la línea base y al menos 1,0 por 1.000 ticks.
+2. **La condicional,** en 4 de 5 semillas: `examen_precision` es al menos 0,50, con al menos 30 golpes con el hacha en
+   esos 3 exámenes de la corrida que aprende (si no, cuenta como que no cumple). Se compara contra un número fijo y no contra la línea base,
+   porque la línea base casi no tiene el hacha (LEC-024). Golpear siempre da poca precisión: lo mide el chequeo d de la
+   calibración.
+
+| Resultado | Rama |
+|---|---|
+| 1 y 2 | **Talar aprendido.** |
+| 1 sin 2 | No aprendido: tala golpeando en todos lados (lo de v1, LEC-034). |
+| 2 sin 1 | No aprendido: golpea bien, pero tala poco. |
+| Ni 1 ni 2 | No aprendido. |
+
+**Se informa, sin criterio:** la población, los nacimientos, los inmigrantes y las muertes por causa, la energía, los
+árboles cortados en la corrida, `examen_hacha` y el tick en que agarran el hacha, `examen_balance`, y la curva de los 31
+exámenes.
+
+## La calibración (fase 0)
+
+Antes del aprendiz, con agentes programados en el examen (los 64 lugares × 4 mapas: 256 episodios cada uno). Valida la
+economía y el mundo: si no se cumplen, la prueba podría fallar por el mundo y no por el aprendiz (LEC-025).
+
+Los programados (`src/eco/programados.py`) deciden con lo mismo que ve la red:
+
+- **azar:** 64 cerebros al azar puros por juego, sorteados con `Generator(PCG64(S))` para S de 1 a 5 (5 juegos);
+- **recolector:** el seguidor del prototipo, con las decisiones discretas. Si el rayo que ve la manzana más cercana es
+  uno de los 2 del centro, no gira; si está a un costado, gira hacia ese lado. Siempre avanza. Si chocó, gira a la
+  derecha hasta que vuelve a moverse. No golpea;
+- **talador:** con el hacha, si un rayo ve un árbol a 12 px o menos (así sabe que lo tiene a alcance, si lo tiene
+  adelante: el borde del tronco a 12 px es el centro a 26), golpea; si ve un árbol más lejos, va hacia el más cercano, con la misma regla de giro; si no, recolecta. Sin
+  el hacha, si ve un hacha, va hacia la más cercana; si no, recolecta;
+- **golpea siempre:** el talador, que además decide golpear en todos los ticks.
+
+| # | Chequeo | Condición |
+|---|---|---|
+| a | El azar no se sostiene | `examen_balance` menor que 0, en los 5 juegos. |
+| b | Recolectar se sostiene | El recolector: `examen_manzanas` de 12 o más (el prototipo dio 16,5 en un mundo parecido; 12 deja margen por las diferencias) y `examen_balance` mayor que 0. |
+| c | Talar paga | El talador: `examen_arboles` de 3 o más y `examen_balance` de al menos 1,5 veces el del recolector. Si talar paga apenas más, la selección no lo encuentra en 3.000.000 de ticks. |
+| d | Golpear en todos lados no paga | Golpea siempre: `examen_precision` de 0,20 o menos y `examen_balance` menor que el del talador. |
+| e | La evolución puede arrancar | La corrida sin herencia, semilla 1, 300.000 ticks: 100 nacimientos o más (sin contar los inmigrantes). |
+| f | La velocidad | El banco (`ecosistema.py --banco`: el mundo de la semilla 1 con 256 cerebros al azar, sin muertes ni nacimientos, 5.000 ticks, una corrida sola, sin contar la compilación): 300.000 pasos de agente por segundo o más. |
+| g | La reproducibilidad | Dos corridas de 20.000 ticks con la misma semilla dan los mismos `corrida.csv` y `examen.csv`, byte a byte; con `--sin-examen`, las columnas de la corrida son iguales. |
+
+Si uno no se cumple, la sesión no toca el valor: trae lo medido y una propuesta, y elige Fer (decisión 24). El ajuste
+queda como desvío en la bitácora y su valor nuevo, en la tabla del spec.
+
+## PPO (fase 3)
+
+| Qué | Regla | Por qué |
+|---|---|---|
+| **El cerebro** | La red de "El cerebro" (63 → 32 tanh → 7), compartida por todos los cuerpos, más una salida de valor desde la capa oculta (32 → 1, con los pesos iniciales en 0). Los mismos pesos iniciales al azar. | Decisión 18: cambia solo el aprendiz (LEC-019). |
+| **El ecosistema** | Las mismas reglas: nacen, mueren y pagan sus hijos; los hijos y los inmigrantes son cuerpos nuevos con el mismo cerebro. Los mismos 3.000.000 de ticks, el mismo examen y la misma línea base (la sin herencia de la fase 2). | |
+| **Decidir** | Al entrenar, cada decisión se sortea con las probabilidades de su grupo (softmax). En el examen, la más alta, como en la evolución. | |
+| **La recompensa** | Por cuerpo y por tick: (la energía que ganó comiendo − la que gastó en vivir, avanzar, girar y golpear) / 10, así una manzana vale +1. Lo que paga por un hijo no cuenta. Morir (energía 0 o vejez) termina el episodio de ese cuerpo, sin valor futuro. | La energía es la única moneda. Si tener un hijo restara, aprendería a no tenerlos. |
+| **Los hiperparámetros** | Tandas de 256 ticks con todos los cuerpos vivos; γ 0,995 (horizonte de ~200 ticks: alcanza para hacha → árbol → manzanas); GAE con λ 0,95; recorte 0,2; Adam con tasa 3·10⁻⁴; 4 épocas por tanda; minilotes de 4.096 transiciones; entropía 0,01; valor 0,5; recorte del gradiente 0,5; ventajas normalizadas por minilote. | Los de manual (decisión 25). |
+| **La reproducibilidad** | `torch.manual_seed(semilla)`, `torch.set_num_threads(1)` y `torch.use_deterministic_algorithms(True)`: misma semilla, mismos CSV byte a byte. | Como en la evolución. |
+| **El tiempo** | Estimado: ~2,5 veces el de la evolución, por la actualización cada 256 ticks. La fase 3 lo mide. | |
+
+## El visor (fase 1)
+
+| Qué | Regla |
+|---|---|
+| **Las fotos** | La corrida guarda `foto_ultima.npz` en cada examen (cada 100.000 ticks, pisando la anterior) y `foto_<tick>.npz` cada 500.000 ticks (con el 0). Una foto es el estado del mundo (agentes, árboles con sus contadores y rebrotes, manzanas y hachas), los cerebros de los vivos (en PPO, el compartido) y el tick. Se escribe en un archivo temporal y se renombra, para que el visor nunca lea una a medias. |
+| **Abrir** | `python ecosistema.py --visor RUTA`, con una foto o con la carpeta de una corrida (abre su `foto_ultima.npz`). Ventana de 1.200×800: el mapa a la izquierda (960) y el panel a la derecha (240), como v1. |
+| **Andar** | Desde la foto, con las mismas reglas (nacen con mutación, mueren) y su propio azar; no guarda nada. A 30 ticks por segundo. Teclas: espacio, pausa; + y −, la velocidad (×1, ×4, ×16). |
+| **Seguir** | Si mira una carpeta, cada 10 s revisa si `foto_ultima.npz` cambió y, si cambió, salta a la nueva. |
+| **El panel** | El tick de la foto, la población, la energía promedio, los nacimientos y las muertes (por causa) de los últimos 1.000 ticks del visor, y las curvas del examen (`examen_manzanas` y `examen_arboles` de los 31 exámenes, leídas de `corrida.csv`; si existe `results/eco_s<S>_evolucion_sin_herencia/corrida.csv` de la misma semilla, también, en otro color). |
+| **Un agente** | Con un clic, el agente elegido muestra sus 12 rayos, cada uno del color de lo que toca, y su energía, su edad y si tiene el hacha. |
+| **Cómo se ve** | Con los sprites de v1 (`assets/sprites`); lo que no tenga sprite se dibuja como en v1. Cada tecla y cada salto de foto dejan su `print` en el log (LEC-004). |
+
+## El código
+
+| Qué | Dónde |
+|---|---|
+| **El paquete** | `src/eco/`: `parametros.py` (`ParametrosEco`: cada número de este spec, con su porqué en un comentario; decisión 25), `mundo.py` (el estado en arreglos y el tick, con numba), `vision.py` (la grilla y los rayos, con numba), `cerebro.py` (la red en lote, los pesos al azar y la mutación), `examen.py`, `programados.py`, `corrida.py` (el loop, los CSV y las fotos), `visor.py` (fase 1, pygame) y `ppo.py` (fase 3, torch). v1 no se toca. |
+| **El comando** | `ecosistema.py`, en la raíz. Flags: `--semilla S` (sin ella se sortea y se imprime, como en `main.py`), `--ticks N` (por defecto 3.000.000), `--aprendiz evolucion\|ppo` (por defecto `evolucion`), `--sin-herencia` (solo con `evolucion`), `--salida CARPETA` (por defecto `results/eco_s<S>_<aprendiz>[_sin_herencia]/`), `--sin-examen`, `--banco`, `--calibrar` y `--visor RUTA`. |
+| **Lo que deja una corrida** | En su carpeta: `corrida.csv` (una fila por examen), `examen.csv` (una fila por episodio de examen), las fotos y `log.txt` (con los pasos por segundo, que no van al CSV porque no se repiten byte a byte). `--calibrar` deja `calibracion.csv`: una fila por programado y juego, con las columnas del examen. |
+| **`corrida.csv`** | `semilla, aprendiz, herencia, tick, vivos, nacimientos, inmigrantes, muertes_hambre, muertes_vejez, energia_prom, edad_prom, manzanas_mapa, arboles_en_pie, arboles_cortados, con_hacha, golpes, golpes_en_arbol` y las de "Lo que resume" del examen. Son cuentas desde la fila anterior `nacimientos`, `inmigrantes`, las muertes, `arboles_cortados`, `golpes` y `golpes_en_arbol` (los golpes con el hacha que dieron en un árbol); las demás son el estado en ese tick. Los decimales, con 4 cifras, como en v1. |
+| **`examen.csv`** | `semilla, aprendiz, herencia, tick, cerebro, mapa, manzanas, costado, giro_hacia, tick_hacha, golpes, golpes_hacha, golpes_hacha_arbol, arboles, balance, energia_final, ticks_vivo`. |
+| **La lectura** | `mediciones/analizar_eco.py`: lee las carpetas de una tanda y de su línea base, calcula los criterios por semilla e imprime la tabla y la rama. Se escribe y se prueba en la fase 0 con las corridas cortas de la calibración, antes de la primera tanda. |
+| **Las dependencias** | `numba` (0.68.1 o más, en la fase 0) y `torch` (2.9 o más, en la fase 3), a `requirements.txt`. Al instalar numba se verifica que numpy siga en 2.3.4: si cambiara, podrían cambiar los CSV de v1. |
+| **Los tests** | `tests/test_eco_*.py`: las reglas del mundo, los rayos con casos geométricos, el cerebro, el examen, la reproducibilidad, los programados y las columnas de los CSV. La suite de hoy tarda ~2 min; los nuevos, menos de 1 min más (numba compila con `cache=True`). |
+
+## Fases y sesiones
+
+Las sesiones van en secuencia, con la bitácora de abajo. Al arrancar la primera, el spec pasa a `active/`.
+
+| Fase | Qué | Sesiones (estimado) |
+|---|---|---|
+| 0. El mundo nuevo | numba al `.venv`; `parametros.py`, el mundo, la visión, el cerebro (con la mutación), la corrida (evolución y sin herencia), los CSV, las fotos y el banco, con sus tests (sesión 1). El examen, los programados, la calibración (chequeos a-g, en AnalisisQA) y `analizar_eco.py` probado (sesión 2). Si un chequeo falla, decide Fer (decisión 24). | 2 |
+| 1. El visor | `visor.py` y `--visor`, verificado con una foto de la calibración. | 1 |
+| 2. La evolución | La tanda: 10 corridas (semillas 1 a 5, con y sin herencia), a la vez (no más de 10, LEC-017), en segundo plano y con `fin.txt`, y el criterio escrito antes en AnalisisQA. La lectura: su sección en AnalisisQA (el criterio, los resultados por semilla, la rama, la curva y los SHA-256 de los CSV). Si no pasa, un diagnóstico de dónde se traba, que lee los CSV y las fotos sin cambiar la simulación, y se sigue a PPO (decisión 23). Estimado: de ~1 h 30 a 2 h la tanda (la fase 0 mide la velocidad). | 2 |
+| 3. PPO | `ppo.py`, `torch` a `requirements.txt` y sus tests (la reproducibilidad, incluida); la tanda de 5 contra la línea base de la fase 2 (estimado, de ~2 a 3 h); la lectura, igual que en la fase 2, y la comparación con la evolución. | 2 |
+| 4. Lo que decide Fer y el cierre | Con los dos resultados, Fer decide si sigue con un cambio por vez sobre el aprendiz que quedó más cerca (cada vuelta: diagnóstico → un cambio → tanda contra la anterior, con su criterio escrito antes; sin tope de vueltas) o cierra. Al cerrar: el README (una sección del núcleo nuevo, con sus números, y lo de hoy rotulado como v1), el CLAUDE.md (la estructura, el comando y que los parámetros de cada núcleo viven en su archivo), OPERACIONES (correr el núcleo nuevo y sus tiempos), el BACKLOG y `/close-spec`. Si la prueba chica pasó, el spec del puzzle se diseña aparte. | 1 o más |
+
+## Criterios de done (DoD)
+
+- [ ] **v1, congelada:** `tests/test_humo.py` pasa (los CSV de v1, byte a byte), y desde el commit del diseño no cambió
+      ningún archivo de v1 (`main.py`, `config.py`, `experimento.py`, `src/agents/`, `src/evolution/`, `src/world/`,
+      `src/analytics/`, `src/ui/`, sus tests, ni lo que ya estaba en `mediciones/`), salvo un arreglo de bug con su
+      registro.
+- [ ] **Las dependencias:** `numba` y `torch` en `requirements.txt`, y numpy en 2.3.4 en el `.venv`.
+- [ ] **El núcleo:** `src/eco/` con los módulos de "El código" y `ecosistema.py` con sus flags; cada número de este spec,
+      en `parametros.py`.
+- [ ] **El mundo, la visión y el cerebro** cumplen sus tablas, con tests: los choques y el deslizamiento, comer, golpear
+      y talar (3 golpes compartidos, 6 manzanas, el rebrote a los 300), el hacha (agarrarla, que quede, que se mude),
+      los costos, nacer, morir, los inmigrantes y el techo; los rayos, con casos geométricos (una manzana en la
+      dirección de un rayo, la oclusión de un árbol, el propio cuerpo que no se ve); la red y la mutación.
+- [ ] **La calibración:** los chequeos a-g, con sus números, en AnalisisQA; cada uno cumple su condición o tiene la
+      decisión de Fer registrada (decisión 24).
+- [ ] **El visor:** abre una foto, la sigue, muestra el panel y los rayos del agente elegido (verificado en el log,
+      LEC-004).
+- [ ] **La evolución:** la tanda de 10, leída con los criterios 15 y 16 escritos antes en AnalisisQA, con la rama de
+      cada uno (una de las de "Los criterios") y los SHA-256 de los CSV.
+- [ ] **PPO:** la tanda de 5, leída igual y contra la misma línea base, con su rama y sus SHA-256, y la comparación con
+      la evolución.
+- [ ] **Lo que decide Fer,** registrado en el spec y en el BACKLOG.
+- [ ] **Los docs:** README, CLAUDE.md, OPERACIONES y mejoras futuras al día; `python -m pytest -q` pasa.
+
+## QA manual (IDs propuestos)
+
+En ECO-09 a ECO-12, cualquier rama es un resultado válido: se verifica que la tanda esté leída con el criterio escrito
+antes y que la rama sea una de las de "Los criterios" (LEC-034).
+
+| ID | Caso | Criterio |
+|----|------|----------|
+| ECO-01 | v1 sigue igual | `test_humo` pasa; `git diff` desde el commit del diseño no toca los archivos de v1 |
+| ECO-02 | numba sin mover numpy | `pip show numpy` da 2.3.4 después de instalar numba; `requirements.txt` lista numba (y torch desde la fase 3) |
+| ECO-03 | Las reglas del mundo | Los tests de `tests/test_eco_*.py` pasan y cubren cada fila de "El mundo", "Las acciones y la energía" y "La población" |
+| ECO-04 | Los rayos | Una manzana a 100 px en la dirección del rayo de +7,5°: ese rayo la ve, con 1 − 100/150 (± el paso de 3 px); con un árbol en el medio, ve el árbol; el propio cuerpo no se ve |
+| ECO-05 | La reproducibilidad | Misma semilla → `corrida.csv` y `examen.csv` iguales byte a byte (evolución y PPO); con `--sin-examen`, las columnas de la corrida iguales |
+| ECO-06 | La velocidad | `--banco` da 300.000 pasos de agente por segundo o más, con una corrida sola |
+| ECO-07 | La calibración | Los chequeos a-g cumplen o tienen la decisión de Fer, en AnalisisQA |
+| ECO-08 | El visor | Abre una foto, salta a la nueva, el panel tiene sus curvas y un clic muestra los rayos; cada cosa, con su `print` en el log |
+| ECO-09 | Comer, evolución | La rama de comer de la tanda de la fase 2, con su tabla por semilla |
+| ECO-10 | Talar, evolución | La rama de talar de la tanda de la fase 2, con su tabla por semilla |
+| ECO-11 | Comer, PPO | La rama de comer de la tanda de la fase 3, con su tabla por semilla |
+| ECO-12 | Talar, PPO | La rama de talar de la tanda de la fase 3, con su tabla por semilla |
+| ECO-13 | El registro | AnalisisQA (la calibración y cada tanda, con los SHA-256), el BACKLOG, mejoras futuras, el README, el CLAUDE.md y OPERACIONES, al día |
+
+## Después de este spec (fuera de alcance)
+
+- **El puzzle,** si pasa la prueba chica, en un spec propio. El esbozo: el orden de v1 (llave roja → puerta de madera →
+  llave dorada → puerta de hierro → cofre), entrando de a un paso, cada uno con su examen y su criterio; cada paso paga
+  en energía por sí mismo, no solo como camino al cofre (por ejemplo, detrás de la puerta de madera, un huerto donde
+  crecen más manzanas; el cofre, mucha energía de una vez); tipos nuevos en los rayos (llave, puerta); quizás memoria;
+  y el endurecimiento explícito, si hace falta.
+- **Las mecánicas nuevas** (ítem 6), sobre el núcleo nuevo y después del puzzle.
+- **Candidatas, en mejoras futuras:** la búsqueda por novedad (si la prueba chica falla por falta de exploración, por
+  ejemplo, si nadie llega al hacha), la memoria, el endurecimiento explícito, la ecología del ítem 7 (manzanas bajo los
+  árboles) y PPO con una red más grande (64×64).
+
+## Bitácora de ejecución
+
+### Sesión 0 — 2026-11-28 — El diseño
+
+- **Hecho:** el spec, con las decisiones 1 a 25 cerradas con Fer en siete rondas. Lo que cambió el diseño, medido en la
+  sesión: la red es el 4% del tiempo de v1; los rayos rinden más que el omnisciente y que los conos (16,5 manzanas por
+  1.000 ticks contra 11,2 y 10,6), porque no ven a través de los árboles; numba da ~400.000 pasos por segundo contra
+  ~9.900; y en v1 un agente que no come vive más que la generación.
+- **Estados:** todo ⏳.
+- **Desvíos del spec:** ninguno.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la fase 0, sesión 1: el mundo nuevo.
+  1. Mover el spec a `active/` (`git mv`) y su fila en el manifiesto.
+  2. `pip install numba==0.68.1` en el `.venv`. `pip show numpy` tiene que seguir dando 2.3.4 (si no, parar y avisar a
+     Fer). `numba>=0.68.1` a `requirements.txt`. `tests/test_humo.py` tiene que pasar.
+  3. `src/eco/parametros.py`, con cada número de las tablas y su porqué.
+  4. El mundo, la visión, el cerebro y la corrida (evolución y `--sin-herencia`), con los CSV y las fotos. El examen
+     puede quedar como un stub que deja vacías sus columnas hasta la sesión 2. Los tests de las reglas, de los rayos y
+     de la reproducibilidad (el chequeo g, sin el examen).
+  5. El banco (`--banco`, el chequeo f), con su número en la bitácora.
+  - **Trampas:** la reproducibilidad (numba en un hilo, sin `parallel` ni `fastmath`, y el azar sorteado con numpy,
+    fuera de numba); los archivos nuevos van en LF (LEC-027), y después de editar se mira `git diff` (LEC-002); las
+    carpetas de salida, cortas (LEC-026); v1 no se toca: si algo de v1 parece necesitar un cambio, se anota en mejoras
+    futuras.

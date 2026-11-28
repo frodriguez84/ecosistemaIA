@@ -248,3 +248,52 @@ reglas del mundo: cambian solo si el diagnóstico muestra que traban talar, de a
 - [ ] **Código muerto en `Obstacle.hit`** (`obstacles.py:132-136`): la rama de los árboles, con el 3 fijo, no la llama nadie
   (los árboles se golpean con `Tree.hit`, en `world.py`; `Obstacle.hit` solo lo llaman las casitas). Sacarla no cambia la
   simulación.
+
+## Un ecosistema que aprenda solo — 2026-11-28
+
+Pedido por Fer al cerrar [El hacha y los árboles](../specs/done/HACHA_Y_ARBOLES.md), para un spec nuevo que se diseña en
+una sesión aparte: rehacer lo que haga falta (Fer lo autoriza) para que los agentes aprendan solos el mundo, las mecánicas
+y el puzzle.
+
+- [ ] **Por qué el núcleo de hoy no da para más** (la lectura de la sesión, con lo medido):
+  - aprenden la suma de premios que diseñamos, por el camino más barato: con golpear gratis golpean siempre (el 83% de
+    sus ticks con el hacha, en NG), y comer paga poco frente al puzzle (una manzana, 10; un paso, de 37 a 78);
+  - la brújula hace lo difícil: la cadena se aprendió siguiéndola (5 de 5 en NT), y lo que no señala no se aprendió:
+    comer (1 de 5) y talar (no aprendido);
+  - poco cómputo: 60 agentes por 150 generaciones son 9.000 vidas, de 2 a 3 h por corrida, y el fitness de una vida es
+    casi todo suerte ([el ruido del fitness](../qa/AnalisisQA.md#ruido-fitness)).
+- [ ] **La propuesta, para discutir en el spec:**
+  1. la energía como única moneda: sobrevive y se reproduce el que la junta; cada mecánica paga en energía y todo
+     cuesta (golpear, caminar, girar);
+  2. cada paso del puzzle vale por sí mismo (un escalón con su comida), no solo como camino al cofre;
+  3. percepción cruda (visión por rayos que distingue pared, manzana, árbol, puerta y llave), sin brújula;
+  4. mucho más cómputo: la simulación de entrenamiento sin pygame y vectorizada, población de cientos, miles de
+     generaciones, y búsqueda por novedad además de por energía;
+  5. un mundo que se endurece solo cuando la población lo domina, en lugar de ayudas al nacer.
+
+  Primero, una prueba chica con el criterio escrito antes: energía, reproducción, visión por rayos, simulación rápida, y
+  solo manzanas, árboles y hacha. ¿Aprenden a comer y a talar contra su línea base? Si no, el puzzle no tiene chance; si
+  sí, se suma de a un paso.
+- [ ] **La pregunta de Fer: ¿algoritmo genético, o solo redes neuronales?** Las redes necesitan algo que les ajuste los
+  pesos: la evolución (una nota por vida entera; la metáfora natural de un ecosistema) o el aprendizaje por refuerzo
+  (PPO: aprende durante la vida, con crédito por cada acción; pide PyTorch, y todos comparten un cerebro). Sugerido: un
+  mundo con una interfaz común y dos aprendices enchufables, para compararlos. Cuál va primero, lo decide Fer en el spec.
+- [x] **Decidido el 2026-11-28** → spec [Un ecosistema que aprenda solo](../specs/planned/ECOSISTEMA_SOLO.md): la
+  evolución primero y PPO después, sobre el mismo mundo; las cinco propuestas de arriba entran, salvo la búsqueda por
+  novedad (sería una segunda moneda) y el mundo que se endurece con reglas propias (en la prueba chica lo endurece solo
+  la población). El puzzle, en un spec siguiente si pasa la prueba chica.
+
+## Fuera del spec Un ecosistema que aprenda solo — 2026-11-28
+
+Lo que quedó afuera al diseñarlo, como candidato para después de la prueba chica.
+
+- [ ] **La búsqueda por novedad:** premiar lo distinto, no solo lo que junta. Rompe "la energía es la única moneda".
+  Candidata si la prueba chica falla por falta de exploración (por ejemplo, si nadie llega al hacha).
+- [ ] **La memoria** (una red recurrente): la prueba chica no la necesita, porque lo que tiene es una entrada. Quizás la
+  pida el puzzle (buscar algo que dejó de ver).
+- [ ] **El mundo que se endurece con reglas propias** (por ejemplo, menos manzanas cuando la población pasa de 300
+  durante 100.000 ticks): para el spec del puzzle, si la presión de la población no alcanza.
+- [ ] **PPO con una red más grande** (64×64): quedó afuera para que en la comparación cambie solo el aprendiz
+  (LEC-019). Candidata si PPO queda cerca y el tamaño parece el freno.
+- [ ] **Las manzanas bajo los árboles** (la ecología del ítem 7 del BACKLOG): en el núcleo nuevo, después de la prueba
+  chica. Talar daría un montón de una vez, pero se perdería la fuente hasta que el árbol rebrote.

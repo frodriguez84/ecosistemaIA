@@ -74,7 +74,7 @@ hook pre-commit (`.claude/hooks/pre-commit-gate.sh`).
 
 | Spec | Gate / nota |
 |------|----------------|
-| _(vacío)_ | |
+| [Un ecosistema que aprenda solo](planned/ECOSISTEMA_SOLO.md) — un núcleo nuevo, rápido y sin pygame, donde la energía es la única moneda y se reproducen por energía; visión por rayos, sin brújula; evolución primero y PPO después, contra la misma línea base sin herencia; la prueba chica es comer y talar. v1 queda congelada | Ninguno; decisiones cerradas con Fer el 2026-11-28 |
 
 ## ⚫ Done (`done/`)
 
