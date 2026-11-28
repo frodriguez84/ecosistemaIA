@@ -1,0 +1,61 @@
+"""El núcleo nuevo: un ecosistema que aprende solo (spec docs/specs/active/ECOSISTEMA_SOLO.md).
+
+    python ecosistema.py --semilla 1                  # una corrida de 3.000.000 de ticks, con evolución
+    python ecosistema.py --semilla 1 --sin-herencia   # la línea base: cada hijo nace con un cerebro al azar
+    python ecosistema.py --banco                      # el chequeo f: la velocidad
+
+v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py. El examen, la calibración,
+el visor y PPO llegan en las sesiones que siguen.
+"""
+import argparse
+import random
+import sys
+
+from src.eco.corrida import banco, correr, ruta_por_defecto
+from src.eco.parametros import ParametrosEco
+
+
+def _argumentos(argv=None):
+    p = ParametrosEco()
+    parser = argparse.ArgumentParser(description="Un ecosistema que aprende solo (el núcleo nuevo)")
+    parser.add_argument("--semilla", type=int, metavar="S",
+                        help="Semilla de la corrida. Sin ella se sortea una y se imprime")
+    parser.add_argument("--ticks", type=int, default=p.ticks, metavar="N",
+                        help=f"Cuántos ticks dura la corrida (por defecto, {p.ticks:,})")
+    parser.add_argument("--aprendiz", choices=["evolucion"], default="evolucion",
+                        help="Quién aprende: la evolución (PPO llega en la fase 3)")
+    parser.add_argument("--sin-herencia", action="store_true",
+                        help="La línea base: cada hijo nace con un cerebro al azar")
+    parser.add_argument("--salida", metavar="CARPETA",
+                        help="Dónde dejar la corrida. Por defecto, results/eco_s<S>_<aprendiz>[_sin_herencia]/")
+    parser.add_argument("--sin-examen", action="store_true",
+                        help="Sin el examen: sus columnas de corrida.csv quedan vacías")
+    parser.add_argument("--banco", action="store_true",
+                        help="Mide la velocidad (el chequeo f) y termina")
+    args = parser.parse_args(argv)
+    if args.semilla is not None and not 0 <= args.semilla < 2 ** 32:
+        parser.error("--semilla tiene que estar entre 0 y 4294967295")
+    if args.ticks < 0:
+        parser.error("--ticks no puede ser negativo")
+    return args
+
+
+def main(argv=None):
+    sys.stdout.reconfigure(encoding="utf-8")  # la salida redirigida en Windows usa cp1252 (DIAG-25)
+    sys.stderr.reconfigure(encoding="utf-8")
+    args = _argumentos(argv)
+    if args.banco:
+        banco()
+        return 0
+    # Sin --semilla se sortea una y se imprime: cualquier corrida se puede repetir
+    semilla = args.semilla if args.semilla is not None else random.SystemRandom().randrange(1_000_000)
+    herencia = not args.sin_herencia
+    salida = args.salida or ruta_por_defecto(semilla, args.aprendiz, herencia)
+    print(f"🎲 Semilla: {semilla}")
+    correr(semilla, ticks=args.ticks, herencia=herencia, salida=salida, examen=not args.sin_examen,
+           aprendiz=args.aprendiz)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

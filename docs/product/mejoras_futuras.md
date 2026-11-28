@@ -278,7 +278,7 @@ y el puzzle.
   pesos: la evolución (una nota por vida entera; la metáfora natural de un ecosistema) o el aprendizaje por refuerzo
   (PPO: aprende durante la vida, con crédito por cada acción; pide PyTorch, y todos comparten un cerebro). Sugerido: un
   mundo con una interfaz común y dos aprendices enchufables, para compararlos. Cuál va primero, lo decide Fer en el spec.
-- [x] **Decidido el 2026-11-28** → spec [Un ecosistema que aprenda solo](../specs/planned/ECOSISTEMA_SOLO.md): la
+- [x] **Decidido el 2026-11-28** → spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md): la
   evolución primero y PPO después, sobre el mismo mundo; las cinco propuestas de arriba entran, salvo la búsqueda por
   novedad (sería una segunda moneda) y el mundo que se endurece con reglas propias (en la prueba chica lo endurece solo
   la población). El puzzle, en un spec siguiente si pasa la prueba chica.

@@ -68,13 +68,13 @@ hook pre-commit (`.claude/hooks/pre-commit-gate.sh`).
 
 | Spec | Cuándo leerlo |
 |------|----------------|
-| _(vacío)_ | |
+| [Un ecosistema que aprenda solo](active/ECOSISTEMA_SOLO.md) — un núcleo nuevo, rápido y sin pygame, donde la energía es la única moneda y se reproducen por energía; visión por rayos, sin brújula; evolución primero y PPO después, contra la misma línea base sin herencia; la prueba chica es comer y talar. v1 queda congelada; varias sesiones, con bitácora | Antes de tocar `src/eco/` o `ecosistema.py`; cada sesión arranca por la última entrada de su bitácora |
 
 ## 🔵 Planned (`planned/`)
 
 | Spec | Gate / nota |
 |------|----------------|
-| [Un ecosistema que aprenda solo](planned/ECOSISTEMA_SOLO.md) — un núcleo nuevo, rápido y sin pygame, donde la energía es la única moneda y se reproducen por energía; visión por rayos, sin brújula; evolución primero y PPO después, contra la misma línea base sin herencia; la prueba chica es comer y talar. v1 queda congelada | Ninguno; decisiones cerradas con Fer el 2026-11-28 |
+| _(vacío)_ | |
 
 ## ⚫ Done (`done/`)
 
