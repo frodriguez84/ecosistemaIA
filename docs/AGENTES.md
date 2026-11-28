@@ -49,7 +49,9 @@ medias):
 ```
 ### Sesión N — AAAA-MM-DD — <fase o bloque>
 - Hecho: qué se cerró, con el commit.
-- Estados: qué criterios del DoD o casos de QA cambiaron.
+- Estados: qué criterios del DoD o casos de QA cambiaron. Un ítem del DoD se tilda solo si se cumple como está
+  escrito: si lo que pasó no es ninguna de sus ramas, se le pregunta a Fer cuál es antes de tildarlo; si el criterio
+  de una tanda agrega una salida que el DoD no tiene, se le pone rama en el DoD antes de lanzar (LEC-034).
 - Desvíos del spec, y por qué. Un texto o un valor que se aparta del que da una decisión es un desvío,
   aunque la decisión lo dé con una variable ("las últimas K"): se confirma con Fer (LEC-014).
 - A medias o bloqueado: qué falta y qué lo destraba.

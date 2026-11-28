@@ -68,7 +68,7 @@ hook pre-commit (`.claude/hooks/pre-commit-gate.sh`).
 
 | Spec | Cuándo leerlo |
 |------|----------------|
-| [El hacha y los árboles](active/HACHA_Y_ARBOLES.md) — que el modo autónomo aprenda a talar, contra la referencia final de Que aprendan el puzzle solos; varias sesiones, con bitácora | Antes de tocar el hacha, los árboles o `medir_puerta.py`; cada sesión arranca por la última entrada de su bitácora |
+| _(vacío)_ | |
 
 ## 🔵 Planned (`planned/`)
 
@@ -80,6 +80,7 @@ hook pre-commit (`.claude/hooks/pre-commit-gate.sh`).
 
 | Spec | Resumen en SPECS_ARCHIVO |
 |------|---------------------------|
+| [El hacha y los árboles](done/HACHA_Y_ARBOLES.md) — en el autónomo, talar contra una línea base que también puede talar: con un golpe por árbol pasa el criterio, pero no está aprendido (golpean en todos lados); el sensor al árbol, apagado por defecto, tampoco lo enseña; la cadena se sostiene; cinco sesiones con bitácora (el diseño, tres de mediciones y el cierre) | [§ El hacha y los árboles](../archive/SPECS_ARCHIVO.md#hacha-arboles) |
 | [Que aprendan el puzzle solos](done/PUZZLE_SOLOS.md) — en el autónomo y sin nada dado al nacer, la cadena del puzzle (de la llave roja al cofre) se aprende en 5 de 5 semillas contra la línea base, con cuatro switches nuevos apagados por defecto; comer, no; trece sesiones con bitácora | [§ Que aprendan el puzzle solos](../archive/SPECS_ARCHIVO.md#puzzle-solos) |
 | [Que el puzzle se pueda aprender](done/PUZZLE_APRENDIBLE.md) — recompensa por acercarse al próximo paso y currículo (las primeras generaciones nacen con la llave roja), cada uno con su switch; en el autónomo, ninguno hace que aprenda la puerta de madera | [§ Que el puzzle se pueda aprender](../archive/SPECS_ARCHIVO.md#puzzle-aprendible) |
 | [Pantallas para ver aprender](done/PANTALLAS_VER_APRENDER.md) — sin el popup de cada generación: gráfico en vivo en el panel, avisos que no tapan y una pantalla final como boletín, sin cambiar la simulación | [§ Pantallas para ver aprender](../archive/SPECS_ARCHIVO.md#pantallas-ver-aprender) |

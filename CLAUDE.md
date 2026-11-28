@@ -69,7 +69,7 @@ El detalle de cada punto, con sus números, está en el README.
     de los vivos; prendida consume azar) ([spec](docs/specs/done/PUZZLE_SOLOS.md));
   - el sensor al árbol (`SENSOR_ARBOL`, `--sensor-arbol`: con el hacha, la dirección y la distancia al
     árbol más cercano que se puede cortar, `SENSOR_ARBOL_AFUERA` px afuera de su esquina, en los sensores
-    12 y 13; cambia la red, así que lleva su línea base) ([spec](docs/specs/active/HACHA_Y_ARBOLES.md#el-sensor-al-árbol)).
+    12 y 13; cambia la red, así que lleva su línea base) ([spec](docs/specs/done/HACHA_Y_ARBOLES.md#el-sensor-al-árbol)).
     No son columnas del CSV: van en el nombre del archivo, el panel, el boletín y el resumen del
     experimento.
 

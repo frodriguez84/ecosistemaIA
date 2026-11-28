@@ -41,7 +41,7 @@ Decidido con Fer al escribir el [spec](../specs/active/MODO_GUIADO_Y_AUTONOMO.md
 
 - [ ] **Colisión centrada con el estanque y el perímetro (DIAG-30):** al moverse, el agente mira una caja que va de su posición hacia abajo y a la derecha, y puede meterse medio cuerpo en el estanque. Apareció el 2026-11-14 en el bloque A, al verificar la ubicación de agentes (que ya usa una caja centrada). Cambiarlo cambia la simulación: va con una medición.
 - [ ] **Código sin uso en `obstacles.py`:** la clase `Axe` (el hacha es un dict de `world.py`) y, desde el bloque B (2026-11-15), `Key.collect` y `Key.collected`: las llaves quedan en el mapa y nadie las recoge. El dibujo todavía mira `collected`. Sacarlo no cambia la simulación.
-- [ ] **Parámetros de `config.py` que no mandan:** `STATS_UPDATE_FREQUENCY` y `PARTICLE_UPDATE_FREQUENCY` no los lee nadie; `PERIMETER_MARGIN` y `BASE_SPRITE_SIZE` solo los usan métodos que `print_config()` imprime al arrancar. Apareció el 2026-11-15 en el QA de cierre. `TREE_HITS_TO_CUT` salió de la lista el 2026-11-26: el árbol lo lee, puesto en 3, con el mismo CSV byte a byte (spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md), decisión 7; [AnalisisQA](../qa/AnalisisQA.md#hacha-referencia)). Los otros cuatro son del dibujo o de la consola: sacarlos o conectarlos no toca la simulación. De paso: los comentarios de `config.py:111` y de `_generate_fortresses` (`world.py`) dicen que la fortaleza chica es de 4x5, y los muros la arman de 5x5.
+- [ ] **Parámetros de `config.py` que no mandan:** `STATS_UPDATE_FREQUENCY` y `PARTICLE_UPDATE_FREQUENCY` no los lee nadie; `PERIMETER_MARGIN` y `BASE_SPRITE_SIZE` solo los usan métodos que `print_config()` imprime al arrancar. Apareció el 2026-11-15 en el QA de cierre. `TREE_HITS_TO_CUT` salió de la lista el 2026-11-26: el árbol lo lee, puesto en 3, con el mismo CSV byte a byte (spec [El hacha y los árboles](../specs/done/HACHA_Y_ARBOLES.md), decisión 7; [AnalisisQA](../qa/AnalisisQA.md#hacha-referencia)). Los otros cuatro son del dibujo o de la consola: sacarlos o conectarlos no toca la simulación. De paso: los comentarios de `config.py:111` y de `_generate_fortresses` (`world.py`) dicen que la fortaleza chica es de 4x5, y los muros la arman de 5x5.
 - [ ] **Sueltos del QA de cierre** (2026-11-15, detalle en [AnalisisQA](../qa/AnalisisQA.md#qa-modo-guiado-y-autonomo)): el popup decía cuántos agentes de la generación abrieron el cofre, pero no la primera generación de la corrida (la decisión 11 la pide): resuelto el 2026-11-15, el popup salió y el boletín final la dice (spec *Pantallas para ver aprender*); `_try_hit_door` comparte con el corte el cooldown de 120 ticks del agente, así que después de cortar un árbol o de abrir una puerta no puede golpear la siguiente por 120 ticks (ya era así antes del spec; cambiarlo cambia la simulación; en la [medición de la puerta](../qa/AnalisisQA.md#medicion-puerta-madera), con el currículo, después de cortar no frenó ningún golpe, y el de los primeros 120 ticks de cada generación solo demora a los que nacen cerca); el README dice que la mutación es del 30% y el genético la sube a 50% cuando la diversidad baja de 0,15.
 
 ## Fuera de alcance del spec Que el puzzle se pueda aprender — 2026-11-15
@@ -218,10 +218,10 @@ cofre, como primer paso después de la cadena del puzzle. Lo que dice el código
 
 ## Aparecido en El hacha y los árboles — 2026-11-26
 
-Del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md). Por la decisión 7, las rarezas del árbol quedan como
+Del spec [El hacha y los árboles](../specs/done/HACHA_Y_ARBOLES.md). Por la decisión 7, las rarezas del árbol quedan como
 reglas del mundo: cambian solo si el diagnóstico muestra que traban talar, de a una y con su switch.
 
-- [ ] **Las rarezas del árbol, sin tocar** (`world.process_tree_hit`, `world.py:899`):
+- [ ] **Las rarezas del árbol, sin tocar** (`world.process_tree_hit`, `world.py:900`):
   - el golpe se mide contra la **esquina de arriba a la izquierda** del árbol (`tree.x`, `tree.y`), no contra su centro:
     con el radio del agente, se golpea solo desde arriba o desde la izquierda (a las casitas se les mide el centro);
   - los golpes de varios agentes al mismo árbol **se suman**, y el corte (con su pago) es del que da el último;
@@ -230,6 +230,12 @@ reglas del mundo: cambian solo si el diagnóstico muestra que traban talar, de a
   - la espera del agente después de cortar o de destruir una casita (120 ticks) es **la misma** que la de golpear una
     puerta (`last_tree_hit_tick`), y la puerta abierta la pone también para los árboles;
   - **un corte frena a todos:** 30 ticks sin golpes a ningún árbol ni casita en todo el mapa (`last_tree_cut_tick`).
+  - **Revisadas contra NG al cerrar el spec** (2026-11-27, [un golpe por árbol](../qa/AnalisisQA.md#un-golpe)); no se
+    tocó ninguna. Con un golpe, los golpes compartidos y el golpe que cuenta en varios árboles no pasan: cada golpe que
+    cuenta corta uno, y `process_tree_hit` vuelve con el primer corte. La esquina no trabó talar: NG pasa el criterio.
+    Las dos esperas sí pesan: en las generaciones 146-150, la del agente frena 36 golpes a un árbol por generación y la
+    del mapa, 5; y la espera compartida frena 37 golpes por generación a la puerta de madera (NU, 4,4) y 5 a la de hierro
+    (NU, 0). No se midió cuánto le cuesta a la cadena: el agente sigue golpeando, y la de NG queda algo debajo de la de NU.
 - [ ] **La guía del modo guiado lleva a la esquina del árbol** (`_find_nearest_cuttable_tree`, `decide()`), y la esquina es
   el borde del tronco: el seguidor perfecto que va a la esquina, deslizando, llega a golpe solo el 69% de las veces (los
   demás quedan pegados al tronco a la derecha o abajo, a 26-28 px). El sensor al árbol apunta 8 px afuera y llega el 95%

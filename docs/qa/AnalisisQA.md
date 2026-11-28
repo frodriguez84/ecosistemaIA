@@ -6985,7 +6985,7 @@ la línea base dé 0. Si el hacha y los árboles usan la misma referencia, convi
 <a id="hacha-referencia"></a>
 ## El hacha y los árboles: la referencia sin el umbral de comida, NU contra NUB0 (2026-11-26)
 
-**La pregunta** (sesión 1 del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md), el bloque 1: HACHA-01 a
+**La pregunta** (sesión 1 del spec [El hacha y los árboles](../specs/done/HACHA_Y_ARBOLES.md), el bloque 1: HACHA-01 a
 06): sin el umbral de comida, con una línea base que también puede talar, ¿el modo autónomo aprende a talar? ¿Y la cadena
 del puzzle (los pasos 2 a 6) sigue pasando? Con el umbral, la referencia final (NT) tala 0,6 · 0,8 · 1,0 · 0 · 0,6 árboles
 por generación en las 146-150 y su línea base (NCB0) ninguno, porque nunca le quedan 30 manzanas o menos: con el criterio
@@ -7192,7 +7192,7 @@ casos por semilla (LEC-032).
 <a id="sensor-arbol"></a>
 ## El sensor al árbol: NS contra su línea base, NSB0 (2026-11-27)
 
-**La pregunta** (sesión 2 del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md#el-sensor-al-árbol), el
+**La pregunta** (sesión 2 del spec [El hacha y los árboles](../specs/done/HACHA_Y_ARBOLES.md#el-sensor-al-árbol), el
 cambio que eligió Fer después de [la referencia](#hacha-referencia), decisión 8): con un sensor al árbol más cercano, ¿el
 modo autónomo aprende a talar? ¿Y la cadena sigue pasando? En NU, la referencia vigente, se talan 0,56 árboles por
 generación en las 146-150, y lo que traba es quedarse al lado del mismo árbol: el 76% de los que tienen el hacha pasa a
@@ -7390,7 +7390,7 @@ línea base NGB0 (NUB0 con un golpe), con el criterio y la condicional fijados a
 <a id="un-golpe"></a>
 ## Un golpe por árbol: NG contra su línea base, NGB0 (2026-11-27)
 
-**La pregunta** (sesión 3 del spec [El hacha y los árboles](../specs/active/HACHA_Y_ARBOLES.md), el cambio que eligió
+**La pregunta** (sesión 3 del spec [El hacha y los árboles](../specs/done/HACHA_Y_ARBOLES.md), el cambio que eligió
 Fer después de [el sensor al árbol](#sensor-arbol), decisión 8): con un golpe por árbol (`TREE_HITS_TO_CUT:1` en el
 `pesos=`, sin código en la simulación), ¿el modo autónomo tala? ¿Y la cadena sigue pasando? En NU, la referencia vigente,
 y en NS, lo que traba es quedarse: el 76% de los que tienen el hacha pasa a golpe de un árbol y golpea ahí, pero casi
@@ -7605,3 +7605,50 @@ cierre del spec: el README con los números de NG (HACHA-07) y las rarezas en me
 | NGB0 s5 | `39650f02ed38c535defa1de2bd3d6dfd5028d2787e35a61c97ce2b1fce971d42` | `fd14444a0be373c9e57d9622558602e5ea752eda9eb96f4dd087b4974938df91` | `baeddac72194d83d6114fe1e345a78a40c3115281e2a47be242771688042da8e` |
 
 </details>
+
+---
+
+<a id="qa-hacha-arboles"></a>
+## QA /qa-spec — El hacha y los árboles (2026-11-28)
+**Veredicto:** APROBADO 9/9 (los checkers dieron un FAIL y cuatro PARCIAL: el FAIL lo resolvió Fer en el cierre, dos
+PARCIAL se arreglaron antes de aprobar y los otros no se sostienen contra el texto del spec; ver abajo)
+**Verificación técnica:** sintaxis ✅ (`compileall` de `main.py`, `config.py` y `src`) · tests 249/249 en 150 s · build
+N/A (Python, sin build)
+**Método:** cuatro checkers independientes (Explore/haiku, solo lectura) contra el DoD y el QA manual de
+`docs/specs/active/HACHA_Y_ARBOLES.md` (hoy en `done/`), sin su bitácora como evidencia: HACHA-01 y 02; HACHA-03 a 06; el
+README (HACHA-07); y los switches y las rarezas (los puntos 5 y 7 del DoD). No se corrió ninguna simulación: los checkers
+recalcularon con Python de solo lectura desde los CSV de `results/medicion_hacha_20261126/` (NU y NUB0) y
+`results/hacha_s3/` (NG y NGB0), y compararon fila por fila los 60 SHA-256 publicados de las dos tandas. Cada
+`archivo:línea` de la tabla se imprimió antes de copiarlo (LEC-006). Los IDs `HACHA-QA-01` a `07` son HACHA-01 a 07 del QA
+manual; `HACHA-QA-08` y `09`, los puntos del DoD que no tienen ID.
+
+Lo que dieron los checkers, y qué se hizo:
+- **HACHA-06, FAIL estricto:** el DoD pide que talar "cumple la decisión 5 [...] o Fer lo cierra como no aprendido", y se
+  había cerrado como "pasa, sin condicional", que en la letra no es ninguna de las dos. **Fer lo resolvió en el cierre
+  (2026-11-28):** es la segunda rama, talar no aprendido como lo define la decisión 5 (el criterio pasa y la condicional
+  no acompaña). La lectura de [un golpe por árbol](#un-golpe) y el README ya lo decían así ("pasa, pero no está
+  aprendido").
+- **HACHA-07, PARCIAL, arreglado antes de aprobar:** dos frases del README decían más que los datos. "La semilla 4 nunca
+  armó la cadena" vale para las 146-150, no para la corrida (un agente abrió la puerta de hierro en 2 generaciones y el
+  cofre en 1); y "el sensor al árbol no lo cambió", cuando la ventana de NS subió a 0,84 y talar no pasó (2 de 5). Las dos
+  se corrigieron; ningún número cambia. La frase de la semilla 4 en la lectura de [un golpe por árbol](#un-golpe) (el
+  punto 5) va con su cifra por ventana y queda como está.
+- **HACHA-01, PARCIAL, no cuenta:** el checker pidió una corrida de `main.py` sola con `hacha`, pero `hacha` es un
+  argumento de `medir_puerta.py`, que corre el loop de `main.py` y escribe su CSV: "con y sin él" solo puede ser con
+  `medir_puerta.py` (LEC-006). Con cortes, n4 y n4h dan el mismo `corrida_*.csv` (`85bac7f4…`).
+- **Las rarezas (HACHA-QA-09), PARCIAL:** la línea de `world.py` estaba corrida en uno (899 por 900), corregida. La otra
+  objeción, que "30 ticks sin golpes" no es lo que hace el código, lee la frase sin su comienzo ("un corte frena a todos").
+- **HACHA-05:** el checker anotó que la decisión 6 pide "por generación" y la lectura da la ventana. "Por generación" es la
+  unidad (agentes por generación), no un desglose (LEC-006).
+
+| ID | Criterio | Resultado | Evidencia / Gap |
+|----|----------|-----------|-----------------|
+| HACHA-QA-01 | La medición solo mide (HACHA-01) | ✅ | El argumento `hacha` (`medir_puerta.py:75-87`, `:160`) envuelve el árbol, el hacha y las casitas solo si se pasa (`:1027-1031`). `tests/test_arboles.py:131-134`: con y sin `hacha`, el mismo `corrida_*.csv` byte a byte; `:137`, las columnas de antes, iguales. Los controles cortos, en `results/hacha_despues/`: n4 y n4h, con cortes, dan `85bac7f4…`; u9 y u9h, `845c5d6b…`; ub9 y ub9h, `cd8e1b0f…` (:7018-7052). El checker dio PARCIAL (arriba) |
+| HACHA-QA-02 | `TREE_HITS_TO_CUT` (HACHA-02) | ✅ | `config.py:102`, en 3; lo lee `Tree.should_be_cut` (`world.py:33-36`), que se llama en `:922`. Antes, fijo: en `afcebf3`, `self.hit_count >= 3`. Tests: `test_arboles.py:76-78` (con 3, el tercer golpe) y `:81-84` (con 2 por monkeypatch, el segundo). c9 y b9, el mismo CSV antes y después (`845c5d6b…`, `cd8e1b0f…`). Queda un 3 fijo en `obstacles.py:134`, la rama muerta de `Obstacle.hit`, anotada en mejoras futuras |
+| HACHA-QA-03 | La referencia (HACHA-03) | ✅ | Los 30 SHA-256 de NU y NUB0 (:7177-7188) y los 30 de NG y NGB0 (:7594-7605) coinciden con los archivos, fila por fila. Los comandos de NU y NUB0, en :7057-7064 |
+| HACHA-QA-04 | La cadena (HACHA-04) | ✅ | En NU, los cinco pasos; el cofre, 4 de 5 (la 3, 0,4) (:7127-7131). En NG, la tanda donde talar pasa, los cinco en 4 de 5 (la 4, de 0 a 0,4) (:7528-7532). Recalculado desde los `corrida_*.csv`: 45,60 · 36,72 · 35,96 · 14,64 · 10,76, iguales |
+| HACHA-QA-05 | El hacha (HACHA-05) | ✅ | Se informa en las tres tandas, sin criterio: NU (:7103-7106, :7150-7157), NS (:7289-7291) y NG (:7497-7499, :7551-7572: cuántos la agarran por generación y en qué tick, el embudo y los frenos) |
+| HACHA-QA-06 | Talar (HACHA-06) | ✅ | En NG, la referencia vigente: el criterio, 5 de 5 (1,6 · 4,6 · 3,2 · 1,6 · 6,8 contra 0,8 · 0,2 · 1,0 · 0 · 0,6; recalculado) y la condicional al llegar, 0 de 5 (:7525-7527). El criterio, escrito antes de lanzar (:7471-7485; `2ab5e15` es de las 16:00:06 y la tanda arrancó a las 16:00:12). **Talar, no aprendido** como lo define la decisión 5: lo confirmó Fer en el cierre (arriba). El checker dio FAIL estricto, antes de esa respuesta |
+| HACHA-QA-07 | Lo que dice el README (HACHA-07) | ✅ | "Lo que aprende el modo autónomo" y el Sistema de Corte: cada número, igual a [un golpe por árbol](#un-golpe) y recalculado desde `results/hacha_s3/` (la tabla; 3,56 y 0,52, de 1,6 a 6,8; el 83% de los ticks con el hacha golpeando, 82,6% recalculado; 16,2 y 11,2; 0,4) y desde la referencia (0,56 de NU). Los valores por defecto y las esperas, iguales al código (`config.py:101-104`; `world.py:836`, `:907`, `:912-918`; `advanced_agent.py:119`, `:683`, `:720`). `medir_puerta.py` acepta cada argumento del comando y `main.py` cada flag del de ventana. La ruta más larga con `results/referencia`, 257. Dos frases, corregidas antes de aprobar (arriba) |
+| HACHA-QA-08 | Cada cambio a la simulación, con su switch (DoD) | ✅ | El sensor al árbol: `SENSOR_ARBOL = False` (`config.py:73`), `entradas()` (`:225-228`), `--sensor-arbol` (`main.py:173-176`, `:341`; `experimento.py:379`), `sensor-arbol` (`medir_puerta.py:164`, `:1123`), 9 tests en `test_sensor_arbol.py` (apagado, `:72-73`), su línea base NSB0 (:7250-7253) y la decisión de Fer: apagado (:7369-7371). Un golpe por árbol no tocó la simulación: va en el `pesos=` (`medir_puerta.py:170`), y `config.py` queda en 3 por decisión de Fer (:7587-7590) |
+| HACHA-QA-09 | Las rarezas, en mejoras futuras (DoD) | ✅ | Las tres de la decisión 7, y dos más, en `mejoras_futuras.md` ("Aparecido en El hacha y los árboles"), contrastadas con el código: `world.py` no cambió desde `011d387`, el commit que hizo leer `TREE_HITS_TO_CUT`. Revisadas contra NG al cerrar. El checker dio PARCIAL (arriba) |

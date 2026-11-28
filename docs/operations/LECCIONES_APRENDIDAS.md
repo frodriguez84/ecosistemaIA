@@ -5,6 +5,17 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-034 — 2026-11-28 — Un DoD con dos salidas no cubre una tercera que el criterio sí preveía
+
+**Qué pasó.** En la Sesión 3 de El hacha y los árboles, el criterio de NG, escrito antes de lanzar, tenía tres salidas para
+talar: aprendido, "pasa sin la condicional, lo decide Fer" y no pasa. El DoD tenía dos ("cumple la decisión 5" o "Fer lo
+cierra como no aprendido") y no se actualizó. Pasó la del medio, y se tildó el DoD con una nota: "ni lo uno ni lo otro al
+pie de la letra". En el cierre, el checker de `/qa-spec` lo dio FAIL estricto, y hubo que volver a preguntarle a Fer.
+
+**Regla.** Un ítem del DoD se tilda solo si se cumple como está escrito; si lo que pasó no es ninguna de sus ramas, se le
+pregunta a Fer cuál es antes de tildarlo. Si el criterio de una tanda agrega una salida que el DoD no tiene, se le pone
+rama en el DoD antes de lanzar. Aplicada en [`docs/AGENTES.md`](../AGENTES.md) § Specs de varias sesiones.
+
 ## LEC-033 — 2026-11-27 — Una pregunta de diseño con un dato de geometría lleva el dato medido
 
 **Qué pasó.** En la Sesión 2 de El hacha y los árboles, la sesión le preguntó a Fer a qué punto del árbol apuntaba el

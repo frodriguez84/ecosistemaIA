@@ -5,6 +5,35 @@ diseño queda en el spec, en [`../specs/done/`](../specs/done/). El más nuevo a
 
 ---
 
+## El hacha y los árboles {#hacha-arboles}
+
+**Spec:** [HACHA_Y_ARBOLES](../specs/done/HACHA_Y_ARBOLES.md) · cerrado el 2026-11-28, en cinco sesiones con
+bitácora (el diseño, tres de mediciones y cambios, del 2026-11-25 al 2026-11-27, y el cierre).
+
+**Qué hace:** mide si el modo autónomo aprende a talar, contra una línea base que también puede talar (los árboles se
+cortan siempre: `TREE_CUTTING_THRESHOLD:9999` en el `pesos=` de `medir_puerta.py`, sin tocar `config.py`), sin romper
+la cadena del puzzle. Talar aprendido pide más árboles que la línea base (4 de 5 semillas, al menos 1 por generación) y
+una condicional (con el hacha, golpear más al llegar a un árbol que en general). Tres tandas, un cambio por vez: la
+referencia (NU, 3 golpes), el **sensor al árbol** (`SENSOR_ARBOL`, `--sensor-arbol`, apagado por defecto; 13 entradas)
+y **un golpe por árbol** (`TREE_HITS_TO_CUT:1` por `pesos=`, NG). El código lee `TREE_HITS_TO_CUT` (antes, un 3 fijo),
+en 3, con los CSV de antes byte a byte.
+
+**Alcance:** `config.py`, `main.py`, `experimento.py`, `advanced_agent.py` (`_punto_del_arbol`, sensores 12 y 13),
+`genetic_algorithm.py`, `world.py` (`Tree.should_be_cut`), `boletin.py`, `stats.py`; `medir_puerta.py` (`hacha`,
+`llegadas`, `sensor-arbol`) y tres scripts `analizar_*.py`. Tests: `test_arboles.py` (9) y `test_sensor_arbol.py` (9),
+nuevos; 249 en ~150 s. Los valores por defecto del mundo no cambian.
+
+**Resultado:** talar, **no aprendido.** Con 3 golpes, 0,56 árboles por generación (casi nadie se queda los 240 ticks);
+con el sensor ven el árbol y tampoco pasa (2 de 5). Con un golpe pasa el criterio en 5 de 5 (3,56 contra 0,52), pero la
+condicional no acompaña: golpean en todos lados (83% de sus ticks con el hacha). La cadena se sostiene en las tres
+tandas. NG queda como la referencia vigente, con su `pesos=`; el sensor, apagado. Comando en el
+[README](../../README.md#lo-que-aprende-el-modo-autónomo); lectura en [AnalisisQA § Un golpe por
+árbol](../qa/AnalisisQA.md#un-golpe).
+
+**QA:** [AnalisisQA § QA /qa-spec — El hacha y los árboles](../qa/AnalisisQA.md#qa-hacha-arboles), APROBADO 9/9.
+
+---
+
 ## Que aprendan el puzzle solos {#puzzle-solos}
 
 **Spec:** [PUZZLE_SOLOS](../specs/done/PUZZLE_SOLOS.md) · cerrado el 2026-11-25, en catorce sesiones con

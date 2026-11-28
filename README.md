@@ -368,6 +368,8 @@ Tres switches en `config.py`, apagados por defecto e independientes, que valen p
 * **Mecánica**: Un agente con hacha propia (la agarra por contacto; queda en el mapa para los demás) corta golpeando (acción `hit` > 0,5)
 * **Golpes requeridos**: 3 (`TREE_HITS_TO_CUT`), con 120 ticks entre golpes al mismo árbol; se suman los de todos los agentes y corta el que da el último
 * **Alcance**: el golpe cuenta a menos de 25 px de la esquina de arriba a la izquierda del árbol, no de su centro: el árbol se golpea desde arriba o desde la izquierda
+* **Esperas**: el que corta un árbol (o destruye una casita, o abre una puerta) pasa 120 ticks sin poder golpear árboles, casitas ni puertas; y después de cada corte, nadie puede golpear un árbol ni una casita por 30 ticks
+* **En la referencia del modo autónomo** (ver Lo que aprende el modo autónomo), el umbral va en 9999 y los golpes en 1, con `pesos=` y sin tocar `config.py`: los árboles se cortan siempre, y cada golpe que cuenta corta un árbol
 * **Recompensas**:
   * Fitness: +15 (`TREE_CUT_REWARD`)
   * Comida: +20 manzanas generadas
@@ -590,38 +592,51 @@ semillas: que el fitness suba con las generaciones no alcanza, porque la línea 
 
 Sin guía y sin nada dado al nacer, la evolución aprende la cadena entera del puzzle. En las últimas 5 de 150
 generaciones, con 60 agentes, cada paso lo da al menos 1 agente por generación y más que la línea base sin
-evolución, en las 5 semillas ([la corrida final](docs/qa/AnalisisQA.md#corrida-final), 2026-11-24):
+evolución, en 4 de las 5 semillas ([un golpe por árbol](docs/qa/AnalisisQA.md#un-golpe), 2026-11-27):
 
 | Paso | Con evolución | Sin evolución |
 |---|---|---|
-| Llave roja | 55,0 | 1,2 |
-| Puerta de madera | 43,9 | 0 |
-| Llave dorada | 42,4 | 0 |
-| Puerta de hierro | 13,1 | 0 |
-| Cofre | 9,6 | 0 |
+| Llave roja | 45,60 | 1,48 |
+| Puerta de madera | 36,72 | 0,12 |
+| Llave dorada | 35,96 | 0,12 |
+| Puerta de hierro | 14,64 | 0 |
+| Cofre | 10,76 | 0 |
 
-Agentes por generación que dan el paso, promedio de las 5 semillas, generaciones 146 a 150. En la semilla más baja
-de cada paso, la puerta de hierro la abren 4,4 agentes por generación y el cofre, 1,8.
+Agentes por generación que dan el paso, promedio de las 5 semillas, generaciones 146 a 150. La semilla 4 no armó la
+cadena: en esas generaciones, la puerta de madera la abren 0,4 agentes por generación, y los pasos que siguen,
+ninguno. En las otras cuatro, la puerta de hierro la abren al menos 16,2 agentes por generación y el cofre, 11,2.
 
+* **Talar pasa, pero no está aprendido.** En las 5 semillas cortan al menos 1 árbol por generación y más que sin
+  evolución: 3,56 árboles por generación en promedio (de 1,6 a 6,8 por semilla), contra 0,52. Pero cuando llegan al
+  lado de un árbol no golpean más que en el resto de su vida con el hacha: golpean en todos lados (el 83% de sus ticks
+  con el hacha), cada vez más con las generaciones, y un golpe alcanza para cortar. Con los 3 golpes de siempre, que
+  piden quedarse más de 240 ticks al lado del mismo árbol, la misma corrida corta 0,56 árboles por generación, y con
+  el sensor al árbol, que les muestra el árbol más cercano, tampoco pasaba (2 de 5 semillas).
 * **No es la configuración por defecto.** Es el modo autónomo con el currículo hasta la generación 30 (desde la 31
   nacen sin la llave roja), la recompensa por acercarse medida por el camino, deslizar, las fortalezas móviles, la
-  brújula por el camino y el fitness sin tope, y con seis valores de `config.py` cambiados:
+  brújula por el camino y el fitness sin tope, y con ocho valores de `config.py` cambiados:
   `CURRICULO_HASTA_GENERACION` 30, `CROSSOVER_RATE` 0,2, `FITNESS_ACERCARSE` 40, `FITNESS_EXPLORATION` 0,
-  `FITNESS_ANTI_CIRCLE` 0 y `HIT_ENERGY_COST` 0 (golpear no cuesta energía). Así se corre, para la semilla S;
-  `mediciones/medir_puerta.py` fija esos valores sin tocar `config.py` y mide sin cambiar la corrida:
+  `FITNESS_ANTI_CIRCLE` 0, `HIT_ENERGY_COST` 0 (golpear no cuesta energía), `TREE_CUTTING_THRESHOLD` 9999 (los
+  árboles se cortan siempre, no solo cuando quedan 30 manzanas) y `TREE_HITS_TO_CUT` 1 (un golpe corta un árbol). Así
+  se corre, para la semilla S; `mediciones/medir_puerta.py` fija esos valores sin tocar `config.py` y mide sin cambiar
+  la corrida:
 
   ```bash
-  python mediciones/medir_puerta.py . results/referencia S evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2 pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0 hierro brujula-camino acercarse-camino fitness-sin-tope
+  python mediciones/medir_puerta.py . results/referencia S evolucion 150 acercarse deslizar fortalezas-moviles curriculo=30 sens-etapa0 sens-golpe cruce=0.2 pesos=FITNESS_ACERCARSE:40,FITNESS_EXPLORATION:0,FITNESS_ANTI_CIRCLE:0,HIT_ENERGY_COST:0,TREE_CUTTING_THRESHOLD:9999,TREE_HITS_TO_CUT:1 hierro brujula-camino acercarse-camino fitness-sin-tope hacha llegadas
   ```
 
-  Con la misma semilla da los mismos CSV, byte a byte. Para verla con ventana: esos seis valores en `config.py` y
+  Con la misma semilla da los mismos CSV, byte a byte. Los nombres de los CSV son largos: con el repo en una carpeta
+  de 26 caracteres, la ruta más larga tiene 257, y en Windows una de más de 260 se cae con `FileNotFoundError`. Para
+  verla con ventana: esos ocho valores en `config.py` y
   `python main.py --modo autonomo --curriculo --acercarse --acercarse-camino --deslizar --fortalezas-moviles --brujula-camino --fitness-sin-tope --generaciones 150`.
 * **Lo que no aprende: comer.** Comer aprendido pide que la red gire hacia la comida (antes de abrir la puerta de
   madera, 0,02 rad/tick o más y más que sin evolución) y que, dentro de cada generación, los que giran hacia ella
   coman más. Lo segundo pasa; lo primero, en 1 de 5 semillas. En las mismas 5 generaciones, cada agente come 0,99
   manzanas en toda su vida (sin evolución, 0,39). Lo que se probó para que lo aprendan (más peso a la comida en
   el fitness, comida que rebrota) o no lo logró, o lo logró perdiendo pasos de la cadena: comer y la cadena
-  compiten por el giro.
+  compiten por el giro. Estos números son de la referencia anterior, con los árboles cortándose solo con poca comida
+  y con 3 golpes ([la corrida final](docs/qa/AnalisisQA.md#corrida-final), 2026-11-24); con la de ahora no se volvió
+  a medir.
 
 ---
 
