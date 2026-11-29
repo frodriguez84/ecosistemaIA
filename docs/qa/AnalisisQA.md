@@ -7944,6 +7944,10 @@ examen, de sus 3 últimos exámenes):
 | 5 | con herencia | 226 | 189.575 | 3.769 | 7.909 / 185.309 | 83,6 | 224.035 | 96 | 0,117 | −18,37 | 241 de 768 (31%) |
 | 5 | sin herencia | 20 | 457 | 36.660 | 33.767 / 3.430 | 34,1 | 115 | 0 | 0,013 | −35,09 | 100 de 240 (42%) |
 
+> Corregido en la sesión 5 ([#eco-diagnostico](#eco-diagnostico)): la última columna contó como muertos los episodios
+> con `ticks_vivo` menor que 2.000, y en la semilla 3 sin herencia uno murió justo en el tick 2.000. Contando la energía
+> final de 0 o menos, son **114 de 240 (48%)**; las otras nueve celdas no cambian.
+
 **La curva de los 31 exámenes, con herencia** (`examen_manzanas` / `examen_giro` / `examen_arboles` · los vivos en la
 corrida en ese tick). La línea base queda en el azar en los 30 exámenes después del 0, en las 5 semillas: manzanas de
 0,15 a 0,74, giro de 0,04 a 0,26 y árboles de 0 a 0,04, con 20 vivos.
@@ -8029,5 +8033,267 @@ corrida en ese tick). La línea base queda en el azar en los 30 exámenes despu�
 | `eco_s4_evolucion_sin_herencia` | `b572f0ac68827bb8dc5b8f28f7af823d214fde7c17d0ca6783a1ea041937401a` | `5b8616928c8fc633f35a2400fb22d307de46e5d82e78150410a596513c2e7cb4` |
 | `eco_s5_evolucion` | `2fa8ba9b151330ec6a6a666e221279b16fd835d55c9197411e53b5077ac1b302` | `e5bf183ef2745b2baf065c353e4ccd1477e8f3fc3c3e778e5dc722674503dd34` |
 | `eco_s5_evolucion_sin_herencia` | `ffffab6c97e6e029e8d6f4332e9b47a93de8b2c5440f75125c22103985db5d02` | `8efa75f87db33704fc677565ef781104c7df108b4b553dca17310f72fa832ca6` |
+
+</details>
+
+<a id="eco-diagnostico"></a>
+## El diagnóstico de la evolución: de qué viven en la corrida y qué mide el examen (2026-11-28, decisión 23)
+
+**Por qué** (la fase 2 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), sesión 5): la
+tanda dio comer y talar "No aprendido" ([#eco-evolucion](#eco-evolucion)). Antes de PPO, un diagnóstico de dónde se
+traba, que lee los CSV y las fotos de la tanda sin cambiar la simulación (decisión 23). La hipótesis de la sesión 4: lo
+que evoluciona es vivir en el mundo talado y lleno de la corrida, y el examen los pone solos en el mundo del comienzo.
+
+**Las fotos.** Las `foto_3000000.npz` de las 5 corridas con herencia y, para la pregunta c, la `foto_2500000.npz` de la
+semilla 2. Lo que tenía cada una, de su `corrida.csv`:
+
+| Foto | Vivos | Árboles en pie (de 40) | Manzanas en el mapa | Con el hacha | Árboles cortados en el tramo que termina ahí |
+|---|---|---|---|---|---|
+| S1, 3.000.000 | 204 | 11 | 29 | 65 | 10.551 |
+| S2, 2.500.000 | 178 | 36 | 30 | 55 | 1.207 |
+| S2, 3.000.000 | 212 | 7 | 30 | 80 | 8.926 |
+| S3, 3.000.000 | 235 | 3 | 24 | 157 | 11.497 |
+| S4, 3.000.000 | 236 | 7 | 28 | 134 | 11.117 |
+| S5, 3.000.000 | 226 | 7 | 31 | 96 | 10.465 |
+
+### Las preguntas, escritas antes de medir
+
+**a. ¿De qué viven en la corrida los cerebros del final?** Desde cada foto, `Mundo.desde_foto(foto, S)`, con la semilla S
+de la corrida como azar del diagnóstico (como el visor), 20.000 ticks con la herencia de la corrida. Por agente (con un
+número propio, aunque su lugar en los arreglos lo tome otro que nace): los ticks que vivió; las manzanas que comió,
+según de dónde vienen:
+- las que aparecieron solas;
+- las que soltó un árbol al que él le dio algún golpe ("de un árbol propio");
+- las que soltó un árbol al que no le pegó ("de un árbol ajeno");
+- las de un árbol que tenía golpes de antes de la foto y al que él no le pegó después ("dudosas": la foto no dice de
+  quién eran esos golpes);
+- y, aparte, las que ya estaban en la foto: `desde_foto` deja `man_suelta` en False, porque la foto no lo guarda.
+
+Y los golpes, con el hacha y sin ella; los golpes con el hacha que dieron en un árbol, y los cortes. Por foto se
+resume: las manzanas por 1.000 ticks de agente, la parte de cada origen, los golpes por 1.000 ticks, la precisión en la
+corrida (golpes con el hacha en un árbol sobre golpes con el hacha), los cortes, cuántos agentes distintos le pegan a
+cada árbol cortado y las manzanas por 1.000 ticks con el hacha y sin ella.
+
+Qué diría cada respuesta:
+- **Si la mayor parte de lo que comen viene de árboles,** la corrida selecciona talar, como población. Si viene sobre todo
+  de árboles propios, cada uno tala lo suyo (con los golpes de otros sumando); si viene sobre todo de árboles ajenos,
+  viven de lo que cortan otros, y eso, solos en el examen, no existe.
+- **Si la mayor parte viene de las que aparecen solas,** en la corrida recolectan, y lo que les va mal en el examen no es
+  talar: lo dice b.
+
+**b. ¿Cuánto de lo que pasa en el examen es el mapa y cuánto es estar solo?** Los 64 cerebros que examinó el examen de
+cada foto (la misma muestra: `SeedSequence([S, tick])` sobre los vivos de la foto), con el código del examen (`_jugar`:
+solos, 2.000 ticks, con 100 de energía, sin hacha y sin hijos), en tres mundos. Cada cerebro sale de 4 lugares (los del
+examen: `SeedSequence([9001 + m, k])`, m de 0 a 3): 256 episodios por mundo.
+- **A, el examen:** sus 4 mapas (40 árboles en pie y 70 manzanas). Es el examen de esa foto.
+- **B, la foto:** los árboles en pie, las hachas y las manzanas de la foto. Con la regla del examen, la manzana comida que
+  había aparecido sola reaparece en otro lugar, y las de la foto cuentan como aparecidas solas: la densidad queda en la
+  de la foto.
+- **C, la foto con 70 manzanas:** lo de B más las manzanas que faltan hasta 70, al azar con las reglas del mundo
+  (`poner_manzana`), con un generador fijo por foto. A contra C cambia los árboles; C contra B, la densidad de manzanas
+  (LEC-019: A contra B sola cambiaría las dos cosas).
+
+**En B y C, los árboles que la foto tiene cortados no rebrotan** (decidido antes de medir). En la corrida, la población
+mantiene el mapa talado: corta de 8.900 a 11.500 árboles cada 100.000 ticks, y con 300 ticks de rebrote quedan de 3 a 11
+en pie. Un agente solo no lo sostiene: con las reglas del mundo, los cortados de la foto volverían en los primeros 300
+ticks, y B sería el mapa de 40 árboles en el 85% del episodio. Así que su `arbol_cortado` va en −1 y no vuelven; los que
+corte el agente en el episodio vuelven a los 300 ticks, con las reglas del examen, así que en pie nunca hay más que en la
+foto. Los contadores de golpes de los árboles en pie arrancan en 0, como en el examen.
+
+De referencia, con el mismo código en los tres mundos: el recolector, el talador y 64 cerebros al azar (los del juego 1
+de la calibración, `Generator(PCG64(1))`).
+
+Se mide en cada mundo: las manzanas por 1.000 ticks, el giro (con sus ticks a un costado), los árboles por 1.000 ticks,
+la precisión, la proporción de episodios en que agarran el hacha, el balance por 1.000 ticks y cuántos se mueren
+(energía final de 0 o menos).
+
+Qué diría cada respuesta. Cada mundo se compara con el recolector del mismo mundo, porque con menos manzanas come menos
+cualquiera:
+- **Si en B o en C comen cerca del recolector de ese mundo,** con balance positivo y pocos muertos, **y en A no,** lo que
+  falla en el examen es el mapa: la evolución se adaptó al mapa talado, y el examen mide uno que no ven nunca.
+- **Si en B y en C les va tan mal como en A** frente a su recolector, no es el mapa: es estar solos (sin los otros que
+  cortan, o que se ven en los rayos), y la pregunta a dice de qué dependen.
+- **En el medio,** las dos cosas, cada una con su parte.
+
+**c. ¿Qué cambió en la semilla 2 entre el examen del 2.500.000 (14,06 manzanas) y el del 3.000.000 (5,85)?**
+- Las filas de `eco_s2_evolucion/examen.csv` de esos dos ticks (256 cada uno): las manzanas, las muertes, los ticks
+  vividos, los golpes, los golpes con el hacha y en un árbol, el hacha, el balance y el giro; y las manzanas de los que
+  no se mueren, para separar comer menos de morirse antes.
+- a y b también con la `foto_2500000.npz` de la semilla 2: 36 árboles en pie y 1.207 cortados en el tramo, contra 7 y
+  8.926 en la del 3.000.000.
+- Qué diría: si en el 2.500.000 comían en la corrida sobre todo manzanas que aparecen solas, y en el 3.000.000 de árboles,
+  el cambio de la corrida (talar en masa) coincide con la caída del examen. Si además en el examen del 3.000.000 golpean
+  más y se mueren más, lo que la corrida premia les cuesta cuando están solos.
+
+**Después:** con lo medido, una propuesta para Fer. Si el examen no mide lo que aprende la corrida, cambiar el examen o
+los criterios es un desvío, y lo decide Fer antes de la fase 3 (decisión 24). Si no, sigue la fase 3, PPO, como está
+(decisión 23).
+
+### Cómo se mide
+
+| Qué | Cómo |
+|---|---|
+| El script | `mediciones/diagnostico_eco.py`. Lee las fotos y escribe en `results/eco_diag/` (nunca en las carpetas de la tanda); usa las funciones de `src/eco/` sin cambiarlas |
+| Las cuentas por agente (a) | No salen de comparar el estado antes y después de `Mundo.paso`, como decía la bitácora: con ~220 agentes por tick, en orden al azar, de ahí no se sabe quién comió qué manzana ni a qué árbol le pegó. El script copia los pasos 3 a 5 del tick (`_actuar_y_mundo`), llamando a `actuar_agente` y `rebrotar` de `src/eco/mundo.py`, y mira cada turno: el origen de cada manzana se sigue por su lugar en el mapa |
+| Control de a | Los 20.000 ticks dan el mismo mundo que `Mundo.paso` desde la misma foto y con la misma semilla, arreglo por arreglo; con otra semilla, la comparación da distinto (el control puede fallar, LEC-029). La suma por agente da las cuentas del `Mundo` (golpes, golpes en un árbol, cortes). Cada manzana nueva tiene origen en un árbol si y solo si su `man_suelta` es True |
+| Control de b | El mundo A da las filas de `examen.csv` del tick de la foto (los enteros, iguales; el balance y la energía final, con la tolerancia del redondeo a 4 cifras, LEC-023). El código de B y C, con los mapas del examen, da lo mismo que `examinar_cerebros` |
+| Controles de todo | Dos veces con la misma semilla dan los mismos CSV, y los SHA-256 de la tanda ([#eco-evolucion](#eco-evolucion)) no cambian. Las tablas salen de los CSV del diagnóstico (LEC-016) |
+
+### Lo que dio
+
+Desde `main` en `109d163` (el commit de la sesión 4), con `python mediciones/diagnostico_eco.py`: por foto, a en 26 a 41 s
+(con `Mundo.paso` andando al lado) y b en 14 a 19 s; las 6 fotos, en ~6 min. **Los controles pasan todos:**
+- a: en las 6 fotos, el mundo medido es el de `Mundo.paso` en las 23 comparaciones (los 20 arreglos, las manzanas, el
+  tick y el generador); con la semilla 1.001 en lugar de la 1, la misma comparación da distinto en 20 (el control puede
+  fallar). La suma por agente da las cuentas del `Mundo` (en S1: 37.051 golpes, 6.311 en un árbol y 2.104 cortes), las
+  manzanas del final tienen su origen de acuerdo con `man_suelta`, y el seguimiento no tuvo ningún error;
+- b: con los mapas del examen, el código de B y C da lo mismo que `examinar_cerebros`, y el mundo A da las 256 filas de
+  `examen.csv` del tick de cada foto;
+- la repetición (`--salida results/eco_diag_repeticion`) da los 5 CSV iguales byte a byte, y los 20 SHA-256 de la tanda
+  son los publicados.
+
+**a. De qué viven en la corrida** (20.000 ticks desde cada foto; las manzanas por 1.000 ticks, sobre los ticks vividos de
+todos los agentes; entre paréntesis, cuántas):
+
+| Foto | Vivos (inicio → fin) | Manzanas por 1.000 ticks | Solas | De un árbol propio | De un árbol ajeno | Dudosas | De la foto |
+|---|---|---|---|---|---|---|---|
+| S1, 3.000.000 | 204 → 235 | 9,54 | 70% (29.822) | 12% (5.151) | 18% (7.456) | 14 | 29 |
+| S2, 2.500.000 | 178 → 198 | 9,45 | 85% (29.877) | 7% (2.479) | 7% (2.496) | 95 | 30 |
+| S2, 3.000.000 | 212 → 214 | 9,55 | 75% (30.048) | 10% (4.177) | 14% (5.763) | 8 | 30 |
+| S3, 3.000.000 | 235 → 231 | 9,46 | 69% (29.839) | 13% (5.480) | 19% (8.145) | 5 | 24 |
+| S4, 3.000.000 | 236 → 232 | 9,42 | 69% (29.956) | 12% (5.192) | 18% (7.980) | 16 | 28 |
+| S5, 3.000.000 | 226 → 219 | 9,42 | 70% (29.823) | 13% (5.352) | 18% (7.527) | 7 | 31 |
+
+| Foto | Golpes por 1.000 ticks (con el hacha) | Precisión | Cortes (por 1.000 ticks) | Cortes con 2 o 3 golpeadores | Ticks con el hacha | Manzanas por 1.000 ticks: con el hacha / sin | Vidas completas: tuvieron el hacha / le pegaron a un árbol / cortaron |
+|---|---|---|---|---|---|---|---|
+| S1, 3.000.000 | 8,32 (43%) | 0,398 | 2.104 (0,47) | 56% | 48% | 10,50 / 8,65 | 1.310: 71% / 62% / 54% |
+| S2, 2.500.000 | 4,20 (21%) | 0,768 | 845 (0,23) | 73% | 37% | 10,28 / 8,96 | 1.048: 59% / 45% / 32% |
+| S2, 3.000.000 | 7,33 (22%) | 0,733 | 1.658 (0,40) | 50% | 36% | 10,92 / 8,79 | 1.186: 54% / 47% / 41% |
+| S3, 3.000.000 | 4,99 (37%) | 0,810 | 2.272 (0,49) | 68% | 58% | 9,84 / 8,95 | 1.307: 86% / 77% / 65% |
+| S4, 3.000.000 | 6,20 (43%) | 0,536 | 2.198 (0,48) | 60% | 51% | 9,95 / 8,88 | 1.299: 78% / 69% / 60% |
+| S5, 3.000.000 | 8,06 (71%) | 0,247 | 2.148 (0,47) | 57% | 48% | 9,98 / 8,91 | 1.292: 77% / 68% / 59% |
+
+"Cortes con 2 o 3 golpeadores": sobre los cortes de árboles sin golpes de antes de la foto. "Vidas completas": los que
+nacieron y murieron en los 20.000 ticks.
+
+- **Se comen todo lo que aparece.** En 20.000 ticks aparecen solas unas 30.000 manzanas (1,5 por tick), y se comen de
+  29.822 a 30.048; de los árboles, 6 por corte (S3: 2.272 cortes, 13.632 manzanas, y se comen 13.630). Lo que come cada
+  uno es la comida que aparece dividida por los que son: **de 9,42 a 9,55 por 1.000 ticks en las 6 fotos,** igual con los
+  cerebros que mejor comen solos en el examen (S2 en el 2.500.000, 14,06) que con los que peor (S4, 1,51). Con ~2
+  manzanas nuevas por tick y de 22 a 43 en el mapa, una manzana dura del orden de 15 ticks (una cuenta, L = λW, no una
+  medida): come el que está cerca cuando aparece.
+- **Recolectan, sobre todo:** del 69 al 75% de lo que comen apareció solo (el 85% en S2 en el 2.500.000), y los árboles
+  dan del 25 al 31% (el 15%). Es la segunda respuesta escrita antes: en la corrida recolectan, y lo que les va mal en el
+  examen no es talar.
+- **Talar es de la población, no de cada uno.** De las vidas completas, del 54 al 86% tuvo el hacha, del 45 al 77% le
+  pegó a un árbol y del 32 al 65% cortó uno; de la mitad a tres cuartos de los cortes tienen 2 o 3 golpeadores. Pero cada
+  agente corta de 0,23 a 0,49 árboles por 1.000 ticks (el criterio pide 1,0 a uno solo; el talador da 7,52), y del 49 al
+  61% de las manzanas de un árbol se las come uno que no le pegó. Con el hacha comen del 10 al 24% más.
+
+**b. El mapa o estar solos** (los 64 cerebros del examen de cada foto; 256 episodios por mundo; cada mundo, frente al
+recolector del mismo mundo):
+
+| Foto | Mundo (árboles en pie / manzanas) | Manzanas: cerebros / recolector (proporción) | Balance | Mueren | Golpes por 1.000 ticks vividos (con el hacha) | Giro | Árboles |
+|---|---|---|---|---|---|---|---|
+| S1, 3.000.000 | A (40 / 70) | 3,04 / 11,33 (0,27) | −20,52 | 32% | 23,8 (4%) | 0,523 | 0,15 |
+| | B (11 / 29) | 2,14 / 5,14 (0,42) | −26,64 | 19% | 12,4 (6%) | 0,413 | 0,15 |
+| | C (11 / 70) | 5,51 / 15,41 (0,36) | +5,41 | 15% | 13,8 (9%) | 0,487 | 0,27 |
+| S2, 2.500.000 | A (40 / 70) | 14,06 / 11,33 (1,24) | +99,80 | 2% | 5,1 (4%) | 0,657 | 0,02 |
+| | B (36 / 30) | 6,67 / 5,94 (1,12) | +21,94 | 5% | 5,3 (2%) | 0,727 | 0,01 |
+| | C (36 / 70) | 15,13 / 10,23 (1,48) | +110,83 | 1% | 4,0 (3%) | 0,606 | 0,01 |
+| S2, 3.000.000 | A (40 / 70) | 5,85 / 11,33 (0,52) | +9,86 | 12% | 25,2 (3%) | 0,518 | 0,04 |
+| | B (7 / 30) | 5,99 / 6,03 (0,99) | +12,74 | 5% | 8,5 (1%) | 0,663 | 0,01 |
+| | C (7 / 70) | 13,11 / 14,64 (0,90) | +87,95 | 2% | 9,8 (1%) | 0,656 | 0,01 |
+| S3, 3.000.000 | A (40 / 70) | 1,96 / 11,33 (0,17) | −29,92 | 65% | 57,4 (3%) | 0,545 | 0,20 |
+| | B (3 / 24) | 5,16 / 3,58 (1,44) | +2,24 | 23% | 21,0 (9%) | 0,644 | 0,35 |
+| | C (3 / 70) | 13,47 / 15,74 (0,86) | +82,93 | 12% | 24,7 (4%) | 0,623 | 0,26 |
+| S4, 3.000.000 | A (40 / 70) | 1,51 / 11,33 (0,13) | −29,55 | 45% | 46,9 (5%) | 0,484 | 0,09 |
+| | B (7 / 28) | 2,54 / 4,91 (0,52) | −19,09 | 29% | 30,6 (15%) | 0,484 | 0,11 |
+| | C (7 / 70) | 6,27 / 14,69 (0,43) | +16,71 | 18% | 31,6 (8%) | 0,541 | 0,14 |
+| S5, 3.000.000 | A (40 / 70) | 2,00 / 11,33 (0,18) | −23,39 | 38% | 38,8 (9%) | 0,611 | 0,14 |
+| | B (7 / 31) | 2,45 / 6,65 (0,37) | −21,33 | 26% | 29,6 (25%) | 0,570 | 0,07 |
+| | C (7 / 70) | 5,81 / 17,96 (0,32) | +9,98 | 18% | 31,8 (13%) | 0,636 | 0,08 |
+
+Las referencias, en los mismos mundos: el recolector no se muere nunca; su balance es 72,23 en A, de −4,46 (S3: 3
+árboles y 24 manzanas) a 26,06 en B y de 61 a 139 en C. El talador corta 7,52 árboles en A, de 0,34 a 2,10 en B (7,34
+en S2 en el 2.500.000, con 36 árboles), y nunca se muere. El azar come de 0,11 a 0,32, pierde de 35 a 38 y se muere del
+38 al 48% en todos los mundos.
+
+- **Del mapa del examen al de su foto, mejoran en las cinco semillas,** frente a su recolector: en A, de 0,13 a 0,52; en
+  C (cambian solo los árboles), de 0,32 a 0,90; en B, de 0,37 a 1,44.
+- **S2 y S3: en su mapa, son el recolector** (0,99 y 1,44 en B; 0,90 y 0,86 en C), y en A, 0,52 y 0,17. Para ellas, lo
+  que falla en el examen es el mapa.
+- **S1, S4 y S5: en su mapa mejoran, pero quedan entre un tercio y la mitad del recolector** (de 0,32 a 0,52), con
+  balance negativo en B. El mapa es una parte; la otra, que solos comen poco aun en su mundo.
+- **En el mapa del examen golpean mucho, y sin el hacha:** de 24 a 57 golpes por 1.000 ticks vividos (S2 en el
+  2.500.000, 5), del 91 al 97% sin el hacha (la agarran en el 5 al 13% de los episodios). En la corrida dan de 4 a 8 por
+  1.000 ticks, del 21 al 71% con el hacha. En A, los golpes les cuestan de 12 a 29 de energía por 1.000 ticks vividos: en
+  S1, S3, S4 y S5, de la mitad a tres cuartos del déficit (sin los golpes, su balance seguiría de −6 a −11 por 1.000 ticks
+  vividos). Con menos árboles golpean menos: en B y C, de 4 a 32.
+
+**c. La semilla 2, del examen del 2.500.000 al del 3.000.000** (las filas de su `examen.csv`, y a y b con las dos fotos):
+
+| | 2.500.000 | 3.000.000 |
+|---|---|---|
+| Manzanas por 1.000 ticks | 14,06 | 5,85 |
+| De los que no se mueren | 14,38 | 6,46 |
+| Mueren | 6 de 256 (2%) | 30 de 256 (12%) |
+| Golpes por 1.000 ticks vividos | 5,06 | 25,17 |
+| Agarran el hacha | 28% | 7% |
+| Precisión (golpes con el hacha) | 0,509 (116) | 0,338 (317) |
+| Giro | 0,657 | 0,518 |
+| Balance | +99,80 | +9,86 |
+| En la corrida (a): manzanas de árboles · golpes · cortes por 1.000 ticks | 15% · 4,20 · 0,23 | 25% · 7,33 · 0,40 |
+| Frente al recolector en A / B / C (b) | 1,24 / 1,12 / 1,48 | 0,52 / 0,99 / 0,90 |
+
+- **La caída no es morirse antes:** los que no se mueren también comen menos (de 14,38 a 6,46), y las muertes pasan del 2
+  al 12%. Golpean 5 veces más (de 5,06 a 25,17 por 1.000 ticks vividos) y agarran menos el hacha (del 28 al 7%).
+- **En la corrida, entre las dos fotos, la población se puso a talar:** las manzanas de árboles, del 15 al 25%; los
+  golpes, de 4,20 a 7,33 por 1.000 ticks. Son las dos cosas que se habían escrito: el cambio de la corrida coincide con la
+  caída del examen, y en el examen del 3.000.000 golpean más y se mueren más. En su mapa, los cerebros del 3.000.000
+  siguen siendo el recolector (0,99 en B).
+
+### El diagnóstico
+
+- **a. En la corrida se comen todo lo que aparece, y recolectan:** del 69 al 75% de lo que comen apareció solo. Talar
+  suma del 25 al 31%, y es de la población (la mitad de los cortes, con 2 o 3 golpeadores), no de cada uno. Lo que come
+  cada uno lo fija la comida que aparece y cuántos son (de 9,4 a 9,5 por 1.000 ticks en las 6 fotos), no lo bien que
+  busca.
+- **b. El examen falla por dos cosas.** El mapa: las cinco mejoran en el suyo, y S2 y S3 llegan al recolector; con un
+  mecanismo medido, golpear cerca de los árboles sin el hacha, que en un mapa de 40 árboles es todo el tiempo. Y, en S1,
+  S4 y S5, que solos comen poco aun en su mapa.
+- **c. En S2, el examen cayó cuando la corrida se puso a talar:** golpean 5 veces más y comen menos estando vivos, y en
+  su mapa siguen siendo el recolector.
+- **¿Mide el examen lo que aprende la corrida? En parte, no.** El examen pide comer y talar solos en un mapa de 40 árboles
+  con 70 manzanas que esperan. La corrida entrena en un mapa de 3 a 11 árboles, con ~220 agentes, donde cada manzana se
+  la come el que está cerca a los ~15 ticks de aparecer. Lo que falla en el examen es de verdad (golpean sin el hacha,
+  comen menos que el recolector), pero es la generalización a un mundo que la corrida ya no tiene.
+
+### La propuesta y lo que decidió Fer
+
+Se le presentaron a Fer tres caminos, con sus contras:
+1. **PPO como está** (la recomendada): el mismo mundo, el mismo examen y los mismos criterios (decisión 23), y en la
+   lectura de PPO, sin criterio, el examen en el mapa de su propia foto (el mundo B), para comparar a los dos aprendices
+   en los dos mapas. Si PPO también se adapta al mapa talado, el techo es del mundo, y el cambio va en la fase 4. Contra:
+   es probable que PPO choque con lo mismo.
+2. **Cambiar el mundo antes de PPO,** para que la corrida entrene en un mundo parecido al del examen, y repetir la tanda.
+   Contras: se sale del orden de las fases (decisión 21), y el cambio hay que diseñarlo.
+3. **Cambiar el examen o los criterios,** para examinar en el mapa de la corrida. Contras: mueve el criterio después de
+   ver el resultado, y ese mapa cambia según la semilla y el tick.
+
+**Fer eligió la 1 el 2026-11-29** (la decisión 26 del spec). La rama de la fase 2 no cambia: comer y talar, "No
+aprendido" ([#eco-evolucion](#eco-evolucion)). Lo que el diagnóstico deja para la fase 4, en [mejoras
+futuras](../product/mejoras_futuras.md#aparecido-en-el-diagnóstico-de-la-evolución--2026-11-28).
+
+<details>
+<summary>SHA-256 de los CSV del diagnóstico (results/eco_diag/, desde 109d163)</summary>
+
+| Archivo | Filas | SHA-256 |
+|---|---|---|
+| `a_agentes.csv` | 10.062 | `9a924c1863671629e8a53c58897573aa0b332b087983d45994489fca79d085cb` |
+| `a_resumen.csv` | 6 | `d2afaecad9174475a64cfc639af8a8271954899edc06a442ca6dd40655d8b9ff` |
+| `b_episodios.csv` | 18.432 | `7d0eb4d5ee0ab0820b29530c096cb479c7deb5c936e969bf19d8c5e889386b5b` |
+| `b_resumen.csv` | 72 | `286f4ecd0e1e742bda38cf8efafb542d6deb653358e92ef606ee58e8f31b1319` |
+| `c_resumen.csv` | 2 | `113be87ebbdecde86c247cddfadf44e1fbd6778d7d0361bf5575f5fcd8548c96` |
 
 </details>

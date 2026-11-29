@@ -5,6 +5,22 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-037 — 2026-11-28 — Un examen en el mundo del comienzo mide otro mundo si la población transforma el suyo
+
+**Qué pasó.** En Un ecosistema que aprenda solo, el examen de cerebros congelados se fijó solo y en el mapa del comienzo
+(40 árboles y 70 manzanas), para que medir no dependiera de la competencia (LEC-022). La corrida no se quedó en ese
+mundo: la población taló el mapa hasta dejar de 3 a 11 árboles, con ~220 agentes que se comen cada manzana a los ~15
+ticks de aparecer. La tanda dio comer y talar no aprendidos, y el diagnóstico de la sesión 5 midió por qué: en el mapa
+de su propia foto, dos de cinco semillas igualan al recolector; en el del examen, golpean sin el hacha cerca de los
+árboles y comen poco. Se vio después de la tanda. El mapa talado ya estaba en la corrida del chequeo e (de 16 a 21
+árboles en pie de 40 desde el tick 100.000) y en los `arboles_en_pie` de cada `corrida.csv`, pero nadie lo comparó con
+el mapa del examen.
+
+**Regla.** Si la población cambia el mundo en que entrena (lo tala, lo agota o lo llena), el examen en el mundo del
+comienzo mide la generalización a un mundo que ya no ven. Antes de fijar dónde se examina, se mira cómo queda el mundo
+de la corrida, y la lectura informa también el examen en el mapa de la corrida (el de su foto), sin criterio. Aplicada en
+[`OPERACIONES.md`](OPERACIONES.md) § Medir y en la decisión 26 del spec.
+
 ## LEC-036 — 2026-11-28 — En Windows, reemplazar un archivo abierto falla: el que escribe espera al que lee
 
 **Qué pasó.** En la sesión 1 de Un ecosistema que aprenda solo, la foto de la corrida se escribió en un temporal y se

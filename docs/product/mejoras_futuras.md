@@ -312,3 +312,19 @@ Lo que quedó afuera al diseñarlo, como candidato para después de la prueba ch
   0.68.1, torch 2.9.0+cpu, que `requirements.txt` todavía no lista); después, instalar esas versiones y correr
   `test_humo` y el control del núcleo nuevo (`ecosistema.py --semilla 1 --ticks 20000 --sin-examen` da `be67aaea…`). No
   mientras ande una tanda: las corridas usan ese `python.exe`.
+
+## Aparecido en el diagnóstico de la evolución — 2026-11-28
+
+Candidatas para la fase 4 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), si PPO tampoco
+pasa (decisión 26), de a un cambio por vez. Lo medido, en [AnalisisQA](../qa/AnalisisQA.md#eco-diagnostico).
+
+- [ ] **Que la corrida entrene en un mundo parecido al del examen.** La población tala el mapa hasta dejar de 3 a 11
+  árboles de 40, y la evolución se adapta a ese mapa: en el de su foto, S2 y S3 igualan al recolector; en el del examen,
+  con 40 árboles, quedan de 0,13 a 0,52 de él. Ahí golpean cerca de los árboles sin el hacha (del 91 al 97% de sus
+  golpes), algo que en un mapa talado casi no les cuesta. A pensar: que los árboles cortados vuelvan antes o en su
+  lugar, o que el mapa no se pueda talar entero.
+- [ ] **Que buscar la comida pague en la corrida.** Se comen todo lo que aparece, cada manzana dura del orden de 15 ticks
+  y lo que come cada uno lo fija la comida que aparece sobre los que son (de 9,4 a 9,5 manzanas por 1.000 ticks en las 6
+  fotos, coman bien o mal solos): la corrida premia estar cerca cuando aparece, no buscar. S1, S4 y S5 comen solos entre
+  un tercio y la mitad que el recolector, aun en el mapa de su foto. A pensar: menos agentes por manzana (un techo más
+  bajo), o manzanas que esperen.
