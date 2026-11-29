@@ -297,3 +297,18 @@ Lo que quedó afuera al diseñarlo, como candidato para después de la prueba ch
   (LEC-019). Candidata si PPO queda cerca y el tamaño parece el freno.
 - [ ] **Las manzanas bajo los árboles** (la ecología del ítem 7 del BACKLOG): en el núcleo nuevo, después de la prueba
   chica. Talar daría un montón de una vez, pero se perdería la fuente hasta que el árbol rebrote.
+
+## Aparecido al ejecutar Un ecosistema que aprenda solo — 2026-11-28
+
+- [ ] **Recrear el `.venv`, que quedó con la ruta de la carpeta vieja del proyecto.** Se creó cuando el proyecto vivía en
+  `C:\Fer\UCEMA\3° AÑO\Inteligencia Artificial\EcosistemaEvolutivo\`. `.venv/Scripts/python.exe` anda (lee su
+  `pyvenv.cfg`), pero los scripts guardaron la ruta vieja: `activate` no ponía el entorno en el PATH, y en una terminal
+  MSYS2 con `(.venv)` en el prompt, `python` era el de la Store (numpy sin numba: `ModuleNotFoundError: No module named
+  'numba'` al abrir el visor). Arreglado a mano el 2026-11-28, fuera de git: la línea 38 de `.venv/Scripts/activate`
+  pasó a `VIRTUAL_ENV="/c/Fer/EcosistemaEvolutivo/.venv"`. Siguen con la ruta vieja `activate.bat` y los `.exe` de
+  `.venv/Scripts` (`pip.exe`, `f2py.exe`, `torchrun.exe` y otros); mientras tanto, `python -m pip`. **Con cuidado al
+  recrearlo:** `requirements.txt` pide `numpy>=1.24.0`, así que un entorno nuevo traería otra versión, y con otro numpy
+  pueden cambiar los CSV de v1 (`test_humo`, byte a byte). Antes, `pip freeze` del entorno de hoy (numpy 2.3.4, numba
+  0.68.1, torch 2.9.0+cpu, que `requirements.txt` todavía no lista); después, instalar esas versiones y correr
+  `test_humo` y el control del núcleo nuevo (`ecosistema.py --semilla 1 --ticks 20000 --sin-examen` da `be67aaea…`). No
+  mientras ande una tanda: las corridas usan ese `python.exe`.

@@ -7839,3 +7839,195 @@ abierto de verdad.
 
 **El control** del código nuevo (`Mundo.desde_foto`, `leer_foto`, el reintento y los números del visor en
 `ParametrosEco`): `--semilla 1 --ticks 20000 --sin-examen` da `be67aaea…`, el de la sesión 1.
+
+---
+
+<a id="eco-evolucion"></a>
+## La evolución en el núcleo nuevo: la tanda de 10 contra su línea base (2026-11-28, ECO-09 y ECO-10)
+
+**La pregunta** (la fase 2 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), la prueba
+chica): ¿aprenden a comer y a talar por evolución, contra el mismo ecosistema sin herencia? Cualquier rama es un
+resultado válido (LEC-034). Si una no es "aprendido", el diagnóstico de dónde se traba va en la sesión siguiente, sin
+cambiar la simulación, y después se hace PPO igual (decisión 23).
+
+**El criterio, escrito antes de lanzar la tanda.** Es el de "Los criterios" del spec (decisiones 15 y 16); los números
+viven en `src/eco/parametros.py` (`criterio_*`). Se lee en los exámenes de los ticks 2.800.000, 2.900.000 y 3.000.000,
+juntos: por semilla, hasta 768 episodios de cada corrida (3 × 64 cerebros × 4 mapas; la línea base, con ~20 vivos,
+examina los que haya). Cada comparación es contra la línea base de la misma semilla, y las dos condiciones de cada
+criterio se cuentan por separado: no tienen que cumplirse en las mismas semillas. "4 de 5" sale por azar el 19% de las
+veces, y los mínimos son la protección (LEC-018).
+
+**Comer aprendido** (decisión 15):
+1. en 4 de 5 semillas, `examen_manzanas` es al menos el doble que el de la línea base (`criterio_manzanas_veces`, 2,0) y
+   al menos 6,0 por 1.000 ticks (`criterio_manzanas_min`: el 53% del recolector, que dio 11,33; el azar da de 0,16 a
+   0,29);
+2. la medida independiente, en 4 de 5 semillas: `examen_giro` es al menos 0,50 (`criterio_giro`) y mayor que el de la
+   línea base (el azar da de 0,13 a 0,16). Una semilla cuenta si cada una de sus dos corridas tiene al menos 500 ticks con
+   una manzana a un costado en esos 3 exámenes (`criterio_costado_min`; LEC-024 y LEC-032); si no, no cumple.
+
+| Resultado | Rama |
+|---|---|
+| 1 y 2 | **Comer aprendido.** |
+| 1 sin 2 | No aprendido: come más sin ir a buscar la comida (lo que pasó en v1). |
+| 2 sin 1 | No aprendido: gira hacia la comida, pero no come lo pedido. |
+| Ni 1 ni 2 | No aprendido. |
+
+**Talar aprendido** (decisión 16):
+1. en 4 de 5 semillas, `examen_arboles` es mayor que el de la línea base y al menos 1,0 por 1.000 ticks
+   (`criterio_arboles_min`; el talador da 7,52);
+2. la condicional, en 4 de 5 semillas: `examen_precision` es al menos 0,50 (`criterio_precision`), con al menos 30 golpes
+   con el hacha en esos 3 exámenes de la corrida que aprende (`criterio_golpes_hacha_min`; si no, no cumple). Contra un
+   número fijo y no contra la línea base, que casi no tiene el hacha (LEC-024). Golpea siempre da 0,371; el talador,
+   0,9999.
+
+| Resultado | Rama |
+|---|---|
+| 1 y 2 | **Talar aprendido.** |
+| 1 sin 2 | No aprendido: tala golpeando en todos lados (lo de v1, LEC-034). |
+| 2 sin 1 | No aprendido: golpea bien, pero tala poco. |
+| Ni 1 ni 2 | No aprendido. |
+
+**Se informa, sin criterio:** la población, los nacimientos, los inmigrantes y las muertes por causa, la energía, los
+árboles cortados en la corrida, `examen_hacha` y el tick en que agarran el hacha, `examen_balance` y la curva de los 31
+exámenes por semilla.
+
+**La tanda.** Desde `main` en `3584bf2` (el commit de la sesión 3), sin tocar `src/eco/` mientras anda: 10 corridas a la
+vez (no más, LEC-017) de 3.000.000 de ticks, las semillas 1 a 5 con herencia y sin herencia.
+
+| Qué | Cómo |
+|---|---|
+| El script | `results/eco_tanda_f2/tanda.sh` (fuera de git), lanzado con `bash results/eco_tanda_f2/tanda.sh` en segundo plano |
+| Cada corrida | `.venv/Scripts/python.exe -u ecosistema.py --semilla S` y lo mismo con `--sin-herencia`, S de 1 a 5, sin `--salida` |
+| Las carpetas | `results/eco_s<S>_evolucion/` y `results/eco_s<S>_evolucion_sin_herencia/`. Las de la semilla 1 pisan el par del chequeo e corrido otra vez en la sesión 3, que dio los SHA-256 de `eco_e_con/` y `eco_e_sin/` (#eco-calibracion) |
+| La salida de cada una | `results/eco_tanda_f2/<carpeta>.out` |
+| El fin | `results/eco_tanda_f2/fin.txt`: cuántos `log.txt` dicen `Fin: 3000000 ticks` (el `wait` da 0 aunque una se caiga, LEC-017) |
+| La lectura | `python mediciones/analizar_eco.py`: las semillas 1 a 5, cada `eco_s<S>_evolucion` contra su `eco_s<S>_evolucion_sin_herencia` |
+
+### Lo que dio
+
+La tanda anduvo de las 21:22:55 a las 21:56:51: **34 min** (el spec estimaba de 1 h 30 a 2 h). `fin.txt`: 10 de 10, cada
+`corrida.csv` con sus 31 filas. Las corridas con herencia tardaron de 1.363 a 2.035 s; las sin herencia, ~450 s. Los
+primeros 300.000 ticks de la semilla 1 con herencia dan, byte a byte, las filas del chequeo e (`eco_e_con/`: las 4 de
+`corrida.csv` y los 1.024 episodios de `examen.csv`).
+
+**La lectura** (`analizar_eco.py`, los exámenes de 2.800.000, 2.900.000 y 3.000.000; la línea base examina 20 cerebros, no
+64: 240 episodios contra 768). Todas las corridas pasan los 500 ticks con una manzana a un costado.
+
+| S | Manzanas: tanda / base | Giro (costado): tanda / base | Árboles: tanda / base | Precisión (golpes con el hacha) | Comer 1 | Comer 2 | Talar 1 | Talar 2 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2,75 / 0,27 | 0,491 (441.582) / 0,162 (231.920) | 0,14 / 0,00 | 0,593 (1.216) | no | no | no | sí |
+| 2 | 6,55 / 0,30 | 0,626 (422.887) / 0,103 (217.292) | 0,04 / 0,00 | 0,519 (570) | sí | sí | no | sí |
+| 3 | 2,90 / 0,28 | 0,548 (539.824) / 0,117 (215.617) | 0,35 / 0,00 | 0,661 (2.494) | no | sí | no | sí |
+| 4 | 1,79 / 0,29 | 0,424 (536.633) / 0,146 (238.639) | 0,12 / 0,00 | 0,279 (2.236) | no | no | no | no |
+| 5 | 2,40 / 0,25 | 0,602 (599.117) / 0,114 (258.280) | 0,12 / 0,00 | 0,163 (3.980) | no | sí | no | no |
+
+- **Comer: la condición 1 en 1 de 5 y la 2 en 3 de 5 → ni 1 ni 2 → No aprendido** (ECO-09). Comen de 6 a 22 veces lo
+  de la línea base, pero solo la semilla 2 llega al mínimo de 6,0. Giran hacia la manzana de 0,42 a 0,63 (la línea base,
+  de 0,10 a 0,16): tres semillas pasan el 0,50.
+- **Talar: la condición 1 en 0 de 5 y la 2 en 3 de 5 → ni 1 ni 2 → No aprendido** (ECO-10). Ninguna semilla llega a un
+  árbol por 1.000 ticks (de 0,04 a 0,35; el talador, 7,52), aunque la línea base no tala nada. Las semillas 1 a 3
+  aciertan más de la mitad de los golpes con el hacha.
+
+**Se informa, sin criterio** (las cuentas, de la corrida entera; `examen_hacha`, `examen_balance` y las muertes en el
+examen, de sus 3 últimos exámenes):
+
+| S | Brazo | Vivos al final | Nacimientos | Inmigrantes | Muertes: hambre / vejez | Energía al final | Árboles cortados | Con el hacha al final | `examen_hacha` | `examen_balance` | En el examen, mueren |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | con herencia | 204 | 220.372 | 452 | 8.658 / 212.062 | 80,7 | 304.861 | 65 | 0,125 | −22,20 | 215 de 768 (28%) |
+| 1 | sin herencia | 20 | 456 | 36.440 | 33.549 / 3.427 | 26,3 | 69 | 2 | 0,008 | −37,88 | 115 de 240 (48%) |
+| 2 | con herencia | 212 | 139.923 | 7.198 | 8.930 / 138.079 | 83,0 | 51.655 | 80 | 0,079 | +17,69 | 89 de 768 (12%) |
+| 2 | sin herencia | 20 | 472 | 36.699 | 33.882 / 3.369 | 29,4 | 125 | 0 | 0,004 | −36,24 | 114 de 240 (48%) |
+| 3 | con herencia | 235 | 210.871 | 2.464 | 6.651 / 206.549 | 85,5 | 295.974 | 157 | 0,073 | −21,97 | 534 de 768 (70%) |
+| 3 | sin herencia | 20 | 457 | 36.410 | 33.496 / 3.451 | 40,3 | 69 | 0 | 0,000 | −36,94 | 113 de 240 (47%) |
+| 4 | con herencia | 236 | 114.697 | 17.976 | 19.333 / 113.204 | 83,6 | 160.987 | 134 | 0,092 | −27,86 | 386 de 768 (50%) |
+| 4 | sin herencia | 20 | 530 | 36.557 | 33.772 / 3.395 | 22,3 | 144 | 0 | 0,004 | −33,40 | 93 de 240 (39%) |
+| 5 | con herencia | 226 | 189.575 | 3.769 | 7.909 / 185.309 | 83,6 | 224.035 | 96 | 0,117 | −18,37 | 241 de 768 (31%) |
+| 5 | sin herencia | 20 | 457 | 36.660 | 33.767 / 3.430 | 34,1 | 115 | 0 | 0,013 | −35,09 | 100 de 240 (42%) |
+
+**La curva de los 31 exámenes, con herencia** (`examen_manzanas` / `examen_giro` / `examen_arboles` · los vivos en la
+corrida en ese tick). La línea base queda en el azar en los 30 exámenes después del 0, en las 5 semillas: manzanas de
+0,15 a 0,74, giro de 0,04 a 0,26 y árboles de 0 a 0,04, con 20 vivos.
+
+<details>
+<summary>La curva, examen por examen</summary>
+
+| Tick | S1 | S2 | S3 | S4 | S5 |
+|---|---|---|---|---|---|
+| 0 | 0,22 / 0,143 / 0,00 · 100 | 0,19 / 0,150 / 0,00 · 100 | 0,34 / 0,128 / 0,00 · 100 | 0,21 / 0,133 / 0,00 · 100 | 0,27 / 0,145 / 0,00 · 100 |
+| 100.000 | 8,86 / 0,511 / 0,21 · 169 | 0,24 / 0,197 / 0,00 · 20 | 0,42 / 0,129 / 0,00 · 20 | 0,34 / 0,166 / 0,00 · 20 | 0,34 / 0,115 / 0,00 · 20 |
+| 200.000 | 5,56 / 0,600 / 0,03 · 197 | 0,16 / 0,171 / 0,00 · 20 | 0,62 / 0,194 / 0,00 · 20 | 0,20 / 0,157 / 0,00 · 20 | 0,26 / 0,162 / 0,00 · 20 |
+| 300.000 | 6,84 / 0,591 / 0,06 · 207 | 0,17 / 0,187 / 0,00 · 20 | 2,87 / 0,146 / 0,08 · 197 | 0,25 / 0,108 / 0,00 · 20 | 0,45 / 0,124 / 0,00 · 20 |
+| 400.000 | 8,19 / 0,525 / 0,11 · 197 | 0,26 / 0,182 / 0,00 · 20 | 2,32 / 0,466 / 0,11 · 217 | 0,23 / 0,162 / 0,00 · 20 | 4,09 / 0,278 / 0,00 · 158 |
+| 500.000 | 4,34 / 0,566 / 0,12 · 204 | 0,28 / 0,258 / 0,00 · 20 | 2,20 / 0,484 / 0,07 · 221 | 0,17 / 0,112 / 0,00 · 20 | 7,61 / 0,530 / 0,00 · 154 |
+| 600.000 | 4,06 / 0,562 / 0,31 · 216 | 4,11 / 0,314 / 0,05 · 169 | 1,40 / 0,455 / 0,04 · 218 | 0,27 / 0,144 / 0,00 · 20 | 11,82 / 0,479 / 0,00 · 160 |
+| 700.000 | 3,07 / 0,490 / 0,26 · 226 | 7,22 / 0,455 / 0,03 · 190 | 2,28 / 0,568 / 0,06 · 222 | 0,29 / 0,142 / 0,00 · 20 | 12,78 / 0,533 / 0,00 · 163 |
+| 800.000 | 4,34 / 0,415 / 0,38 · 210 | 12,75 / 0,557 / 0,00 · 168 | 3,10 / 0,511 / 0,08 · 227 | 0,28 / 0,116 / 0,00 · 20 | 13,43 / 0,579 / 0,09 · 212 |
+| 900.000 | 3,38 / 0,316 / 0,20 · 231 | 13,22 / 0,579 / 0,00 · 159 | 1,92 / 0,573 / 0,17 · 232 | 0,21 / 0,147 / 0,00 · 20 | 8,73 / 0,587 / 0,14 · 202 |
+| 1.000.000 | 3,61 / 0,387 / 0,30 · 223 | 12,54 / 0,624 / 0,00 · 162 | 2,77 / 0,618 / 0,15 · 221 | 0,23 / 0,111 / 0,00 · 20 | 6,09 / 0,499 / 0,13 · 210 |
+| 1.100.000 | 3,36 / 0,433 / 0,28 · 222 | 9,80 / 0,672 / 0,00 · 154 | 4,87 / 0,623 / 0,22 · 206 | 0,17 / 0,177 / 0,00 · 20 | 3,19 / 0,368 / 0,04 · 208 |
+| 1.200.000 | 4,88 / 0,393 / 0,50 · 223 | 9,60 / 0,625 / 0,00 · 164 | 3,25 / 0,624 / 0,06 · 229 | 0,21 / 0,151 / 0,00 · 20 | 2,59 / 0,428 / 0,11 · 224 |
+| 1.300.000 | 6,91 / 0,370 / 0,88 · 226 | 12,47 / 0,647 / 0,00 · 150 | 1,65 / 0,637 / 0,06 · 232 | 0,25 / 0,129 / 0,00 · 20 | 2,34 / 0,486 / 0,10 · 215 |
+| 1.400.000 | 4,68 / 0,392 / 0,55 · 236 | 10,75 / 0,619 / 0,00 · 165 | 1,57 / 0,551 / 0,11 · 228 | 0,26 / 0,140 / 0,00 · 20 | 2,32 / 0,416 / 0,07 · 225 |
+| 1.500.000 | 6,05 / 0,403 / 0,62 · 213 | 12,51 / 0,653 / 0,00 · 162 | 2,12 / 0,551 / 0,22 · 231 | 4,16 / 0,317 / 0,06 · 171 | 3,24 / 0,391 / 0,08 · 217 |
+| 1.600.000 | 6,55 / 0,396 / 0,66 · 229 | 9,88 / 0,730 / 0,00 · 165 | 1,80 / 0,550 / 0,12 · 230 | 4,59 / 0,402 / 0,43 · 227 | 5,23 / 0,520 / 0,20 · 220 |
+| 1.700.000 | 5,91 / 0,399 / 0,57 · 234 | 10,66 / 0,630 / 0,00 · 165 | 3,28 / 0,601 / 0,21 · 233 | 3,09 / 0,555 / 0,21 · 225 | 4,08 / 0,428 / 0,12 · 224 |
+| 1.800.000 | 5,77 / 0,402 / 0,52 · 227 | 8,99 / 0,616 / 0,00 · 155 | 2,65 / 0,589 / 0,21 · 234 | 3,67 / 0,526 / 0,25 · 214 | 2,36 / 0,467 / 0,08 · 207 |
+| 1.900.000 | 8,42 / 0,446 / 0,47 · 210 | 8,02 / 0,555 / 0,00 · 162 | 3,49 / 0,531 / 0,43 · 230 | 2,04 / 0,521 / 0,17 · 225 | 2,04 / 0,326 / 0,08 · 223 |
+| 2.000.000 | 5,35 / 0,454 / 0,34 · 224 | 8,49 / 0,587 / 0,00 · 162 | 4,08 / 0,546 / 0,17 · 215 | 3,34 / 0,534 / 0,22 · 221 | 4,30 / 0,389 / 0,15 · 215 |
+| 2.100.000 | 3,98 / 0,399 / 0,33 · 220 | 13,50 / 0,650 / 0,00 · 162 | 2,32 / 0,566 / 0,09 · 235 | 1,77 / 0,549 / 0,10 · 226 | 2,65 / 0,345 / 0,09 · 218 |
+| 2.200.000 | 4,09 / 0,330 / 0,29 · 235 | 14,24 / 0,657 / 0,00 · 168 | 2,55 / 0,562 / 0,29 · 233 | 0,92 / 0,525 / 0,02 · 227 | 4,12 / 0,410 / 0,09 · 220 |
+| 2.300.000 | 3,26 / 0,239 / 0,16 · 225 | 12,50 / 0,704 / 0,00 · 165 | 3,03 / 0,482 / 0,34 · 214 | 1,96 / 0,476 / 0,17 · 227 | 3,70 / 0,530 / 0,25 · 227 |
+| 2.400.000 | 2,89 / 0,379 / 0,11 · 214 | 14,35 / 0,679 / 0,00 · 159 | 3,11 / 0,528 / 0,41 · 238 | 2,95 / 0,464 / 0,15 · 228 | 2,51 / 0,529 / 0,13 · 223 |
+| 2.500.000 | 2,95 / 0,570 / 0,13 · 231 | 14,06 / 0,657 / 0,02 · 178 | 4,05 / 0,521 / 0,56 · 221 | 1,12 / 0,448 / 0,04 · 226 | 2,09 / 0,589 / 0,08 · 220 |
+| 2.600.000 | 2,67 / 0,516 / 0,14 · 217 | 5,32 / 0,644 / 0,07 · 219 | 3,13 / 0,474 / 0,40 · 235 | 1,48 / 0,505 / 0,09 · 231 | 3,71 / 0,571 / 0,21 · 227 |
+| 2.700.000 | 2,91 / 0,492 / 0,20 · 219 | 6,99 / 0,686 / 0,03 · 214 | 2,64 / 0,531 / 0,31 · 233 | 1,55 / 0,498 / 0,13 · 235 | 3,28 / 0,586 / 0,17 · 223 |
+| 2.800.000 | 2,19 / 0,483 / 0,10 · 231 | 6,10 / 0,704 / 0,05 · 208 | 3,19 / 0,556 / 0,40 · 226 | 2,07 / 0,392 / 0,16 · 228 | 3,08 / 0,626 / 0,13 · 222 |
+| 2.900.000 | 3,00 / 0,471 / 0,16 · 213 | 7,69 / 0,664 / 0,04 · 205 | 3,54 / 0,543 / 0,43 · 229 | 1,78 / 0,396 / 0,13 · 225 | 2,12 / 0,568 / 0,10 · 240 |
+| 3.000.000 | 3,04 / 0,523 / 0,15 · 204 | 5,85 / 0,518 / 0,04 · 212 | 1,96 / 0,545 / 0,20 · 235 | 1,51 / 0,484 / 0,09 · 236 | 2,00 / 0,611 / 0,14 · 226 |
+
+</details>
+
+**Lo que se vio, sin criterio** (no es el diagnóstico; lo hace la sesión siguiente, decisión 23):
+- **El despegue llega en cualquier momento.** Con herencia, la población sale de los 20 vivos (los inmigrantes, como
+  en la línea base) antes del tick 100.000 en la semilla 1, entre 200.000 y 300.000 en la 3, entre 300.000 y 400.000 en
+  la 5, entre 500.000 y 600.000 en la 2 y entre 1.400.000 y 1.500.000 en la 4. Después se queda en ~150 a 240 vivos.
+- **En la corrida les va bien.** Al final viven de 204 a 236, con energía de 81 a 86, y mueren casi todos de vejez (en
+  la semilla 1, 212.062 de vejez contra 8.658 de hambre). Las semillas 1, 3 y 4, desde el tramo siguiente al despegue,
+  y la 5 desde el tramo que termina en 900.000 (en los de 400.000 a 700.000, de 49 a 844, y en el de 800.000, 3.653),
+  cortan de 7.500 a 11.600 árboles cada
+  100.000 ticks; la 2 cortó 7.188 en el tramo que termina en 700.000,
+  casi nada hasta el 2.500.000 (de 4 a 1.355 por tramo) y de 6.400 a 8.900 desde el 2.600.000. En los 3 últimos
+  exámenes quedan de 3 a 16 árboles en pie de 40 y de 22 a 43 manzanas en el mapa. La línea base vive de los
+  inmigrantes (~36.500 por corrida) y muere de hambre.
+- **En el examen, no.** Ahí está cada uno solo, con 40 árboles en pie y 70 manzanas, un mundo que la corrida ya no
+  tiene. Comen de 1,8 a 6,6 por 1.000 ticks, pierden energía en 4 de 5 semillas (de −18 a −28; la 2, +17,7) y se mueren
+  en el 12 al 70% de los episodios, aunque arrancan con 100. Agarran el hacha en el 7 al 13% de los episodios; al final
+  de la corrida la tienen de un tercio a dos tercios de los vivos (de 65 de 204 a 157 de 235).
+- **El examen de comer sube y después baja, cuando la corrida empieza a talar en masa.** La semilla 2 llegó a 14,35
+  manzanas en el examen del 2.400.000, más que el recolector (11,33), y la 5 a 13,43 en el del 800.000. Las dos caen
+  cuando la población empieza a cortar: la 2, a entre 5,3 y 7,7 en los 5 últimos exámenes (1.207 árboles cortados en el
+  tramo que termina en 2.500.000 y 6.417 en el siguiente); la 5, a entre 2,0 y 5,2 desde el examen del 1.100.000 (3.653
+  en el tramo que termina en 800.000 y 9.613 en el siguiente). La 1 tala desde el comienzo y comió 8,86 en el examen
+  del 100.000; en los 3 últimos, de 2,2 a 3,0.
+- **Una hipótesis para el diagnóstico, no una conclusión:** lo que evoluciona es vivir en el mundo talado y lleno de la
+  corrida, y el examen los pone en el mundo del comienzo, solos. Con los golpes de cualquiera sumando para talar, un
+  agente puede comer lo que sueltan los árboles que cortan otros, y eso solo no se puede. Que el examen fuera solo era a
+  propósito (LEC-022). El diagnóstico tiene que medir qué deja afuera, sin cambiar la simulación.
+
+<details>
+<summary>SHA-256 de los CSV</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` |
+|---|---|---|
+| `eco_s1_evolucion` | `5378416cd66d5c2db21f7bfc0c1f35af18cfadca5a218de9ed14b8f104c0fa15` | `d62b8b72624b793fbedfe6c13107c13d1df5d42999390345490de21b4cced0b6` |
+| `eco_s1_evolucion_sin_herencia` | `9390aced0772a3e1f9d401315c532a44c7d06a5825e614ff64842dddf855bfa7` | `6a8987fdf5588579a02fa15138e30a1f324c7c12fae74adc1cf839bdbeccb61c` |
+| `eco_s2_evolucion` | `fd3df781ab59ad45c3b75547610362db7c32d8b12bad0a2e7838b02f020c61f3` | `cbd1d83c9d0622d997d75c95849cc000df73ca189a1a72b054a42203d4f5d550` |
+| `eco_s2_evolucion_sin_herencia` | `4313f22387809a992e73d7868fdb30ce9c0b98b91e742c034c3016c732cbc938` | `b8d6eb73e9670797e27944d55352024a5f4125a373dfff0675eb14ac580b1f85` |
+| `eco_s3_evolucion` | `ee580a44fe9731d49d643f78e5c02b590dfc8b6f1aba76ae14bd6d5379ceb883` | `d18e56ce107433f137bf5c490130bd99ec8a6a70320ae9544706c5bd85a0b65f` |
+| `eco_s3_evolucion_sin_herencia` | `a82a03bc487ac88be72a3cafcd255a16c9a521c35d9e2af92b77eab8188f021c` | `2994eeeaad462496b11ba2bb2b127ce17988d26ff257aa8ab8fc9ca5f6602025` |
+| `eco_s4_evolucion` | `ab8e3e01315809d88a20409bc4bdaf0d3840a82c8de763803ec4d8ab714fa01b` | `b52ecd9befe0f0b6fdf4c32a7e6b0b3d439e7f1d81ee18409a28856b91cfbc82` |
+| `eco_s4_evolucion_sin_herencia` | `b572f0ac68827bb8dc5b8f28f7af823d214fde7c17d0ca6783a1ea041937401a` | `5b8616928c8fc633f35a2400fb22d307de46e5d82e78150410a596513c2e7cb4` |
+| `eco_s5_evolucion` | `2fa8ba9b151330ec6a6a666e221279b16fd835d55c9197411e53b5077ac1b302` | `e5bf183ef2745b2baf065c353e4ccd1477e8f3fc3c3e778e5dc722674503dd34` |
+| `eco_s5_evolucion_sin_herencia` | `ffffab6c97e6e029e8d6f4332e9b47a93de8b2c5440f75125c22103985db5d02` | `8efa75f87db33704fc677565ef781104c7df108b4b553dca17310f72fa832ca6` |
+
+</details>

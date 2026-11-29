@@ -1,6 +1,6 @@
 # Spec: Un ecosistema que aprenda solo
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2, y la 1, el visor, en la 3; sigue la fase 2, la evolución); decisiones cerradas con Fer el 2026-11-28 (siete rondas)
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2, la 1, el visor, en la 3, y la tanda de la fase 2 en la 4: comer y talar, no aprendidos; sigue el diagnóstico de la decisión 23); decisiones cerradas con Fer el 2026-11-28 (siete rondas)
 **Prioridad:** Alta — es el ítem 8 del [BACKLOG](../../product/BACKLOG.md), que va antes que el 6 y el 7 (Fer, 2026-11-28)
 **Gate:** Ninguno
 **Bloquea:** el spec del puzzle en el núcleo nuevo (se diseña solo si pasa la prueba chica) y las mecánicas nuevas (ítem 6), que corren sobre el núcleo nuevo
@@ -378,8 +378,9 @@ Las sesiones van en secuencia, con la bitácora de abajo. Al arrancar la primera
 - [x] **El visor:** abre una foto, la sigue, muestra el panel y los rayos del agente elegido (verificado en el log,
       LEC-004). Sesión 3: `tests/test_eco_visor.py` y el seguimiento de una corrida en vivo, en
       [AnalisisQA](../../qa/AnalisisQA.md#eco-visor).
-- [ ] **La evolución:** la tanda de 10, leída con los criterios 15 y 16 escritos antes en AnalisisQA, con la rama de
-      cada uno (una de las de "Los criterios") y los SHA-256 de los CSV.
+- [x] **La evolución:** la tanda de 10, leída con los criterios 15 y 16 escritos antes en AnalisisQA, con la rama de
+      cada uno (una de las de "Los criterios") y los SHA-256 de los CSV. Sesión 4: comer y talar, "No aprendido"
+      ([AnalisisQA](../../qa/AnalisisQA.md#eco-evolucion)).
 - [ ] **PPO:** la tanda de 5, leída igual y contra la misma línea base, con su rama y sus SHA-256, y la comparación con
       la evolución.
 - [ ] **Lo que decide Fer,** registrado en el spec y en el BACKLOG.
@@ -665,3 +666,69 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
     población crece hacia 400, más) y una sin herencia ~5,5 min (32 s); las 10 a la vez en 6 núcleos, el spec estimaba
     de 1 h 30 a 2 h. En la línea base, con 20 vivos, el examen toma los 20 (`examen_cerebros`), no 64: `examen.csv`
     tiene menos filas, y está previsto.
+
+### Sesión 4 — 2026-11-28 — Fase 2, la tanda de la evolución
+
+- **Hecho:**
+  - el criterio, en [AnalisisQA](../../qa/AnalisisQA.md#eco-evolucion), escrito antes de lanzar: los criterios 15 y 16
+    con sus números (`criterio_*`), las ramas, el commit de la tanda (`3584bf2`), las carpetas y los comandos;
+  - la tanda: 10 corridas de 3.000.000 de ticks a la vez (las semillas 1 a 5, con y sin herencia), lanzadas con
+    `results/eco_tanda_f2/tanda.sh` (fuera de git). Tardó **34 min** (de las 21:22:55 a las 21:56:51): 10 de 10 en
+    `fin.txt`, cada `corrida.csv` con 31 filas. Los primeros 300.000 ticks de la semilla 1 dan, byte a byte, las filas
+    del chequeo e (`eco_e_con/`);
+  - la lectura con `mediciones/analizar_eco.py` y, en AnalisisQA, la tabla por semilla, las ramas, lo que se informa sin
+    criterio, la curva de los 31 exámenes y los SHA-256 de los 20 CSV. Las tablas salieron de un script descartable
+    sobre los CSV (LEC-016);
+  - fuera del spec: el `.venv` guardaba en sus scripts la ruta de la carpeta vieja del proyecto, y en la terminal MSYS2
+    de Fer `python` era el de la Store (sin numba: el visor no abría). Fer pidió arreglar a mano la línea 38 de
+    `.venv/Scripts/activate` (fuera de git); el resto, en [mejoras futuras](../../product/mejoras_futuras.md).
+- **El resultado:** **comer, no aprendido** (la condición 1 en 1 de 5 semillas y la 2 en 3 de 5) y **talar, no
+  aprendido** (la 1 en 0 de 5 y la 2 en 3 de 5). Comen de 6 a 22 veces lo de la línea base, pero solo la semilla 2 llega
+  al mínimo de 6,0; giran hacia la manzana de 0,42 a 0,63 (la línea base, de 0,10 a 0,16); ninguna tala un árbol por
+  1.000 ticks en el examen (de 0,04 a 0,35).
+- **Lo que se vio, sin criterio** (el detalle, en AnalisisQA): la población con herencia despega de los 20 vivos en
+  cualquier momento (de antes del tick 100.000 en la semilla 1 a cerca del 1.500.000 en la 4), y después **en la corrida
+  le va bien**: ~220 vivos, que mueren casi todos de vejez y talan el mapa (al final quedan de 3 a 16 árboles en pie de
+  40 y de 22 a 43 manzanas). **En el examen, no:** solos, con 40 árboles y 70 manzanas, comen de 1,8 a 6,6, pierden
+  energía en 4 de 5 semillas y se mueren del 12 al 70% de los episodios. El examen de comer subió (la semilla 2 llegó a
+  14,35, más que el recolector) y bajó cuando la población empezó a talar en masa. La hipótesis, para el diagnóstico:
+  lo que evoluciona es vivir en el mundo talado y lleno de la corrida, y el examen mide el mundo del comienzo, solos.
+- **Estados:** el DoD de la evolución, ✅. ECO-09 y ECO-10, ✅: la tanda leída con el criterio escrito antes, y las
+  ramas son de las de "Los criterios" (LEC-034: cualquier rama vale). ECO-01: v1 no se tocó (`git diff` sin archivos de
+  v1). No cambió código: la suite es la de la sesión 3.
+- **Desvíos del spec:** ninguno en la simulación ni en los criterios. El tiempo: 34 min contra 1 h 30 a 2 h estimados.
+  Las corridas sin herencia tardaron ~450 s, y las con herencia, de 1.363 a 2.035 s, porque cuatro de cinco pasaron
+  cientos de miles de ticks en 20 vivos antes de despegar.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la fase 2, sesión 2: el diagnóstico de dónde se traba (decisión 23; "Fases y sesiones"). No cambia
+  la simulación ni los criterios: lee los CSV y las fotos de la tanda.
+  1. Arrancar desde `main` limpio (`git status -sb`) y anotar el commit.
+  2. **Las preguntas, escritas en AnalisisQA antes de medir** (una sección nueva, `<a id="eco-diagnostico">`), cada una
+     con lo que se mide y qué diría cada respuesta:
+     - **a. ¿De qué viven en la corrida los cerebros del final?** Desde `foto_3000000.npz` de cada
+       `results/eco_s<S>_evolucion/` (leída con `corrida.leer_foto`; `Mundo.desde_foto(foto, S)` y `Mundo.paso`, con la semilla S de la corrida como
+       azar del diagnóstico, como el visor), andar 20.000 ticks y medir por agente: las manzanas por 1.000 ticks; de
+       esas, cuántas soltó un árbol (`man_suelta`) y si el que la come dio algún golpe a ese árbol; los golpes y los
+       cortes, con el hacha y sin ella. El `Mundo` no lleva cuentas por agente: el script las saca sin cambiar
+       `src/eco/`, comparando el estado antes y después de cada `paso`. Control: la suma por agente da las cuentas del
+       `Mundo` en esos ticks (`Mundo.cuentas`: los golpes, los golpes en un árbol y los cortes).
+     - **b. ¿Cuánto de lo que pasa en el examen es el mundo talado y cuánto es estar solo?** Los cerebros de esas mismas
+       fotos, con el código del examen, solos, en dos mundos: los mapas del examen (40 árboles y 70 manzanas, la
+       referencia) y mapas con los árboles en pie y las manzanas de la propia foto. Manzanas, giro, árboles, balance y
+       cuántos se mueren, en cada uno.
+     - **c. ¿Qué cambió en la semilla 2 entre el examen del 2.500.000 (14,06 manzanas) y el del 3.000.000 (5,85)?**
+       Las filas de sus `examen.csv` (los golpes, el hacha, las muertes) y los cerebros de `foto_2500000.npz` y
+       `foto_3000000.npz` en la pregunta a.
+  3. El script, en `mediciones/diagnostico_eco.py`: lee las fotos y escribe en `results/eco_diag/`, nunca en las
+     carpetas de la tanda. Control: dos veces con la misma semilla da lo mismo, y los SHA-256 de la tanda (en
+     AnalisisQA) no cambian.
+  4. Lo medido, en AnalisisQA, y con eso una propuesta para Fer. Si el diagnóstico dice que el examen no mide lo que
+     aprende la corrida, cambiar el examen o los criterios es un desvío: lo decide Fer antes de la fase 3 (decisión 24).
+     Si no, sigue la fase 3, PPO, como está (decisión 23).
+  - **Trampas:** `desde_foto` deja `man_suelta` en False para las manzanas de la foto, porque la foto no lo guarda: en
+    la pregunta a, las que ya estaban se cuentan aparte. En la pregunta b, un agente solo no sostiene el mapa talado:
+    con las reglas del mundo, los árboles cortados de la foto vuelven a crecer a los 300 ticks. Antes de medir se escribe
+    si en ese mapa rebrotan o no, y por qué. Las tablas, desde los CSV (LEC-016). En el examen, la línea
+    base toma 20 cerebros y no 64 (está previsto). Una tanda nueva, si hiciera falta, tarda ~35 min con las 10 a la vez.
+    Para el visor desde la terminal de Fer, `.venv/Scripts/python.exe` o el `activate` arreglado.
