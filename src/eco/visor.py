@@ -118,6 +118,9 @@ class Visor:
         self.firma = firma
         self.tick_foto = self.mundo.tick
         self.semilla_corrida = int(foto["semilla"])
+        # Con una foto de PPO, todos con el cerebro compartido, sorteando como en la corrida (Mundo.desde_foto)
+        self.quien = ("PPO" if self.mundo.compartido is not None
+                      else ("con" if self.mundo.herencia else "sin") + " herencia")
         self.eventos = collections.deque(maxlen=self.p.visor_ventana)  # (nacimientos, hambre, vejez) por tick
         self.elegido = None
         self.edad_elegido = 0
@@ -127,7 +130,7 @@ class Visor:
         mismo = os.path.abspath(os.path.dirname(base)) == os.path.abspath(os.path.dirname(self.ruta_foto))
         self.curvas_base = [] if mismo else leer_curvas(base)
         self.eco(f"📸 Foto del tick {numero(self.tick_foto)} ({self.ruta_foto}): {self.mundo.n_vivos} vivos; "
-                 f"la corrida, semilla {self.semilla_corrida}, {'con' if self.mundo.herencia else 'sin'} herencia; "
+                 f"la corrida, semilla {self.semilla_corrida}, {self.quien}; "
                  f"{len(self.curvas)} exámenes en su corrida.csv"
                  + (f" y {len(self.curvas_base)} en la línea base" if self.curvas_base else "")
                  + f". El visor anda con su propio azar (semilla {self.semilla})")
@@ -304,7 +307,7 @@ class Visor:
         renglon("Foto", f"tick {numero(self.tick_foto)}")
         renglon("Ahora", f"tick {numero(m.tick)}")
         renglon("Velocidad", "pausa" if self.pausa else f"×{velocidad}")
-        renglon("Corrida", f"semilla {self.semilla_corrida} · {'con' if m.herencia else 'sin'} herencia")
+        renglon("Corrida", f"semilla {self.semilla_corrida} · {self.quien}")
         renglon("Población", numero(n))
         renglon("Energía promedio", numero(float(m.energia[vivos].mean()) if n else 0.0, 1))
         nacimientos, hambre, vejez = self.ultimos()

@@ -117,7 +117,7 @@ def _jugar_a_mano(manzanas, suelta, ticks=1):
         np.array([NUNCA]), np.ones(1, dtype=np.bool_), np.zeros(1, dtype=np.bool_), vacio_f, vacio_f,
         np.zeros(0, dtype=np.bool_), np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), man_x, man_y,
         man_suelta, len(manzanas), vacio_f, vacio_f, np.random.default_rng(1).random(4096), 0,
-        np.zeros(N_CUENTAS, dtype=np.int64), medidas)
+        np.zeros(N_CUENTAS, dtype=np.int64), medidas, np.zeros((0, 3)))
     assert terminado
     return [(man_x[i], man_y[i], man_suelta[i]) for i in range(n_man)], medidas
 

@@ -78,3 +78,48 @@ def decidir(pesos, entradas, oculta, p):
         girar = 1
     golpear = 1 if y6 > y5 else 0
     return avanzar, girar, golpear
+
+
+@njit(cache=True)
+def _elegir(y, a, b, u):
+    """Sortea en el grupo de salidas de a a b − 1 con softmax: la primera cuya probabilidad acumulada pasa a u."""
+    m = y[a]
+    for k in range(a + 1, b):
+        m = max(m, y[k])
+    total = 0.0
+    for k in range(a, b):
+        total += math.exp(y[k] - m)
+    acumulada = 0.0
+    for k in range(a, b - 1):
+        acumulada += math.exp(y[k] - m) / total
+        if u < acumulada:
+            return k - a
+    return b - 1 - a
+
+
+@njit(cache=True)
+def sortear(pesos, entradas, oculta, salidas, p, u):
+    """Las tres decisiones sorteadas con softmax en cada grupo, como decide PPO (decisión 27), con los uniformes
+    u[0], u[1] y u[2]. `oculta` y `salidas` son arreglos de trabajo de p.oculta y p.salidas."""
+    e = p.rayos * p.tipos + p.entradas_propias
+    o = p.oculta
+    s = p.salidas
+    inicio_b1 = e * o
+    inicio_w2 = inicio_b1 + o
+    inicio_b2 = inicio_w2 + o * s
+    for j in range(o):
+        oculta[j] = pesos[inicio_b1 + j]
+    for i in range(e):
+        xi = entradas[i]
+        if xi != 0.0:
+            base = i * o
+            for j in range(o):
+                oculta[j] += xi * pesos[base + j]
+    for k in range(s):
+        salidas[k] = pesos[inicio_b2 + k]
+    for j in range(o):
+        h = math.tanh(oculta[j])
+        base = inicio_w2 + j * s
+        for k in range(s):
+            salidas[k] += h * pesos[base + k]
+    return _elegir(salidas, 0, 2, u[0]), _elegir(salidas, 2, 5, u[1]) - 1, _elegir(salidas, 5, 7, u[2])

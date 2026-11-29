@@ -8297,3 +8297,64 @@ futuras](../product/mejoras_futuras.md#aparecido-en-el-diagnóstico-de-la-evoluc
 | `c_resumen.csv` | 2 | `113be87ebbdecde86c247cddfadf44e1fbd6778d7d0361bf5575f5fcd8548c96` |
 
 </details>
+
+---
+
+<a id="eco-ppo-codigo"></a>
+## PPO en el núcleo nuevo: el código, el tiempo y cómo se lo examina (2026-11-29, ECO-02, ECO-05 y decisión 27)
+
+**La pregunta** (sesión 6, la fase 3 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md)):
+¿PPO entra al ecosistema sin cambiar la evolución, repite byte a byte, y cuánto tarda una corrida? La tanda y su
+criterio, en la sesión que sigue.
+
+**Cómo entra al tick.** `Mundo.paso` recibe una función que decide, con las entradas ya vistas (`PPO.decidir`: si la
+tanda de 256 ticks está llena, aprende, y después sortea); el kernel deja lo comido y lo gastado de cada uno
+(`Mundo.comido`, `Mundo.gastado`), y `PPO.anotar` saca de ahí la recompensa; `Mundo(..., compartido=True)` da a todos,
+a los hijos y a los inmigrantes el mismo cerebro. Los detalles que el spec no fijaba (lo comido sin el tope de 200,
+float64, el costo del valor y el eps de Adam de SB3), en su tabla "PPO (fase 3)".
+
+| Qué | Cómo | Resultado |
+|-----|------|-----------|
+| La evolución no cambió | Con todo el código nuevo: `--semilla 1 --ticks 20000 --sin-examen` da `be67aaea…`; con el examen, `corrida.csv` `e1a7eb56…` y `examen.csv` `22c841ab…` (los del chequeo g); `--calibrar`, `a446d86b…` | ✅ |
+| numpy sin moverse (ECO-02) | `python -m pip show numpy torch`: numpy 2.3.4, torch 2.9.0; `requirements.txt` lista `torch>=2.9` | ✅ |
+| La reproducibilidad (ECO-05) | Dos corridas de 20.000 ticks con la semilla 1, en dos procesos a la vez, con la tanda del spec (78 actualizaciones) y el examen entero: `corrida.csv` `2e0e31a5…`, `examen.csv` `b025bfbf…` y `examen_mas_alta.csv` `ab5c7730…` en las dos. En la suite, `test_la_misma_semilla_da_los_mismos_csv_byte_a_byte` (1.500 ticks con tandas de 64), con el control que puede fallar: otra semilla da otra corrida, y el cerebro cambió | ✅ |
+| El examen no toca el entrenamiento | Antes de la decisión 27, las mismas dos corridas daban `examen.csv` `ab5c7730…` (con la salida más alta): es el `examen_mas_alta.csv` de después, y las 17 columnas de la corrida son iguales | ✅ |
+| La red de torch | Con la salida más alta decide lo mismo que `cerebro.decidir` con los mismos pesos (20 cerebros × 50 entradas); los pesos van y vuelven exactos | ✅ |
+| La recompensa y los episodios | Un caso armado: el que come con la energía en 200 cobra +1; el que tiene un hijo no paga los 100 en la recompensa; el que muere termina, y el hijo que nace en su lugar empieza otro episodio | ✅ |
+| GAE | Un caso de 3 ticks y 2 lugares, hecho a mano | ✅ |
+| El sorteo | Con 20.000 sorteos, las frecuencias de cada grupo son las del softmax; el examen sorteando repite y es otro que el de la salida más alta; con las salidas × 10⁹, es el mismo | ✅ |
+| La foto | Una sola fila de pesos. `Mundo.desde_foto` se la da a todos y al hijo, y sortean; `muestra_examen` la pone en los lugares del examen; ese cerebro da las filas de `examen.csv` (sorteando) y de `examen_mas_alta.csv` del tick de la foto; el visor la abre ("PPO") | ✅ |
+| La suite | 9 tests nuevos en `tests/test_eco_ppo.py`; `python -m pytest -q`: 360 pasan, en 2 min 58 s. Los dos tests que cargan el diagnóstico ahora lo registran en `sys.modules` (LEC-039) | ✅ |
+
+**El tiempo.** `--aprendiz ppo --semilla 1 --ticks 300000`, desde el código de antes de la decisión 27 (un solo examen),
+sola: **1.194 s**, unos 400 s cada 100.000 ticks con ~250 vivos. Un paso de la actualización (4.096 transiciones, float64,
+un hilo) tarda ~8 ms, y cada tanda tiene ~64: las actualizaciones son más de la mitad del tiempo; decidir con torch en
+cada tick, ~0,8 ms, y el mundo, el resto. El modo determinista de torch no cambia el tiempo. Estimado: una corrida de
+3.000.000 de ticks, ~3,4 h con los dos exámenes; **la tanda de 5 a la vez, de 3,5 a 4,5 h** (el spec estimaba de 2 a 3).
+
+**Lo que apareció: el examen con la salida más alta mide otra política** (LEC-038). En la corrida de 300.000 ticks, a PPO
+le fue bien en la corrida (~250 vivos; 8.437 nacimientos y 10.276 árboles cortados en el último tramo de 100.000, contra
+6.899 y 8.871 de la evolución de la semilla 1) y mal en el examen del spec: de 0,71 a 1,16 manzanas por 1.000 ticks,
+contra 5,56 a 8,86 de la evolución en los mismos ticks. Con un script descartable que juega el examen igual (controlado:
+con la salida más alta da exactamente el examen oficial), el cerebro del tick 300.000:
+
+| Cómo decide en el examen | Manzanas por 1.000 ticks | Giro hacia la manzana | Avanza | No gira | Árboles por 1.000 |
+|---|---|---|---|---|---|
+| La salida más alta (el spec) | 0,81 | 0,18 | 12% de los ticks | 88% | 0,01 |
+| Sorteando, como en la corrida | 7,97 | 0,41 | 43% | 49% | 0,45 |
+
+La entropía de la política estaba en 1,18 (la máxima es 2,48): la salida más alta de cada grupo es una política que PPO
+nunca jugó. **Fer decidió el 2026-11-29 que el criterio se lea con PPO sorteando, y que la salida más alta se informe**
+(la decisión 27 del spec). Las otras opciones eran el examen del spec con el sorteo informado, y el examen del spec solo.
+Con el código nuevo, en la corrida de 20.000 ticks, el examen sorteando da 1,19 manzanas en el tick 0 (el cerebro al
+azar) y 6,64 en el 20.000.
+
+<details>
+<summary>SHA-256 de los CSV de esta sección</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` | `examen_mas_alta.csv` |
+|---|---|---|---|
+| PPO, semilla 1, 20.000 ticks (las dos) | `2e0e31a57bd999f77a97e6849981be47f8cdd99931ba723984b6dd52a56f7fa7` | `b025bfbf551e2cb46a355319cb87dd89234ef94fbc2fe32f247a8b619f147e1e` | `ab5c7730696ff8fff30080307914289daf3aa2612cce48d94efd8f48e298ccff` |
+| PPO, semilla 1, 300.000 ticks, antes de la decisión 27 (`results/eco_ppo_tiempo/`) | `e72bb78973ba31dea0ed11a430f49303c62e798663708ab589b3399f99a5640b` | `730ebd1877a36bf70eeb2d033e9de07a2593ccc01e60c47c8060b34b0faedd0a` | — |
+
+</details>

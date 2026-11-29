@@ -547,13 +547,15 @@ def examinar_en(p, pesos, mapas, politica=POLITICA_RED):
             med[ex.M_TICK_HACHA] = -1
             med[ex.M_ENERGIA] = p.examen_energia
             azar = rng.random(ex.BLOQUE_AZAR)
+            udec = ex.azar_sorteo(p, m, k, politica)  # PPO, sorteando: los mismos uniformes que en el examen
             cursor = 0
             t = 0
             while True:
                 t, n_man, cursor, terminado = ex._jugar(
                     t, p, co, so, grilla, politica, pesos[k], entradas, oculta, x, y, rumbo, energia, edad, hacha,
                     choco, ultimo_golpe, vivo, sin_agentes, arbol_x, arbol_y, arbol_en_pie, arbol_golpes,
-                    arbol_cortado, man_x, man_y, man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas, med)
+                    arbol_cortado, man_x, man_y, man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas, med,
+                    udec)
                 if terminado:
                     break
                 azar = np.concatenate([azar[cursor:], rng.random(ex.BLOQUE_AZAR)])
@@ -562,7 +564,10 @@ def examinar_en(p, pesos, mapas, politica=POLITICA_RED):
 
 
 def muestra_examen(foto, p=P):
-    """Los pesos de los cerebros que examinó el examen de la foto: la misma muestra que `examen.examinar`."""
+    """Los pesos de los cerebros que examinó el examen de la foto: la misma muestra que `examen.examinar`. En una
+    foto de PPO, `pesos` es una sola fila, el cerebro compartido, y va a los 64 lugares."""
+    if str(foto["aprendiz"]) == "ppo":
+        return np.tile(foto["pesos"][0], (p.examen_cerebros, 1))
     vivos = foto["vivos"]
     rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([int(foto["semilla"]), int(foto["tick"])])))
     if vivos.shape[0] > p.examen_cerebros:

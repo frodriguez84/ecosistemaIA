@@ -67,6 +67,9 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
 - **Si la población transforma el mundo en que entrena** (lo tala, lo agota o lo llena), un examen en el mundo del
   comienzo mide la generalización a otro mundo. Antes de fijar dónde se examina, se mira cómo queda el mundo de la
   corrida, y la lectura informa también el examen en el mapa de la corrida, sin criterio (LEC-037).
+- **Un aprendiz con una política que sortea (PPO) se examina como decide en su corrida:** su salida más alta es otra
+  política. Antes de fijar cómo se examina, se corre el examen de las dos maneras con un cerebro entrenado; si difieren,
+  la otra se informa sin criterio (LEC-038).
 - **Un control de igualdad entre dos corridas no lo prueba la misma corrida en los dos lados,** que
   siempre da igual: lo que sale de una columna redondeada del CSV (las manzanas, de `f_comida`) se
   compara con la tolerancia del redondeo desde el principio (LEC-023).

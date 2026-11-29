@@ -29,9 +29,10 @@ Antes de tocar el aprendizaje se mide (orden de trabajo en
 ## Stack y estructura
 
 - **Python 3.11** con `.venv/` (Windows: `.venv/Scripts/python.exe`). `requirements.txt` lleva solo lo
-  que el código importa: `pygame`, `numpy` (la red es propia, `SimpleNeuralNetwork`; sin PyTorch),
+  que el código importa: `pygame`, `numpy` (la red de v1 es propia, `SimpleNeuralNetwork`, sin PyTorch),
   `scikit-learn` (clustering), `numba` (el núcleo nuevo en ejecución, `src/eco/` y `ecosistema.py`, del spec
-  [ECOSISTEMA_SOLO](docs/specs/active/ECOSISTEMA_SOLO.md)) y `pytest`. Sin base de datos, web, deploy ni
+  [ECOSISTEMA_SOLO](docs/specs/active/ECOSISTEMA_SOLO.md)), `torch` (solo PPO del núcleo nuevo, `src/eco/ppo.py`,
+  en CPU) y `pytest`. Sin base de datos, web, deploy ni
   variables de entorno. Corre local con `python main.py`, con ventana o sin ella.
 - **Dónde está cada cosa:** `main.py` (flags, semilla, CSV, loop), `config.py` (`SimulationConfig`),
   `experimento.py` (modos × evolución × semillas → `resumen.md`), `mediciones/` (miden una corrida

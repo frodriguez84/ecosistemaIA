@@ -19,7 +19,7 @@ Las dos condiciones de cada criterio se cuentan por separado, y la rama sale de 
 src/eco/parametros.py (`criterio_*`).
 
 Uso:
-    python mediciones/analizar_eco.py [--aprendiz evolucion|ppo] [--semillas 1,2,3,4,5] [--raiz results]
+    python mediciones/analizar_eco.py [--aprendiz evolucion|ppo] [--semillas 1,2,3,4,5] [--raiz results] [--examen X]
 La tanda es RAIZ/eco_s<S>_<aprendiz>; la línea base, RAIZ/eco_s<S>_evolucion_sin_herencia (la de la fase 2 sirve
 también para PPO). Con --tanda y --base (con {s} en lugar de la semilla) se leen otras carpetas. Con corridas más cortas
 que las de la tanda, usa los exámenes que haya (los 3 últimos) y lo avisa: sirve para probar el script, no es la lectura.
@@ -50,9 +50,9 @@ RAMAS_TALAR = {
 }
 
 
-def leer_examen(carpeta):
-    """Las filas de examen.csv de una corrida, con sus números."""
-    with open(os.path.join(carpeta, "examen.csv"), newline="", encoding="utf-8") as archivo:
+def leer_examen(carpeta, nombre="examen.csv"):
+    """Las filas de examen.csv (u otro archivo con sus columnas) de una corrida, con sus números."""
+    with open(os.path.join(carpeta, nombre), newline="", encoding="utf-8") as archivo:
         filas = list(csv.DictReader(archivo))
     for f in filas:
         for c in f:
@@ -105,13 +105,14 @@ def _f(v, cifras=2):
     return "—" if v is None else f"{v:.{cifras}f}"
 
 
-def leer(semillas, tanda, base, p=P, eco=print):
-    """Lee la tanda, imprime la tabla y las ramas. Devuelve (rama de comer, rama de talar, cuentas)."""
+def leer(semillas, tanda, base, p=P, eco=print, examen="examen.csv"):
+    """Lee la tanda (su `examen`; la línea base, siempre examen.csv), imprime la tabla y las ramas. Devuelve (rama de
+    comer, rama de talar, cuentas)."""
     por_semilla = []
     eco(f"{'S':>2} | {'manzanas':>15} | {'giro (costado)':>31} | {'árboles':>11} | {'precisión (golpes)':>19} "
         f"| comer 1 2 | talar 1 2")
     for s in semillas:
-        mt = medidas(leer_examen(tanda.format(s=s)))
+        mt = medidas(leer_examen(tanda.format(s=s), examen))
         mb = medidas(leer_examen(base.format(s=s)))
         c = criterios(mt, mb, p)
         por_semilla.append(c)
@@ -140,12 +141,15 @@ def main(argv=None):
     parser.add_argument("--raiz", default="results", help="La carpeta de las corridas (por defecto, results)")
     parser.add_argument("--tanda", help="Las carpetas de la tanda, con {s} en lugar de la semilla")
     parser.add_argument("--base", help="Las carpetas de la línea base, con {s} en lugar de la semilla")
+    parser.add_argument("--examen", default="examen.csv",
+                        help="El examen de la tanda (por defecto examen.csv; con PPO, examen_mas_alta.csv es el de la "
+                             "salida más alta, sin criterio: decisión 27)")
     args = parser.parse_args(argv)
     semillas = [int(s) for s in args.semillas.split(",")]
     tanda = args.tanda or os.path.join(args.raiz, f"eco_s{{s}}_{args.aprendiz}")
     base = args.base or os.path.join(args.raiz, "eco_s{s}_evolucion_sin_herencia")
-    print(f"Tanda: {tanda}; línea base: {base}; semillas {semillas}")
-    leer(semillas, tanda, base)
+    print(f"Tanda: {tanda} ({args.examen}); línea base: {base}; semillas {semillas}")
+    leer(semillas, tanda, base, examen=args.examen)
     return 0
 
 

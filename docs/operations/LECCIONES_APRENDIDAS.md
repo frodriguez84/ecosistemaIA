@@ -5,6 +5,33 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-039 — 2026-11-29 — Un módulo cargado por ruta deja en el caché de numba kernels que no se vuelven a cargar
+
+**Qué pasó.** Los tests cargan `mediciones/diagnostico_eco.py` con `importlib.util.spec_from_file_location`, sin
+registrarlo en `sys.modules`. Sus kernels llevan `@njit(cache=True)`. En la sesión 6 se editó el archivo, y su caché se
+invalidó; los tests lo recompilaron y pasaron, pero numba guardó los kernels atados a un módulo `<dynamic>`. La suite
+siguiente los leyó del caché y falló: `ModuleNotFoundError: No module named '<dynamic>'`. En la sesión 5 no se vio
+porque el caché venía de correr el script directo, como `__main__`.
+
+**Regla.** Un módulo con `@njit(cache=True)` que se carga por ruta se registra en `sys.modules` antes de ejecutarlo. Si
+un test pasa una vez y falla la siguiente con un error de importación de numba, borrar el caché de ese archivo
+(`__pycache__/<módulo>.*.nbi` y `.nbc`) y correrlo dos veces. Aplicada en `tests/test_eco_diagnostico.py` y
+`tests/test_eco_ppo.py`.
+
+## LEC-038 — 2026-11-29 — Un aprendiz que sortea se examina sorteando: su salida más alta es otra política
+
+**Qué pasó.** En Un ecosistema que aprenda solo, el spec fijó que PPO se examinara con la salida más alta de cada grupo,
+"como en la evolución", sin medirlo. En la sesión 6, la corrida que medía el tiempo (300.000 ticks) mostró a PPO bien en
+la corrida (~250 vivos, más nacimientos y más árboles cortados que la evolución a esa altura) y mal en el examen (de 0,7
+a 1,2 manzanas por 1.000 ticks, contra 5,5 a 8,9 de la evolución). El cerebro del tick 300.000, en los mismos 256
+episodios del examen: con la salida más alta, 0,81 manzanas (avanza el 12% de los ticks y no gira el 88%); sorteando,
+como juega en la corrida, 7,97. Con la entropía en 1,18 de 2,48, la salida más alta es una política que PPO nunca jugó.
+Se vio antes de la tanda, y Fer decidió examinarlo sorteando (decisión 27).
+
+**Regla.** Un aprendiz con una política que sortea se examina como decide en su corrida. Antes de fijar cómo se examina,
+se corre el examen de las dos maneras con un cerebro entrenado; si difieren, la otra se informa sin criterio. Aplicada en
+[`OPERACIONES.md`](OPERACIONES.md) § Medir y en la decisión 27 del spec.
+
 ## LEC-037 — 2026-11-28 — Un examen en el mundo del comienzo mide otro mundo si la población transforma el suyo
 
 **Qué pasó.** En Un ecosistema que aprenda solo, el examen de cerebros congelados se fijó solo y en el mapa del comienzo

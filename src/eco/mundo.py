@@ -25,7 +25,7 @@ import math
 import numpy as np
 from numba import njit
 
-from src.eco.cerebro import cerebro_al_azar, decidir, mutar
+from src.eco.cerebro import cerebro_al_azar, decidir, mutar, sortear
 from src.eco.parametros import ParametrosEco
 from src.eco.vision import desvios_rayos, llenar_grilla, rayos_agente
 
@@ -230,6 +230,17 @@ def _decidir_todos(p, vivo, pesos, entradas, oculta, dec_avanzar, dec_girar, dec
 
 
 @njit(cache=True)
+def _decidir_todos_sorteando(p, vivo, pesos, entradas, oculta, salidas, u, dec_avanzar, dec_girar, dec_golpear):
+    """Paso 2 en el mundo de una foto de PPO, sin el aprendiz: cada vivo sortea con softmax, con los uniformes u[a]."""
+    for a in range(vivo.shape[0]):
+        if vivo[a]:
+            av, gi, go = sortear(pesos[a], entradas[a], oculta, salidas, p, u[a])
+            dec_avanzar[a] = av
+            dec_girar[a] = gi
+            dec_golpear[a] = go
+
+
+@njit(cache=True)
 def _arbol_a_alcance(x, y, p, arbol_x, arbol_y, arbol_en_pie):
     """El árbol en pie más cercano con el centro a 26 px o menos de (x, y), o −1."""
     mejor = -1
@@ -359,10 +370,13 @@ def rebrotar(tick, p, arbol_x, arbol_y, arbol_en_pie, arbol_cortado, x, y, vivo,
 @njit(cache=True)
 def _actuar_y_mundo(tick, p, banco, vivo, x, y, rumbo, energia, edad, hacha, choco, ultimo_golpe,
                     dec_avanzar, dec_girar, dec_golpear, arbol_x, arbol_y, arbol_en_pie, arbol_golpes,
-                    arbol_cortado, man_x, man_y, man_suelta, hacha_x, hacha_y, orden, azar, estado, cuentas):
+                    arbol_cortado, man_x, man_y, man_suelta, hacha_x, hacha_y, orden, azar, estado, cuentas,
+                    comido, gastado):
     """Pasos 3 a 5 (sin la mudanza de las hachas). Devuelve cuántos vivos pueden tener un hijo.
 
-    Con `banco`, nadie muere (el chequeo f mide la velocidad con la población fija).
+    Con `banco`, nadie muere (el chequeo f mide la velocidad con la población fija). De cada uno que actuó
+    deja en `comido` la energía de la manzana que comió (sin el tope de 200, como el balance del examen) y
+    en `gastado` la que pagó en su turno: es la recompensa de PPO.
     """
     cursor = estado[E_CURSOR]
     n_man = estado[E_MANZANAS]
@@ -383,10 +397,12 @@ def _actuar_y_mundo(tick, p, banco, vivo, x, y, rumbo, energia, edad, hacha, cho
 
     for k in range(n):
         a = orden[k]
-        n_man, cursor, _comida, _gasto = actuar_agente(
+        n_man, cursor, comida, gasto = actuar_agente(
             a, tick, p, x, y, rumbo, energia, edad, hacha, choco, ultimo_golpe, dec_avanzar[a], dec_girar[a],
             dec_golpear[a], arbol_x, arbol_y, arbol_en_pie, arbol_golpes, arbol_cortado, man_x, man_y,
             man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas)
+        comido[a] = p.energia_manzana if comida > 0 else 0.0
+        gastado[a] = gasto
 
     # 4. Morir, con su causa
     n_elegibles = 0
@@ -530,9 +546,11 @@ class Mundo:
 
     `herencia=False` es la línea base: cada hijo nace con un cerebro al azar. `banco=True` es el mundo
     del chequeo f: nadie muere ni nace. `poblacion` cambia cuántos agentes arrancan (el banco, 256).
+    `compartido=True` es el mundo de PPO: un solo cerebro al azar (`self.compartido`, sorteado antes que
+    los agentes) para los del comienzo, los hijos y los inmigrantes, sin herencia ni mutación.
     """
 
-    def __init__(self, p=ParametrosEco(), semilla=1, herencia=True, banco=False, poblacion=None):
+    def __init__(self, p=ParametrosEco(), semilla=1, herencia=True, banco=False, poblacion=None, compartido=False):
         if p.salidas != 7:
             raise ValueError("la red tiene 7 salidas: avanzar (2), girar (3) y golpear (2)")
         self.p = p
@@ -562,6 +580,8 @@ class Mundo:
         self.dec_avanzar = np.zeros(n, dtype=np.int64)
         self.dec_girar = np.zeros(n, dtype=np.int64)
         self.dec_golpear = np.zeros(n, dtype=np.int64)
+        self.comido = np.zeros(n)   # de los que actuaron en el último tick (la recompensa de PPO)
+        self.gastado = np.zeros(n)
         self.orden = np.zeros(n, dtype=np.int64)
         self._candidatos = np.zeros(n, dtype=np.int64)
         self._padres = np.zeros(n, dtype=np.int64)
@@ -596,6 +616,7 @@ class Mundo:
                                           self.estado[E_MANZANAS], self.azar, self.estado[E_CURSOR])
             self.estado[E_MANZANAS] = n_man
             self.estado[E_CURSOR] = cursor
+        self.compartido = cerebro_al_azar(self.rng, p) if compartido else None
         self._poner_agentes(p.poblacion_inicio if poblacion is None else poblacion)
 
     # --- El azar ---
@@ -662,7 +683,7 @@ class Mundo:
                     break
             nuevos.append(self.agregar_agente(cx, cy, DOS_PI * self._u(1)[0]))
         for a in nuevos:
-            self.pesos[a] = cerebro_al_azar(self.rng, p)
+            self.pesos[a] = self.compartido if self.compartido is not None else cerebro_al_azar(self.rng, p)
 
     @classmethod
     def desde_foto(cls, foto, semilla, p=ParametrosEco()):
@@ -671,12 +692,19 @@ class Mundo:
 
         Cada agente vuelve a su número; el tick es el de la foto (los rebrotes y los golpes lo cuentan).
         `man_suelta` queda en False: la foto no lo guarda, y el mundo no lo lee (solo el examen).
+        La foto de PPO trae una sola fila de pesos, el cerebro compartido: la tienen todos los vivos y la copian
+        los que nazcan, y sortean como en la corrida (`paso`, decisión 27).
         """
-        mundo = cls(p, semilla, herencia=bool(foto["herencia"]), poblacion=0)
+        ppo = str(foto["aprendiz"]) == "ppo"
+        mundo = cls(p, semilla, herencia=bool(foto["herencia"]), poblacion=0, compartido=ppo)
         vivos = foto["vivos"]
         mundo.vivo[vivos] = True
-        for campo in ("x", "y", "rumbo", "energia", "edad", "hacha", "choco", "ultimo_golpe", "pesos"):
+        for campo in ("x", "y", "rumbo", "energia", "edad", "hacha", "choco", "ultimo_golpe"):
             getattr(mundo, campo)[vivos] = foto[campo]
+        if ppo:
+            mundo.cambiar_compartido(foto["pesos"][0])
+        else:
+            mundo.pesos[vivos] = foto["pesos"]
         for campo in ("arbol_x", "arbol_y", "arbol_en_pie", "arbol_golpes", "arbol_cortado", "hacha_x", "hacha_y"):
             getattr(mundo, campo)[:] = foto[campo]
         n_man = foto["manzana_x"].shape[0]
@@ -707,6 +735,11 @@ class Mundo:
         self.estado[E_VIVOS] += 1
         return a
 
+    def cambiar_compartido(self, pesos):
+        """PPO: el cerebro compartido nuevo, en todos los vivos; los que nazcan lo copian."""
+        self.compartido[:] = pesos
+        self.pesos[self.vivo] = pesos
+
     # --- El tick ---
 
     @property
@@ -724,15 +757,23 @@ class Mundo:
                     self.hacha_y, self.man_x, self.man_y, self.estado, self.entradas)
 
     def paso(self, decisiones=None):
-        """Un tick entero. `decisiones` (avanzar, girar, golpear: arreglos del largo del techo) reemplaza
-        a las redes: lo usan los tests de las reglas."""
+        """Un tick entero. `decisiones` reemplaza a las redes: (avanzar, girar, golpear), arreglos del largo
+        del techo (los tests de las reglas), o una función que recibe el mundo ya visto (con `entradas`
+        llenas) y los devuelve (PPO). Sin `decisiones`, el mundo de PPO (el de una foto) sortea como PPO, con
+        el azar del mundo (decisión 27)."""
         p = self.p
         self.tick += 1
         self.pasos_agente += self.ver()
-        if decisiones is None:
+        if decisiones is None and self.compartido is not None:
+            u = self._u(3 * p.techo).reshape(p.techo, 3)
+            _decidir_todos_sorteando(p, self.vivo, self.pesos, self.entradas, self.oculta, np.zeros(p.salidas), u,
+                                     self.dec_avanzar, self.dec_girar, self.dec_golpear)
+        elif decisiones is None:
             _decidir_todos(p, self.vivo, self.pesos, self.entradas, self.oculta, self.dec_avanzar,
                            self.dec_girar, self.dec_golpear)
         else:
+            if callable(decisiones):
+                decisiones = decisiones(self)
             self.dec_avanzar[:], self.dec_girar[:], self.dec_golpear[:] = decisiones
         self._asegurar_azar(self._margen_tick)
         elegibles = _actuar_y_mundo(self.tick, p, self.banco, self.vivo, self.x, self.y, self.rumbo, self.energia,
@@ -740,7 +781,7 @@ class Mundo:
                                     self.dec_girar, self.dec_golpear, self.arbol_x, self.arbol_y,
                                     self.arbol_en_pie, self.arbol_golpes, self.arbol_cortado, self.man_x,
                                     self.man_y, self.man_suelta, self.hacha_x, self.hacha_y, self.orden, self.azar,
-                                    self.estado, self.cuentas)
+                                    self.estado, self.cuentas, self.comido, self.gastado)
         if self.tick % p.hacha_mudanza == 0:
             self._poner_hachas()
         if not self.banco and (elegibles > 0 or self.estado[E_VIVOS] < p.poblacion_min):
@@ -755,11 +796,14 @@ class Mundo:
                         self.estado, self._candidatos, self._padres, self._hijos, self._inmigrantes)
         for k in range(nh):
             hijo = self._hijos[k]
-            if self.herencia:
+            if self.compartido is not None:
+                self.pesos[hijo] = self.compartido
+            elif self.herencia:
                 self.pesos[hijo] = mutar(self.rng, self.pesos[self._padres[k]], p)
             else:
                 self.pesos[hijo] = cerebro_al_azar(self.rng, p)
         for k in range(ni):
-            self.pesos[self._inmigrantes[k]] = cerebro_al_azar(self.rng, p)
+            inmigrante = self._inmigrantes[k]
+            self.pesos[inmigrante] = self.compartido if self.compartido is not None else cerebro_al_azar(self.rng, p)
         self.cuentas[C_NACIMIENTOS] += nh
         self.cuentas[C_INMIGRANTES] += ni

@@ -4,6 +4,7 @@ Que el tick medido sea el de `Mundo.paso` y que sus cuentas cierren, y que el ex
 los mapas del examen. El mundo de la pregunta b vuelve en la lectura de PPO (decisión 26).
 """
 import importlib.util
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -13,9 +14,13 @@ from src.eco.cerebro import cerebro_al_azar
 from src.eco.mundo import C_CORTADOS, C_GOLPES, C_GOLPES_ARBOL, Mundo
 
 RAIZ = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("diagnostico_eco", RAIZ / "mediciones" / "diagnostico_eco.py")
-de = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(de)
+# En sys.modules antes de cargarlo: sus kernels van al caché de numba con el nombre del módulo; sin él, con "<dynamic>",
+# y la próxima corrida que los lee del caché falla (sesión 6)
+if "diagnostico_eco" not in sys.modules:
+    _spec = importlib.util.spec_from_file_location("diagnostico_eco", RAIZ / "mediciones" / "diagnostico_eco.py")
+    sys.modules["diagnostico_eco"] = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(sys.modules["diagnostico_eco"])
+de = sys.modules["diagnostico_eco"]
 P = de.P
 
 

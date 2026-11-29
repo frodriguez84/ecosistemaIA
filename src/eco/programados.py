@@ -25,6 +25,7 @@ POLITICA_RED = 0
 RECOLECTOR = 1
 TALADOR = 2
 GOLPEA_SIEMPRE = 3
+POLITICA_SORTEO = 4  # la red, sorteando con softmax: PPO en el examen (decisión 27); no es un programado
 
 # Para calibracion.csv y el log
 NOMBRES = {POLITICA_RED: "azar", RECOLECTOR: "recolector", TALADOR: "talador", GOLPEA_SIEMPRE: "golpea_siempre"}

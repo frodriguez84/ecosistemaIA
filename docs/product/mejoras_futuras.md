@@ -309,7 +309,7 @@ Lo que quedó afuera al diseñarlo, como candidato para después de la prueba ch
   `.venv/Scripts` (`pip.exe`, `f2py.exe`, `torchrun.exe` y otros); mientras tanto, `python -m pip`. **Con cuidado al
   recrearlo:** `requirements.txt` pide `numpy>=1.24.0`, así que un entorno nuevo traería otra versión, y con otro numpy
   pueden cambiar los CSV de v1 (`test_humo`, byte a byte). Antes, `pip freeze` del entorno de hoy (numpy 2.3.4, numba
-  0.68.1, torch 2.9.0+cpu, que `requirements.txt` todavía no lista); después, instalar esas versiones y correr
+  0.68.1, torch 2.9.0+cpu, que `requirements.txt` lista desde el 2026-11-29 como `torch>=2.9`); después, instalar esas versiones y correr
   `test_humo` y el control del núcleo nuevo (`ecosistema.py --semilla 1 --ticks 20000 --sin-examen` da `be67aaea…`). No
   mientras ande una tanda: las corridas usan ese `python.exe`.
 
@@ -328,3 +328,12 @@ pasa (decisión 26), de a un cambio por vez. Lo medido, en [AnalisisQA](../qa/An
   fotos, coman bien o mal solos): la corrida premia estar cerca cuando aparece, no buscar. S1, S4 y S5 comen solos entre
   un tercio y la mitad que el recolector, aun en el mapa de su foto. A pensar: menos agentes por manzana (un techo más
   bajo), o manzanas que esperen.
+
+## Aparecido en el código de PPO — 2026-11-29
+
+- [ ] **Una corrida de PPO más rápida.** Una de 3.000.000 de ticks tarda ~3,4 h (medido en la sesión 6 del spec [Un
+  ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), en [AnalisisQA](../qa/AnalisisQA.md#eco-ppo-codigo)):
+  más de la mitad es la actualización (~8 ms por paso de 4.096 transiciones, en float64 y un hilo) y ~0,8 ms por tick es
+  decidir con torch. Se puede bajar decidiendo en numpy o numba con los pesos del mundo y armando las distribuciones a
+  mano en la actualización (sin `Categorical`). Cambia los CSV de PPO (otro orden de las sumas): entre tandas, nunca en
+  medio de una comparación. Solo si las tandas de PPO se vuelven frecuentes (la fase 4).

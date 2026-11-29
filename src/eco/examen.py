@@ -10,7 +10,9 @@ El azar del examen no toca el de la corrida:
 - cada lugar del examen (el mapa m y el cerebro k de la muestra) tiene su generador,
   `SeedSequence([9001 + m, k])`: da el lugar y el rumbo de salida y, después, dónde reaparecen las
   manzanas y rebrotan los árboles. El mismo cerebro en el mismo lugar juega siempre el mismo episodio,
-  en cualquier corrida, semilla o aprendiz.
+  en cualquier corrida, semilla o aprendiz;
+- PPO decide sorteando (decisión 27): sus uniformes salen de otro generador por lugar,
+  `SeedSequence([9001 + m, k, 1])` (`azar_sorteo`), así no corren el azar del mapa.
 
 Los episodios se juegan de a uno, con una sola grilla: el agente está solo y no se ve, así que la grilla
 se rehace solo cuando cambian las manzanas o los árboles.
@@ -20,10 +22,10 @@ from functools import lru_cache
 import numpy as np
 from numba import njit
 
-from src.eco.cerebro import decidir
+from src.eco.cerebro import decidir, sortear
 from src.eco.mundo import (C_CORTADOS, C_GOLPES, C_GOLPES_ARBOL, DOS_PI, N_CUENTAS, NUNCA, Mundo, _lugar_agente,
                            actuar_agente, poner_manzana, rebrotar)
-from src.eco.programados import POLITICA_RED, decidir_programado
+from src.eco.programados import POLITICA_RED, POLITICA_SORTEO, decidir_programado
 from src.eco.vision import T_MANZANA, desvios_rayos, lado_rayo, llenar_grilla, rayo_mas_cercano, rayos_agente
 
 # Lo que resume cada examen, en corrida.csv
@@ -59,12 +61,14 @@ BLOQUE_AZAR = 1 << 14  # uniformes por bloque de un episodio; cuántos no cambia
 @njit(cache=True)
 def _jugar(t, p, co, so, grilla, politica, pesos, entradas, oculta, x, y, rumbo, energia, edad, hacha, choco,
            ultimo_golpe, vivo, sin_agentes, arbol_x, arbol_y, arbol_en_pie, arbol_golpes, arbol_cortado, man_x,
-           man_y, man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas, medidas):
+           man_y, man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas, medidas, udec):
     """Juega el episodio desde el tick t: hasta el final, hasta que muere o hasta que se acaba el azar ya
-    sorteado (vuelve para que se sortee más y sigue). Devuelve (t, n_man, cursor, terminado)."""
+    sorteado (vuelve para que se sortee más y sigue). Con POLITICA_SORTEO, las decisiones del tick t salen de
+    los uniformes udec[t] (`azar_sorteo`). Devuelve (t, n_man, cursor, terminado)."""
     margen = (p.arboles * p.rebrote_intentos * 2 + p.manzanas_arbol * p.suelta_intentos * 2
               + p.manzana_intentos * 2)
     nv = p.rayos * p.tipos
+    salidas = np.zeros(p.salidas)
     llenar_grilla(grilla, p, arbol_x, arbol_y, arbol_en_pie, hacha_x, hacha_y, man_x, man_y, n_man,
                   x, y, sin_agentes)
     while t < p.examen_ticks:
@@ -77,9 +81,11 @@ def _jugar(t, p, co, so, grilla, politica, pesos, entradas, oculta, x, y, rumbo,
         entradas[nv] = energia[0] / p.energia_max
         entradas[nv + 1] = 1.0 if hacha[0] else 0.0
         entradas[nv + 2] = 1.0 if choco[0] else 0.0
-        # Decidir: la salida más alta de cada grupo, o el programado
+        # Decidir: la salida más alta de cada grupo, sorteando (PPO) o el programado
         if politica == POLITICA_RED:
             av, gi, go = decidir(pesos, entradas, oculta, p)
+        elif politica == POLITICA_SORTEO:
+            av, gi, go = sortear(pesos, entradas, oculta, salidas, p, udec[t])
         else:
             av, gi, go = decidir_programado(politica, entradas, p)
         # Una manzana a un costado (el rayo de la más cercana, fuera de los 2 del centro) y si gira hacia ella
@@ -158,6 +164,16 @@ def salida_examen(p, arbol_x, arbol_y, m, k):
     return rng, cx, cy, DOS_PI * rng.random()
 
 
+def azar_sorteo(p, m, k, politica):
+    """Los uniformes de las decisiones del cerebro k en el lugar m, uno por grupo y por tick (la fila t, el
+    tick t), de `SeedSequence([9001 + m, k, 1])`. Solo los usa POLITICA_SORTEO; las otras reciben un arreglo
+    vacío de la misma forma."""
+    if politica != POLITICA_SORTEO:
+        return np.zeros((0, 3))
+    rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([p.examen_semilla_mapa + m, k, 1])))
+    return rng.random((p.examen_ticks + 1, 3))
+
+
 def examinar_cerebros(p, pesos, politica=POLITICA_RED):
     """Cada cerebro (una fila de `pesos`) juega solo cada mapa, desde su lugar k. Con un programado,
     `pesos` solo dice cuántos son. Devuelve las medidas: (cerebros, mapas, N_MEDIDAS)."""
@@ -200,13 +216,15 @@ def examinar_cerebros(p, pesos, politica=POLITICA_RED):
             med[M_TICK_HACHA] = -1
             med[M_ENERGIA] = p.examen_energia
             azar = rng.random(BLOQUE_AZAR)
+            udec = azar_sorteo(p, m, k, politica)
             cursor = 0
             t = 0
             while True:
                 t, n_man, cursor, terminado = _jugar(
                     t, p, co, so, grilla, politica, pesos[k], entradas, oculta, x, y, rumbo, energia, edad, hacha,
                     choco, ultimo_golpe, vivo, sin_agentes, arbol_x, arbol_y, arbol_en_pie, arbol_golpes,
-                    arbol_cortado, man_x, man_y, man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas, med)
+                    arbol_cortado, man_x, man_y, man_suelta, n_man, hacha_x, hacha_y, azar, cursor, cuentas, med,
+                    udec)
                 if terminado:
                     break
                 azar = np.concatenate([azar[cursor:], rng.random(BLOQUE_AZAR)])
@@ -254,15 +272,23 @@ def filas_examen(medidas, semilla, aprendiz, herencia, tick):
     return filas
 
 
-def examinar(mundo, aprendiz):
+def examinar(mundo, aprendiz, mas_alta=False):
     """El examen del mundo de ahora. Devuelve (resumen, filas): el resumen para corrida.csv y las filas
-    de examen.csv. No toca el azar de la corrida (`mundo.rng`, `mundo.azar`)."""
+    de examen.csv. No toca el azar de la corrida (`mundo.rng`, `mundo.azar`). En PPO, el cerebro compartido
+    en los 64 lugares, haya los vivos que haya, sorteando (decisión 27); con `mas_alta`, con la salida más
+    alta (examen_mas_alta.csv, sin criterio)."""
     p = mundo.p
-    rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([mundo.semilla, mundo.tick])))
-    vivos = np.flatnonzero(mundo.vivo)
-    if vivos.shape[0] > p.examen_cerebros:
-        elegidos = rng.choice(vivos, size=p.examen_cerebros, replace=False)
+    politica = POLITICA_RED
+    if mundo.compartido is not None:
+        pesos = np.tile(mundo.compartido, (p.examen_cerebros, 1))
+        politica = POLITICA_RED if mas_alta else POLITICA_SORTEO
     else:
-        elegidos = vivos
-    medidas = examinar_cerebros(p, mundo.pesos[elegidos])
+        rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([mundo.semilla, mundo.tick])))
+        vivos = np.flatnonzero(mundo.vivo)
+        if vivos.shape[0] > p.examen_cerebros:
+            elegidos = rng.choice(vivos, size=p.examen_cerebros, replace=False)
+        else:
+            elegidos = vivos
+        pesos = mundo.pesos[elegidos]
+    medidas = examinar_cerebros(p, pesos, politica)
     return resumir(medidas, p), filas_examen(medidas, mundo.semilla, aprendiz, mundo.herencia, mundo.tick)

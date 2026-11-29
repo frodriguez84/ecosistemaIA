@@ -154,6 +154,22 @@ class ParametrosEco(NamedTuple):
     criterio_precision: float = 0.50       # contra un número fijo: la línea base casi no tiene el hacha
     criterio_golpes_hacha_min: int = 30    # en la corrida que aprende
 
+    # --- PPO (fase 3) -------------------------------------------------------------------------
+    # Los de manual (decisión 25)
+    ppo_tanda: int = 256           # ticks por tanda, con todos los cuerpos vivos
+    ppo_gamma: float = 0.995       # un horizonte de ~200 ticks: alcanza para hacha → árbol → manzanas
+    ppo_lambda: float = 0.95       # GAE
+    ppo_recorte: float = 0.2
+    ppo_tasa: float = 3e-4         # Adam
+    ppo_adam_eps: float = 1e-5     # el que usan SB3 y CleanRL con PPO (del código, no del spec)
+    ppo_epocas: int = 4            # por tanda
+    ppo_minilote: int = 4096       # transiciones; las ventajas se normalizan en cada minilote
+    ppo_entropia: float = 0.01
+    ppo_valor: float = 0.5         # el costo del valor: 0,5 × el error cuadrático medio, como SB3
+    ppo_recorte_gradiente: float = 0.5
+    # La recompensa, por cuerpo y por tick: (lo comido − lo gastado) / 10, así una manzana vale +1
+    ppo_escala: float = 10.0
+
     # --- La corrida y el banco -----------------------------------------------------------------
     ticks: int = 3_000_000         # decisión 22
     foto_cada: int = 500_000       # foto_<tick>.npz; foto_ultima.npz, en cada examen

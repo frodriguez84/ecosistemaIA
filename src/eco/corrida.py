@@ -2,7 +2,8 @@
 
 Una corrida deja en su carpeta:
 - corrida.csv: una fila en el tick 0, cada 100.000 ticks y en el último tick (si no es múltiplo);
-- examen.csv: una fila por episodio de examen;
+- examen.csv: una fila por episodio de examen (con PPO, sorteando) y, con PPO, examen_mas_alta.csv: el mismo
+  examen con la salida más alta, sin criterio (decisión 27);
 - foto_ultima.npz en cada fila (pisando la anterior) y foto_<tick>.npz cada 500.000 ticks, con el 0;
 - log.txt: lo que se imprime, con los pasos por segundo (no van al CSV: no se repiten byte a byte).
 
@@ -70,15 +71,16 @@ def fila_corrida(mundo, aprendiz, resumen):
 
 
 def guardar_foto(mundo, ruta, aprendiz):
-    """El estado del mundo y los cerebros de los vivos. Se escribe en un temporal y se renombra, para
-    que el visor nunca lea una foto a medias."""
+    """El estado del mundo y los cerebros de los vivos: en `pesos`, una fila por vivo o, en PPO, una sola, el cerebro
+    compartido. Se escribe en un temporal y se renombra, para que el visor nunca lea una foto a medias."""
     vivos = np.flatnonzero(mundo.vivo)
     n_man = mundo.n_manzanas
+    pesos = mundo.pesos[vivos] if mundo.compartido is None else mundo.compartido[np.newaxis, :]
     datos = {
         "tick": mundo.tick, "semilla": mundo.semilla, "aprendiz": aprendiz, "herencia": mundo.herencia,
         "vivos": vivos, "x": mundo.x[vivos], "y": mundo.y[vivos], "rumbo": mundo.rumbo[vivos],
         "energia": mundo.energia[vivos], "edad": mundo.edad[vivos], "hacha": mundo.hacha[vivos],
-        "choco": mundo.choco[vivos], "ultimo_golpe": mundo.ultimo_golpe[vivos], "pesos": mundo.pesos[vivos],
+        "choco": mundo.choco[vivos], "ultimo_golpe": mundo.ultimo_golpe[vivos], "pesos": pesos,
         "arbol_x": mundo.arbol_x, "arbol_y": mundo.arbol_y, "arbol_en_pie": mundo.arbol_en_pie,
         "arbol_golpes": mundo.arbol_golpes, "arbol_cortado": mundo.arbol_cortado,
         "manzana_x": mundo.man_x[:n_man], "manzana_y": mundo.man_y[:n_man],
@@ -110,7 +112,11 @@ def leer_foto(ruta):
 
 def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=ParametrosEco(),
            aprendiz="evolucion", eco=print):
-    """Una corrida entera. Devuelve la carpeta de salida."""
+    """Una corrida entera, con la evolución o con PPO (`aprendiz`). Devuelve la carpeta de salida."""
+    if aprendiz not in ("evolucion", "ppo"):
+        raise ValueError(f"aprendiz desconocido: {aprendiz}")
+    if aprendiz == "ppo" and not herencia:
+        raise ValueError("sin herencia va solo con la evolución: la línea base de PPO es la de la evolución")
     ticks = p.ticks if ticks is None else ticks
     salida = salida or ruta_por_defecto(semilla, aprendiz, herencia)
     os.makedirs(salida, exist_ok=True)
@@ -130,15 +136,28 @@ def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=Param
         e_examen = csv.writer(f_examen)
         e_examen.writerow(examen_mod.COLUMNAS_EXAMEN)
         inicio = time.perf_counter()
-        mundo = Mundo(p, semilla, herencia)
+        mundo = Mundo(p, semilla, herencia, compartido=aprendiz == "ppo")
+        alumno = None
+        if aprendiz == "ppo":
+            from src.eco.ppo import PPO  # torch, solo si aprende PPO
+            alumno = PPO(mundo, semilla)
         anotar(f"  el mundo, armado en {time.perf_counter() - inicio:.1f} s (con la compilación de numba)")
         ultimo = {"t": time.perf_counter(), "pasos": 0}
+        # PPO, en el examen, sortea (decisión 27); con la salida más alta, en examen_mas_alta.csv, sin criterio
+        ruta_alta = os.path.join(salida, "examen_mas_alta.csv") if alumno and examen else None
+        if ruta_alta:
+            with open(ruta_alta, "w", newline="", encoding="utf-8") as f_alta:
+                csv.writer(f_alta).writerow(examen_mod.COLUMNAS_EXAMEN)
 
         def registrar():
             resumen, filas = examen_mod.examinar(mundo, aprendiz) if examen else (None, [])
             for fila in filas:
                 e_examen.writerow(_redondear(fila))
             f_examen.flush()
+            if ruta_alta:
+                _resumen_alta, filas_alta = examen_mod.examinar(mundo, aprendiz, mas_alta=True)
+                with open(ruta_alta, "a", newline="", encoding="utf-8") as f_alta:
+                    csv.writer(f_alta).writerows(_redondear(fila) for fila in filas_alta)
             fila = fila_corrida(mundo, aprendiz, resumen)
             e_corrida.writerow(fila)
             f_corrida.flush()
@@ -151,11 +170,14 @@ def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=Param
             ultimo["t"], ultimo["pasos"] = ahora, mundo.pasos_agente
             anotar(f"  tick {mundo.tick}: {fila[4]} vivos, energía {fila[9]}, {fila[11]} manzanas, "
                    f"{fila[5]} nacimientos, {fila[13]} árboles cortados; {velocidad:,.0f} pasos de agente/s; "
-                   f"{ahora - inicio:.0f} s")
+                   f"{ahora - inicio:.0f} s" + (f"; {alumno.resumen()}" if alumno else ""))
 
         registrar()
+        decisiones = alumno.decidir if alumno else None
         while mundo.tick < ticks:
-            mundo.paso()
+            mundo.paso(decisiones)
+            if alumno:
+                alumno.anotar(mundo)
             if mundo.tick % p.examen_cada == 0 or mundo.tick == ticks:
                 registrar()
         anotar(f"Fin: {ticks} ticks en {time.perf_counter() - inicio:.0f} s")

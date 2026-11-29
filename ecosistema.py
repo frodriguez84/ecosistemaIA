@@ -2,11 +2,12 @@
 
     python ecosistema.py --semilla 1                  # una corrida de 3.000.000 de ticks, con evolución
     python ecosistema.py --semilla 1 --sin-herencia   # la línea base: cada hijo nace con un cerebro al azar
+    python ecosistema.py --semilla 1 --aprendiz ppo   # con PPO: un cerebro compartido (la línea base es la de arriba)
     python ecosistema.py --banco                      # el chequeo f: la velocidad
     python ecosistema.py --calibrar                   # los chequeos a a d: los programados en el examen
     python ecosistema.py --visor results/eco_s1_evolucion   # el visor: abre la foto de la corrida y la sigue
 
-v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py. PPO llega en la fase 3.
+v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py.
 """
 import argparse
 import os
@@ -24,10 +25,10 @@ def _argumentos(argv=None):
                         help="Semilla de la corrida. Sin ella se sortea una y se imprime")
     parser.add_argument("--ticks", type=int, default=p.ticks, metavar="N",
                         help=f"Cuántos ticks dura la corrida (por defecto, {p.ticks:,})")
-    parser.add_argument("--aprendiz", choices=["evolucion"], default="evolucion",
-                        help="Quién aprende: la evolución (PPO llega en la fase 3)")
+    parser.add_argument("--aprendiz", choices=["evolucion", "ppo"], default="evolucion",
+                        help="Quién aprende: la evolución o PPO (un cerebro compartido por todos)")
     parser.add_argument("--sin-herencia", action="store_true",
-                        help="La línea base: cada hijo nace con un cerebro al azar")
+                        help="La línea base: cada hijo nace con un cerebro al azar (solo con la evolución)")
     parser.add_argument("--salida", metavar="CARPETA",
                         help="Dónde dejar la corrida. Por defecto, results/eco_s<S>_<aprendiz>[_sin_herencia]/")
     parser.add_argument("--sin-examen", action="store_true",
@@ -45,6 +46,8 @@ def _argumentos(argv=None):
         parser.error("--semilla tiene que estar entre 0 y 4294967295")
     if args.ticks < 0:
         parser.error("--ticks no puede ser negativo")
+    if args.sin_herencia and args.aprendiz != "evolucion":
+        parser.error("--sin-herencia va solo con --aprendiz evolucion: la línea base de PPO es la de la evolución")
     return args
 
 
