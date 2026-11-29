@@ -10,6 +10,7 @@ También están acá los chequeos de la calibración que tienen su comando: el b
 el examen (a a d, `calibrar`).
 """
 import csv
+import io
 import os
 import time
 
@@ -27,6 +28,10 @@ COLUMNAS_CORRIDA = [
     "muertes_vejez", "energia_prom", "edad_prom", "manzanas_mapa", "arboles_en_pie", "arboles_cortados",
     "con_hacha", "golpes", "golpes_en_arbol",
 ] + examen_mod.COLUMNAS_RESUMEN
+
+# Si el visor está leyendo la foto, reemplazarla se reintenta: hasta 20 veces, cada 0,1 s (del código, no del spec)
+REEMPLAZO_INTENTOS = 20
+REEMPLAZO_ESPERA = 0.1
 
 
 def ruta_por_defecto(semilla, aprendiz, herencia):
@@ -82,7 +87,25 @@ def guardar_foto(mundo, ruta, aprendiz):
     temporal = ruta + ".tmp"
     with open(temporal, "wb") as archivo:
         np.savez(archivo, **datos)
-    os.replace(temporal, ruta)
+    # En Windows, una foto que alguien tiene abierta no se puede reemplazar: el visor la lee entera en un
+    # instante (leer_foto), y la corrida espera ese instante en lugar de caerse
+    for intento in range(REEMPLAZO_INTENTOS):
+        try:
+            os.replace(temporal, ruta)
+            return
+        except PermissionError:
+            if intento == REEMPLAZO_INTENTOS - 1:
+                raise
+            time.sleep(REEMPLAZO_ESPERA)
+
+
+def leer_foto(ruta):
+    """Una foto, entera en memoria: el archivo se cierra enseguida, para no trabar a la corrida que la
+    reemplaza. Devuelve {campo: arreglo}, con los campos de guardar_foto."""
+    with open(ruta, "rb") as archivo:
+        contenido = archivo.read()
+    with np.load(io.BytesIO(contenido)) as foto:
+        return {campo: foto[campo] for campo in foto.files}
 
 
 def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=ParametrosEco(),
@@ -182,9 +205,10 @@ def chequeos_programados(resumenes, p=ParametrosEco()):
          f"(el recolector × {p.chequeo_c_veces:g}: {p.chequeo_c_veces * rec['examen_balance']:.2f})",
          tal["examen_arboles"] >= p.chequeo_c_arboles
          and tal["examen_balance"] >= p.chequeo_c_veces * rec["examen_balance"]),
-        ("d", f"golpea siempre: examen_precision <= {p.chequeo_d_precision:g} y examen_balance < el del talador",
+        ("d", f"golpea siempre: examen_precision < {p.criterio_precision:g} (la condicional del criterio 16) y "
+              f"examen_balance < el del talador",
          f"precisión {precision if precision == '' else f'{precision:.3f}'}, balance {gol['examen_balance']:.2f}",
-         precision != "" and precision <= p.chequeo_d_precision and gol["examen_balance"] < tal["examen_balance"]),
+         precision != "" and precision < p.criterio_precision and gol["examen_balance"] < tal["examen_balance"]),
     ]
 
 

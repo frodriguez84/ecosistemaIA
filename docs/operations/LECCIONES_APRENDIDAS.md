@@ -5,6 +5,20 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-036 — 2026-11-28 — En Windows, reemplazar un archivo abierto falla: el que escribe espera al que lee
+
+**Qué pasó.** En la sesión 1 de Un ecosistema que aprenda solo, la foto de la corrida se escribió en un temporal y se
+renombró encima de la anterior, "para que el visor nunca lea una a medias". Eso protege al que lee, no al que escribe: en
+Windows, `os.replace` no puede pisar un archivo que otro proceso tiene abierto, y da `PermissionError`. Con el visor
+siguiendo una corrida, si leía la foto justo cuando la corrida la reemplazaba, se caía la corrida, no el visor (una de
+20 minutos, o una de la tanda). Se vio en la sesión 3, al escribir el visor, antes de que pasara, y un test lo
+confirmó: con la foto abierta y un solo intento, `PermissionError`.
+
+**Regla.** Si un proceso reemplaza un archivo mientras otro lo lee, el que lee lo tiene abierto lo menos posible (lo lee
+entero a memoria y lo cierra), y el que escribe reintenta el reemplazo unas veces antes de rendirse. Se prueba con el
+archivo abierto de verdad, no razonado. Aplicada en `src/eco/corrida.py` (`guardar_foto` y `leer_foto`) y en la fila
+"Las fotos" del spec.
+
 ## LEC-035 — 2026-11-28 — Un umbral que sale de un prototipo vale para ese prototipo
 
 **Qué pasó.** En la sesión 2 de Un ecosistema que aprenda solo, dos chequeos de la calibración no se cumplieron por cómo se

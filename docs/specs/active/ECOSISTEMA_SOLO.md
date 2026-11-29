@@ -1,6 +1,6 @@
 # Spec: Un ecosistema que aprenda solo
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2; sigue la fase 1, el visor); decisiones cerradas con Fer el 2026-11-28 (siete rondas)
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2, y la 1, el visor, en la 3; sigue la fase 2, la evolución); decisiones cerradas con Fer el 2026-11-28 (siete rondas)
 **Prioridad:** Alta — es el ítem 8 del [BACKLOG](../../product/BACKLOG.md), que va antes que el 6 y el 7 (Fer, 2026-11-28)
 **Gate:** Ninguno
 **Bloquea:** el spec del puzzle en el núcleo nuevo (se diseña solo si pasa la prueba chica) y las mecánicas nuevas (ítem 6), que corren sobre el núcleo nuevo
@@ -325,9 +325,9 @@ queda como desvío en la bitácora y su valor nuevo, en la tabla del spec.
 
 | Qué | Regla |
 |---|---|
-| **Las fotos** | La corrida guarda `foto_ultima.npz` en cada examen (cada 100.000 ticks, pisando la anterior) y `foto_<tick>.npz` cada 500.000 ticks (con el 0). Una foto es el estado del mundo (agentes, árboles con sus contadores y rebrotes, manzanas y hachas), los cerebros de los vivos (en PPO, el compartido) y el tick. Se escribe en un archivo temporal y se renombra, para que el visor nunca lea una a medias. |
+| **Las fotos** | La corrida guarda `foto_ultima.npz` en cada examen (cada 100.000 ticks, pisando la anterior) y `foto_<tick>.npz` cada 500.000 ticks (con el 0). Una foto es el estado del mundo (agentes, árboles con sus contadores y rebrotes, manzanas y hachas), los cerebros de los vivos (en PPO, el compartido) y el tick. Se escribe en un archivo temporal y se renombra, para que el visor nunca lea una a medias. El visor la lee entera a memoria y la cierra enseguida; si justo la tiene abierta, la corrida reintenta el reemplazo (hasta 20 veces, cada 0,1 s): en Windows, un archivo abierto no se puede reemplazar (sesión 3, LEC-036). |
 | **Abrir** | `python ecosistema.py --visor RUTA`, con una foto o con la carpeta de una corrida (abre su `foto_ultima.npz`). Ventana de 1.200×800: el mapa a la izquierda (960) y el panel a la derecha (240), como v1. |
-| **Andar** | Desde la foto, con las mismas reglas (nacen con mutación, mueren) y su propio azar; no guarda nada. A 30 ticks por segundo. Teclas: espacio, pausa; + y −, la velocidad (×1, ×4, ×16). |
+| **Andar** | Desde la foto, con las mismas reglas (nacen con mutación, mueren) y su propio azar; no guarda nada. A 30 ticks por segundo. Teclas: espacio, pausa; + y −, la velocidad (×1, ×4, ×16). Fijado en la sesión 3: sigue con la herencia de la corrida de la foto (la de una línea base, sin herencia); su azar sale de `--semilla` o, sin ella, se sortea y se imprime; ESC sale, como en v1. |
 | **Seguir** | Si mira una carpeta, cada 10 s revisa si `foto_ultima.npz` cambió y, si cambió, salta a la nueva. |
 | **El panel** | El tick de la foto, la población, la energía promedio, los nacimientos y las muertes (por causa) de los últimos 1.000 ticks del visor, y las curvas del examen (`examen_manzanas` y `examen_arboles` de los 31 exámenes, leídas de `corrida.csv`; si existe `results/eco_s<S>_evolucion_sin_herencia/corrida.csv` de la misma semilla, también, en otro color). |
 | **Un agente** | Con un clic, el agente elegido muestra sus 12 rayos, cada uno del color de lo que toca, y su energía, su edad y si tiene el hacha. |
@@ -375,8 +375,9 @@ Las sesiones van en secuencia, con la bitácora de abajo. Al arrancar la primera
 - [x] **La calibración:** los chequeos a-g, con sus números, en AnalisisQA; cada uno cumple su condición o tiene la
       decisión de Fer registrada (decisión 24). Sesión 2: a, c, e, f y g cumplen; b y d, con la decisión de Fer
       ([AnalisisQA](../../qa/AnalisisQA.md#eco-calibracion)).
-- [ ] **El visor:** abre una foto, la sigue, muestra el panel y los rayos del agente elegido (verificado en el log,
-      LEC-004).
+- [x] **El visor:** abre una foto, la sigue, muestra el panel y los rayos del agente elegido (verificado en el log,
+      LEC-004). Sesión 3: `tests/test_eco_visor.py` y el seguimiento de una corrida en vivo, en
+      [AnalisisQA](../../qa/AnalisisQA.md#eco-visor).
 - [ ] **La evolución:** la tanda de 10, leída con los criterios 15 y 16 escritos antes en AnalisisQA, con la rama de
       cada uno (una de las de "Los criterios") y los SHA-256 de los CSV.
 - [ ] **PPO:** la tanda de 5, leída igual y contra la misma línea base, con su rama y sus SHA-256, y la comparación con
@@ -596,3 +597,71 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
     foto no guarda el generador). Los archivos nuevos en LF (LEC-027), y después de editar, `git diff` (LEC-002). La
     tanda de la fase 2, después del visor: una corrida con herencia sola, ~19 min (300.000 ticks en 114 s con ~200
     vivos; si la población crece hacia 400, más); las 10 a la vez, a medir.
+
+### Sesión 3 — 2026-11-28 — Fase 1, el visor
+
+- **Hecho:**
+  - `Mundo.desde_foto(foto, semilla)`: un mundo vacío (`poblacion=0`) con los arreglos de la foto, cada agente en su
+    número y el tick de la foto; `corrida.leer_foto`, que lee la foto entera a memoria y la cierra. Control:
+    `--semilla 1 --ticks 20000 --sin-examen` da `be67aaea…` con todo el código nuevo;
+  - `src/eco/visor.py` y `--visor RUTA` en `ecosistema.py` (con una foto o con una carpeta; con `--semilla`, el azar
+    del visor): el mapa con los sprites de v1 (`SpriteManager`, el pasto en damero, el árbol a 32 px), el panel (el tick
+    de la foto y el de ahora, la velocidad, la corrida, la población, la energía, los nacimientos y las muertes de los
+    últimos 1.000 ticks, las curvas de `examen_manzanas` y `examen_arboles` con la línea base de la misma semilla si
+    existe, el agente elegido y las teclas), los rayos del elegido, las teclas y el seguimiento cada 10 s. La clase
+    `Visor` no abre la ventana (la abre `abrir`), así los tests y la verificación la manejan sin pantalla;
+  - en `parametros.py`, los números del visor (`visor_*`); en `guardar_foto`, el reintento del reemplazo (abajo);
+  - 17 tests en `tests/test_eco_visor.py`. La suite: 347, en 2 min 28 s;
+  - el par del chequeo e otra vez, con los nombres por defecto (`results/eco_s1_evolucion/` en 123 s y
+    `eco_s1_evolucion_sin_herencia/` en 32 s): dan los SHA-256 publicados de `eco_e_con/` y `eco_e_sin/`, y el de
+    herencia, con el visor leyendo sus fotos mientras andaba;
+  - la verificación, en [AnalisisQA](../../qa/AnalisisQA.md#eco-visor): el visor siguió esa corrida en vivo y saltó a
+    las fotos de 100.000, 200.000 y 300.000 a los 6, 2 y 6 s de escritas, a 29,7 cuadros por segundo; cada cosa, con
+    su línea en el log.
+- **Estados:** el DoD del visor, ✅. ECO-08, ✅. ECO-01: v1 no se tocó (`git diff` desde el diseño sin archivos de v1;
+  el visor importa de `src/ui/` sin cambiarlo, decisión 3). ECO-03: 98 tests del núcleo nuevo.
+- **Desvíos del spec, y por qué:**
+  1. **La foto, con el que escribe esperando al que lee** (LEC-036). En Windows, `os.replace` no puede pisar un archivo
+     abierto: si el visor leía la foto justo cuando la corrida la reemplazaba, se caía la corrida. Medido: con la foto
+     abierta y un solo intento, `PermissionError`. Ahora la corrida reintenta hasta 20 veces, cada 0,1 s
+     (`REEMPLAZO_INTENTOS` y `REEMPLAZO_ESPERA`, del código), y el visor tiene la foto abierta lo que tarda en leerla.
+     Escrito en la fila "Las fotos".
+  2. **Lo que el spec no fijaba, fijado y escrito en la fila "Andar":** el visor sigue con la herencia de la corrida de
+     la foto; su azar sale de `--semilla` o se sortea y se imprime; ESC sale, como en v1.
+  - Del código, sin cambiar reglas: el clic elige al vivo más cercano a 12 px o menos (el sprite mide 16); si el elegido
+    muere, o su número lo toma un recién nacido en el mismo tick, deja de estar elegido, con su `print`; los rayos del
+    elegido son los del estado de ahora (`rayos_de` llena la grilla, que el tick siguiente vuelve a llenar); un rayo que
+    no toca nada se dibuja fino hasta los 150 px.
+- **Corregido con el OK de Fer:** en `parametros.py` quedaban frases de la sesión 0 que la sesión 2 corrigió en el spec y
+  no en el código (`examen_energia`: "con 100, el azar no muere"; `criterio_giro`: "el azar da cerca de 1/3";
+  `criterio_manzanas_min`: "un 36% del seguidor"), y el chequeo d comparaba con `chequeo_d_precision` (0,20): `--calibrar`
+  imprimía "d NO cumple", aunque la fila del chequeo d, releída por Fer, pide menos de 0,50 y menos balance que el
+  talador. Ahora los comentarios dicen lo medido, `chequeo_d_precision` ya no está y d compara con `criterio_precision`
+  (menor que 0,50). El comentario de `chequeo_b_manzanas` dice que Fer lo dio por cumplido, y su condición no cambió.
+  `--calibrar` da el mismo `calibracion.csv` (`a446d86b…`), con "d cumple"; el control sigue en `be67aaea…`.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la fase 2, sesión 1: la tanda de la evolución ("Fases y sesiones"; "Los criterios"; DoD "La
+  evolución"; ECO-09 y ECO-10).
+  1. Arrancar desde `main` limpio (`git status -sb`) y anotar el commit: es el código de la tanda.
+  2. **El criterio, en AnalisisQA, antes de lanzar:** una sección nueva (`<a id="eco-evolucion">`) con los criterios 15
+     y 16 de "Los criterios", con sus números (`criterio_*` de `parametros.py`), sus ramas, las carpetas, el commit y
+     los comandos de la tanda y de la lectura.
+  3. **El script de la tanda,** escrito con la herramienta Write (no por heredoc) en `results/eco_tanda_f2/tanda.sh`:
+     las 10 corridas a la vez (`.venv/Scripts/python.exe -u ecosistema.py --semilla S` y lo mismo con `--sin-herencia`, S de 1 a 5, sin
+     `--salida`, así quedan en `results/eco_s<S>_evolucion[_sin_herencia]/`, donde las lee `analizar_eco.py`), cada una
+     con su `.out` en `results/eco_tanda_f2/`, con `&` y `wait`. Al final, cuenta los `log.txt` que dicen
+     `Fin: 3000000 ticks` y escribe la cuenta en `results/eco_tanda_f2/fin.txt` (el `wait` da 0 aunque una se caiga,
+     LEC-017). Se lanza en segundo plano con `bash` y se espera a `fin.txt` en segundo plano.
+  4. Mientras anda: el tiempo, de los `log.txt` (una línea cada 100.000 ticks, con los pasos por segundo). Fer puede
+     mirarla con `python ecosistema.py --visor results/eco_s1_evolucion`.
+  5. Con `fin.txt` en 10 de 10: cada `corrida.csv` con 31 filas (más el encabezado); `python mediciones/analizar_eco.py`
+     da la tabla por semilla y la rama de comer y la de talar. A AnalisisQA: la tabla, las ramas, la curva de los 31
+     exámenes por semilla, lo que se informa sin criterio y los SHA-256 de los 20 CSV. Si una rama no es "aprendido",
+     el diagnóstico de la decisión 23 va en la sesión siguiente.
+  - **Trampas:** la tanda pisa `results/eco_s1_evolucion/` y `eco_s1_evolucion_sin_herencia/` de esta sesión (sus CSV
+    son los de `eco_e_con/` y `eco_e_sin/`, publicados). No editar `src/eco/` mientras anda: la tanda es la del commit
+    del paso 1. El tiempo, a medir: sola, una con herencia tarda ~21 min (300.000 ticks en 123 s con ~200 vivos; si la
+    población crece hacia 400, más) y una sin herencia ~5,5 min (32 s); las 10 a la vez en 6 núcleos, el spec estimaba
+    de 1 h 30 a 2 h. En la línea base, con 20 vivos, el examen toma los 20 (`examen_cerebros`), no 64: `examen.csv`
+    tiene menos filas, y está previsto.

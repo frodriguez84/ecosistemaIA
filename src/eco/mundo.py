@@ -664,6 +664,30 @@ class Mundo:
         for a in nuevos:
             self.pesos[a] = cerebro_al_azar(self.rng, p)
 
+    @classmethod
+    def desde_foto(cls, foto, semilla, p=ParametrosEco()):
+        """El mundo de una foto (`corrida.leer_foto`), que sigue con las reglas de su corrida (con herencia o
+        sin ella) y con su propio azar, de `semilla`: la foto no guarda el generador. Lo usa el visor.
+
+        Cada agente vuelve a su número; el tick es el de la foto (los rebrotes y los golpes lo cuentan).
+        `man_suelta` queda en False: la foto no lo guarda, y el mundo no lo lee (solo el examen).
+        """
+        mundo = cls(p, semilla, herencia=bool(foto["herencia"]), poblacion=0)
+        vivos = foto["vivos"]
+        mundo.vivo[vivos] = True
+        for campo in ("x", "y", "rumbo", "energia", "edad", "hacha", "choco", "ultimo_golpe", "pesos"):
+            getattr(mundo, campo)[vivos] = foto[campo]
+        for campo in ("arbol_x", "arbol_y", "arbol_en_pie", "arbol_golpes", "arbol_cortado", "hacha_x", "hacha_y"):
+            getattr(mundo, campo)[:] = foto[campo]
+        n_man = foto["manzana_x"].shape[0]
+        mundo.man_x[:n_man] = foto["manzana_x"]
+        mundo.man_y[:n_man] = foto["manzana_y"]
+        mundo.man_suelta[:] = False
+        mundo.estado[E_MANZANAS] = n_man
+        mundo.estado[E_VIVOS] = vivos.shape[0]
+        mundo.tick = int(foto["tick"])
+        return mundo
+
     def agregar_agente(self, x, y, rumbo, energia=None, pesos=None):
         """Un agente en el primer lugar libre de los arreglos; devuelve su número. Lo usan el comienzo
         y los tests (con `pesos`, si no quedan en cero)."""

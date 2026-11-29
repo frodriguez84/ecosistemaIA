@@ -4,11 +4,12 @@
     python ecosistema.py --semilla 1 --sin-herencia   # la línea base: cada hijo nace con un cerebro al azar
     python ecosistema.py --banco                      # el chequeo f: la velocidad
     python ecosistema.py --calibrar                   # los chequeos a a d: los programados en el examen
+    python ecosistema.py --visor results/eco_s1_evolucion   # el visor: abre la foto de la corrida y la sigue
 
-v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py. El visor y PPO llegan en las
-sesiones que siguen.
+v1 (`main.py`) no se toca. Los parámetros viven en src/eco/parametros.py. PPO llega en la fase 3.
 """
 import argparse
+import os
 import random
 import sys
 
@@ -36,6 +37,9 @@ def _argumentos(argv=None):
     parser.add_argument("--calibrar", action="store_true",
                         help="Juega los programados en el examen (los chequeos a a d), deja calibracion.csv "
                              "(en --salida o en results/eco_calibracion/) y termina")
+    parser.add_argument("--visor", metavar="RUTA",
+                        help="Abre el visor con una foto (.npz) o con la carpeta de una corrida (su "
+                             "foto_ultima.npz, que sigue cada 10 s). Con --semilla, el azar del visor")
     args = parser.parse_args(argv)
     if args.semilla is not None and not 0 <= args.semilla < 2 ** 32:
         parser.error("--semilla tiene que estar entre 0 y 4294967295")
@@ -53,6 +57,13 @@ def main(argv=None):
         return 0
     if args.calibrar:
         calibrar(salida=args.salida)
+        return 0
+    if args.visor:
+        if not os.path.exists(args.visor):
+            print(f"❌ No existe {args.visor}")
+            return 1
+        from src.eco.visor import abrir  # pygame, solo si se abre el visor
+        abrir(args.visor, semilla=args.semilla)
         return 0
     # Sin --semilla se sortea una y se imprime: cualquier corrida se puede repetir
     semilla = args.semilla if args.semilla is not None else random.SystemRandom().randrange(1_000_000)

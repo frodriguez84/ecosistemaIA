@@ -7764,7 +7764,8 @@ protege es que la condicional del criterio 16 (0,50) separe golpear en todos lad
   medir otra vez, o bajar el umbral a 10.
 - **d cumple así, releído:** golpea siempre queda debajo de la condicional del criterio 16 (0,50) y gana menos que el
   talador. No cambia nada del mundo ni de los criterios; el margen es 0,13. Las otras opciones eran subir la condicional
-  a 0,60 o hacer golpear más caro (de 0,5 a 1,0).
+  a 0,60 o hacer golpear más caro (de 0,5 a 1,0). Desde la sesión 3, `--calibrar` compara d con `criterio_precision`
+  (menor que 0,50) y da "d cumple", con el mismo `calibracion.csv`.
 
 **Dos frases del spec que no se sostienen** (razonadas, sin medir; corregidas en el spec con el número, sin cambiar
 reglas):
@@ -7804,3 +7805,37 @@ resúmenes de `corrida.csv`, recalculado a mano. Con 5 semillas lo leyó en una 
 | la calibración | `calibracion.csv`: `a446d86b9bc05d2ce2aee70fc1c49063440a1e6b0a563b4f92485715d9e090ee` | — |
 
 </details>
+
+<a id="eco-visor"></a>
+## El visor del núcleo nuevo (2026-11-28, ECO-08)
+
+**La pregunta** (sesión 3, la fase 1 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md)):
+¿el visor abre una foto, la sigue, muestra el panel y los rayos del agente elegido, sin tocar la corrida? Cada cosa, con
+su `print` en el log (LEC-004).
+
+**Cómo se verificó.** Sin ventana (`SDL_VIDEODRIVER=dummy`), con un script descartable que maneja la clase `Visor` como
+lo hace la ventana: 30 cuadros por segundo con el reloj de verdad, ×4, un clic después de cada salto y una captura por
+foto. Miró `results/eco_s1_evolucion/` mientras `python ecosistema.py --semilla 1 --ticks 300000` andaba, con la línea
+base de la misma semilla (`--sin-herencia`) ya corrida al lado. Las capturas se miraron: el mapa con los sprites de v1,
+el panel con las dos curvas y los rayos del elegido, cada uno del color de lo que toca.
+
+| Qué | Lo que dejó el log | Resultado |
+|-----|--------------------|-----------|
+| Abre la carpeta | `📸 Foto del tick 0 (results/eco_s1_evolucion\foto_ultima.npz): 100 vivos; la corrida, semilla 1, con herencia; 1 exámenes en su corrida.csv y 1 en la línea base` | ✅ |
+| La sigue | `🔄 La foto de la carpeta cambió: salto a la nueva` y `📸 Foto del tick 100.000`, `200.000` y `300.000`, a los 6, 2 y 6 s de que la corrida las escribiera | ✅ |
+| El panel | En el último salto, `4 exámenes en su corrida.csv y 4 en la línea base`: las dos curvas, en la captura | ✅ |
+| Un clic | `🔎 Agente 84: energía 38,1, edad 145, con hacha. Sus rayos, de izquierda a derecha: nada, nada, árbol a 135, nada, nada, hacha a 138, agente a 138, agente a 123, nada, nada, nada, nada` | ✅ |
+| Las teclas | `⏩ Velocidad ×4 (120 ticks por segundo)`; espacio, + y −, y ESC, en `test_las_teclas` | ✅ |
+| A velocidad de ojo | 3.854 cuadros en 130 s: 29,7 por segundo | ✅ |
+| No toca la corrida | La corrida seguida da los SHA-256 del chequeo e con herencia (`e93d783a…` y `7853a2fb…`), y la línea base, los de la sin herencia (`901f9c77…` y `cf045050…`) | ✅ |
+
+**El hueco que apareció** (LEC-036). La foto se escribía en un temporal y se renombraba, para que el visor nunca leyera
+una a medias. Eso protege al que lee, no al que escribe: en Windows, `os.replace` no puede pisar un archivo que otro
+proceso tiene abierto. Si el visor estaba leyendo la foto justo cuando la corrida la reemplazaba, se caía la corrida.
+Medido: con la foto abierta y un solo intento, `PermissionError`. Ahora el visor lee la foto entera a memoria y la cierra
+enseguida (`leer_foto`), y la corrida reintenta el reemplazo hasta 20 veces, cada 0,1 s (`guardar_foto`). Lo prueban
+`test_leer_foto_no_deja_la_foto_abierta` y `test_guardar_foto_espera_si_alguien_la_tiene_abierta`, con el archivo
+abierto de verdad.
+
+**El control** del código nuevo (`Mundo.desde_foto`, `leer_foto`, el reintento y los números del visor en
+`ParametrosEco`): `--semilla 1 --ticks 20000 --sin-examen` da `be67aaea…`, el de la sesión 1.

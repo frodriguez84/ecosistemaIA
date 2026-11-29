@@ -119,7 +119,9 @@ class ParametrosEco(NamedTuple):
     examen_mapas: int = 4
     examen_ticks: int = 2000
     examen_manzanas: int = 70      # la densidad del seguidor: sus 16,5 manzanas son el techo
-    examen_energia: float = 100.0  # con 100, el azar no muere antes de terminar
+    # Se razonó que con 100 el azar no muere antes de terminar; medido en la calibración, muere la mitad (128 de 256
+    # episodios en el tick 0): el resto del episodio cuenta como nada
+    examen_energia: float = 100.0
     # "Una manzana a un costado": los 2 rayos del centro (±7,5°) no cuentan, la manzana ya está adelante
     rayos_centro: int = 2
 
@@ -128,11 +130,14 @@ class ParametrosEco(NamedTuple):
     # El talador golpea si un rayo ve un árbol a 12 px o menos: el borde del tronco a 12 px es el centro a
     # 26, así sabe que lo tiene a alcance si lo tiene adelante
     talador_alcance: float = 12.0
-    chequeo_b_manzanas: float = 12.0   # el prototipo dio 16,5 en un mundo parecido; 12 deja margen
+    # El prototipo dio 16,5 en un mundo parecido, y 12 dejaba margen. El recolector dio 11,33: el prototipo se destrababa
+    # girando 0,6 rad de una vez. Fer lo dio por cumplido así (decisión 24), y la condición no cambió
+    chequeo_b_manzanas: float = 12.0
     chequeo_c_arboles: float = 3.0
     # Si talar paga apenas más que recolectar, la selección no lo encuentra en 3.000.000 de ticks
     chequeo_c_veces: float = 1.5
-    chequeo_d_precision: float = 0.20  # golpear en todos lados da poca precisión
+    # El chequeo d, releído por Fer (decisión 24): la precisión de golpea siempre, debajo de criterio_precision (0,50).
+    # Pedía 0,20 o menos, razonado sin medir, y dio 0,371
     chequeo_e_nacimientos: int = 100   # la evolución puede arrancar: en la corrida con herencia
     chequeo_e_ticks: int = 300_000
 
@@ -141,8 +146,9 @@ class ParametrosEco(NamedTuple):
     # "4 de 5" sale por azar el 19% de las veces, y los mínimos son la protección (LEC-018)
     criterio_semillas: int = 4
     criterio_manzanas_veces: float = 2.0   # al menos el doble que la línea base...
-    criterio_manzanas_min: float = 6.0     # ... y al menos 6,0: 3 veces el azar, un 36% del seguidor
-    criterio_giro: float = 0.50            # el azar da cerca de 1/3
+    # ... y al menos 6,0. Medido en la calibración: el azar del examen da de 0,16 a 0,29, y el recolector 11,33 (el 53%)
+    criterio_manzanas_min: float = 6.0
+    criterio_giro: float = 0.50            # el azar da de 0,13 a 0,16 (medido en la calibración)
     criterio_costado_min: int = 500        # ticks con una manzana a un costado, en cada corrida (LEC-024, LEC-032)
     criterio_arboles_min: float = 1.0      # árboles por 1.000 ticks
     criterio_precision: float = 0.50       # contra un número fijo: la línea base casi no tiene el hacha
@@ -154,6 +160,13 @@ class ParametrosEco(NamedTuple):
     banco_agentes: int = 256       # el banco del chequeo f: 256 cerebros al azar, sin muertes ni nacimientos
     banco_ticks: int = 5000
     banco_objetivo: float = 300_000.0  # pasos de agente por segundo (decisión 8)
+
+    # --- El visor (fase 1) ---------------------------------------------------------------------
+    visor_panel: int = 240             # la ventana, de 1.200×800: el mapa (960) y el panel a la derecha, como v1
+    visor_ticks_segundo: int = 30      # a velocidad de ojo
+    visor_velocidades: tuple = (1, 4, 16)  # + y − las recorren
+    visor_seguir: float = 10.0         # cada cuántos segundos mira si la foto de la carpeta cambió
+    visor_ventana: int = 1000          # los nacimientos y las muertes del panel, de los últimos 1.000 ticks
 
     # --- Derivados -----------------------------------------------------------------------------
     @property

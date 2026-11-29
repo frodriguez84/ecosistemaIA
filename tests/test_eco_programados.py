@@ -94,6 +94,12 @@ def test_los_chequeos_a_a_d_siguen_sus_condiciones():
     mal["talador"] = [_resumen(examen_arboles=3.0, examen_balance=29.9)]
     mal["golpea_siempre"] = [_resumen(examen_precision="", examen_balance=10.0)]
     assert [c[3] for c in chequeos_programados(mal, P)] == [False, False, False, False]
+    # El d, releído por Fer: la precisión debajo de la condicional del criterio 16 (0,50), no de 0,20
+    releido = dict(base)
+    releido["golpea_siempre"] = [_resumen(examen_precision=0.371, examen_balance=10.0)]
+    assert chequeos_programados(releido, P)[3][3]
+    releido["golpea_siempre"] = [_resumen(examen_precision=0.5, examen_balance=10.0)]
+    assert not chequeos_programados(releido, P)[3][3]
 
 
 def test_calibrar_deja_una_fila_por_programado_y_juego(tmp_path):
