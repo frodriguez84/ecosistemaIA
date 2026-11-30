@@ -35,9 +35,13 @@ REEMPLAZO_INTENTOS = 20
 REEMPLAZO_ESPERA = 0.1
 
 
-def ruta_por_defecto(semilla, aprendiz, herencia):
-    """results/eco_s<S>_<aprendiz>[_sin_herencia]/: corta, por las rutas de Windows (LEC-026)."""
-    return os.path.join("results", f"eco_s{semilla}_{aprendiz}{'' if herencia else '_sin_herencia'}")
+def ruta_por_defecto(semilla, aprendiz, herencia, techo=None):
+    """results/eco_s<S>_<aprendiz>[_sin_herencia][_techo<N>]/: corta, por las rutas de Windows (LEC-026). Con otro
+    techo que el del spec (`--techo`, decisión 29), lo lleva en el nombre: no pisa las corridas con el de siempre."""
+    nombre = f"eco_s{semilla}_{aprendiz}{'' if herencia else '_sin_herencia'}"
+    if techo is not None and techo != ParametrosEco().techo:
+        nombre += f"_techo{techo}"
+    return os.path.join("results", nombre)
 
 
 def _redondear(fila):
@@ -118,7 +122,7 @@ def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=Param
     if aprendiz == "ppo" and not herencia:
         raise ValueError("sin herencia va solo con la evolución: la línea base de PPO es la de la evolución")
     ticks = p.ticks if ticks is None else ticks
-    salida = salida or ruta_por_defecto(semilla, aprendiz, herencia)
+    salida = salida or ruta_por_defecto(semilla, aprendiz, herencia, p.techo)
     os.makedirs(salida, exist_ok=True)
     with open(os.path.join(salida, "corrida.csv"), "w", newline="", encoding="utf-8") as f_corrida, \
             open(os.path.join(salida, "examen.csv"), "w", newline="", encoding="utf-8") as f_examen, \
@@ -129,8 +133,9 @@ def correr(semilla, ticks=None, herencia=True, salida=None, examen=True, p=Param
             f_log.write(texto + "\n")
             f_log.flush()
 
+        techo = "" if p.techo == ParametrosEco().techo else f", techo {p.techo}"
         anotar(f"Ecosistema: semilla {semilla}, aprendiz {aprendiz}, {'con' if herencia else 'sin'} herencia, "
-               f"{ticks} ticks, {'con' if examen else 'sin'} examen -> {salida}")
+               f"{ticks} ticks, {'con' if examen else 'sin'} examen{techo} -> {salida}")
         e_corrida = csv.writer(f_corrida)
         e_corrida.writerow(COLUMNAS_CORRIDA)
         e_examen = csv.writer(f_examen)

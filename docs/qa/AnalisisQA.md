@@ -8669,3 +8669,181 @@ Se le presentaron a Fer tres caminos para la fase 4 (decisión 23), con sus cont
 evolución ([#eco-evolucion](#eco-evolucion)) y con PPO. El cambio de la primera vuelta lo propone la sesión siguiente, con
 lo medido; las candidatas, en [mejoras
 futuras](../product/mejoras_futuras.md#aparecido-en-el-diagnóstico-de-la-evolución--2026-11-28).
+
+<a id="eco-pilotos"></a>
+## PPO en el núcleo nuevo: los pilotos de la primera vuelta (2026-11-30, fase 4)
+
+**La pregunta** (sesión 8 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), decisión 28):
+de las dos candidatas de [mejoras
+futuras](../product/mejoras_futuras.md#aparecido-en-el-diagnóstico-de-la-evolución--2026-11-28), ¿cuál mueve el mundo de
+la corrida y el examen? Son pilotos, sin criterio: una semilla y 300.000 ticks, para proponer el cambio con el número
+(LEC-033), no para leer un criterio.
+
+**Cómo.** Desde `099b186` (el commit de la sesión 7), un script descartable, fuera de git, llama a `corrida.correr(1,
+ticks=300_000, salida=..., p=ParametrosEco()._replace(...), aprendiz="ppo")` con un solo parámetro cambiado. Las tres
+corridas (los dos pilotos y el control) anduvieron a la vez, de las 08:39:40 a las 09:07:07.
+
+| Piloto | El cambio | El valor, razonado (no medido) | Carpeta |
+|---|---|---|---|
+| Que buscar pague | `techo=150` (hoy 400) | PPO vive en ~265 sin llegar al techo, así que solo actúa uno menor; con 150, ~1,8 veces más comida por cabeza | `results/eco_piloto_techo150/` |
+| Que el mapa no se tale entero | `rebrote=100` (hoy 300 ticks) | Con ~0,115 cortes por tick, ~35 de los 40 árboles están cortados (L = λW); con 100, del orden de 12, si no cortan más | `results/eco_piloto_rebrote100/` |
+
+**Los controles:**
+- el script, sin `_replace` y con 20.000 ticks (`results/eco_piloto_control/`), da los tres SHA-256 de la sesión 6
+  ([#eco-ppo-codigo](#eco-ppo-codigo)): `2e0e31a5…`, `b025bfbf…` y `ab5c7730…`;
+- con `techo=150`, el examen del tick 0 (las 256 filas de `examen.csv` y las de `examen_mas_alta.csv`) es byte a byte el
+  de la semilla 1 de la sesión 7: el techo no toca el examen ni el cerebro inicial, y el piso de LEC-040 (el cerebro al
+  azar, sorteando) es el ya medido;
+- con `rebrote=100`, el examen del tick 0 ya es otro (1,1836 manzanas contra 1,1914): **el examen usa los parámetros de
+  la corrida** (`mundo.p`), así que ahí los árboles talados también vuelven a los 100 ticks. Con otro script descartable,
+  el cerebro del 300.000 del piloto, en el examen del spec (`rebrote=300`), da 4,70 manzanas, un giro de 0,377 y 0,31
+  árboles, contra 4,65, 0,376 y 0,29 en el suyo (controlado: con `rebrote=100` da su fila del 300.000). Para este
+  cerebro la diferencia es chica, pero un flag del rebrote tendría que dejar el examen como está;
+- la cuenta de lo que gasta en moverse ([#eco-ppo](#eco-ppo), "Lo que se vio"), sobre los CSV de la sesión 7, da sus
+  números: de 11,9 a 14,8 por 1.000 ticks en el tick 0, de 8,2 a 11,4 en el 100.000 y de 4,5 a 7,3 examen por examen en
+  los 3 últimos.
+
+**Lo que dio.** El examen, sorteando, como lo lee el criterio: las manzanas y los árboles por 1.000 ticks, lo que gasta
+en moverse por 1.000 ticks vividos y los episodios en que muere, de 256. El mundo, en el tick del examen; los cortes y
+los nacimientos, del tramo de 100.000 que termina ahí. La referencia son los primeros 300.000 ticks de la semilla 1 de la
+sesión 7 (`results/eco_s1_ppo/`). En el tick 0, las tres dan 1,19 manzanas (`rebrote=100`, 1,18), un giro de 0,306 y
+0,06 árboles, con 236 de 256 episodios muertos.
+
+| Tick | Corrida | Manzanas | Giro | Árboles | Gasto en moverse | Balance | Mueren | Vivos | Energía | Árboles en pie | Manzanas en el mapa | Cortados | Nacimientos |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 100.000 | referencia | 4,60 | 0,442 | 0,23 | 8,58 | −16,32 | 121 | 249 | 84,4 | 9 | 28 | 8.908 | 7.425 |
+| | `techo=150` | 5,06 | 0,382 | 0,35 | 12,28 | −13,61 | 158 | 150 | 124,6 | 16 | 36 | 8.694 | 5.024 |
+| | `rebrote=100` | 3,07 | 0,512 | 0,28 | 8,68 | −28,65 | 217 | 365 | 84,4 | 17 | 18 | 21.384 | 9.935 |
+| 200.000 | referencia | 3,11 | 0,331 | 0,26 | 9,44 | −23,30 | 124 | 260 | 84,2 | 10 | 27 | 10.581 | 8.428 |
+| | `techo=150` | 10,19 | 0,413 | 0,79 | 11,54 | +43,91 | 46 | 150 | 140,0 | 10 | 34 | 9.865 | 4.990 |
+| | `rebrote=100` | 3,93 | 0,424 | 0,30 | 8,51 | +2,00 | 7 | 348 | 88,4 | 16 | 21 | 26.610 | 11.966 |
+| 300.000 | referencia | 8,42 | 0,414 | 0,55 | 11,08 | +47,17 | 13 | 248 | 85,2 | 7 | 22 | 10.276 | 8.437 |
+| | `techo=150` | 11,19 | 0,447 | 0,92 | 10,75 | +61,42 | 20 | 150 | 135,0 | 7 | 38 | 10.342 | 5.002 |
+| | `rebrote=100` | 4,65 | 0,376 | 0,29 | 7,28 | +14,63 | 6 | 348 | 86,1 | 15 | 23 | 26.373 | 12.050 |
+
+- **`techo=150` mueve el examen y la comida por cabeza, no el mapa.** Llega al techo antes del 100.000 y se queda en 150:
+  nacen tantos como mueren de vejez (~5.000 por tramo). La energía promedio sube de ~85 a 125–140, y en el mapa quedan de
+  34 a 38 manzanas (la referencia, de 22 a 28). El mapa sigue talado: de 7 a 16 árboles en pie (la referencia, de 7 a
+  10). En los exámenes del 200.000 y del 300.000 come 10,19 y 11,19 manzanas (el recolector, 11,33), gira 0,413 y 0,447
+  y tala 0,79 y 0,92 árboles. No aprende a moverse menos: gasta de 10,8 a 12,3, como el cerebro al azar (11,9).
+- **`rebrote=100` da más árboles y más agentes, y menos comida por cabeza.** Quedan de 15 a 17 árboles en pie, no los ~28
+  de la cuenta: talan 2,6 veces más (~26.000 por tramo, ~26 cortados a la vez). La población sube a 348–365 y en el mapa
+  quedan de 18 a 23 manzanas. El examen baja: de 3,07 a 4,65 manzanas, y gasta en moverse de 7,3 a 8,7, menos que la
+  referencia.
+- **Cuánto pesa una semilla.** En la sesión 7, el promedio de 3 exámenes seguidos (9 ventanas que no se pisan, del
+  300.000 al 2.900.000) varía entre ventanas con un desvío de 0,45 (S2) a 2,03 (S1) manzanas; el examen solo, de 1,01 a
+  2,20. S1 va de 3,27 a 9,09 entre ventanas, y su examen solo, de 2,15 a 10,85. Los 10,19 y 11,19 de `techo=150` quedan
+  por encima de todas las ventanas de S1, pero son dos exámenes de una semilla.
+- **El tiempo:** con las tres a la vez, `techo=150` tardó 1.001 s y `rebrote=100`, 1.641 s; la referencia, en la tanda
+  de 5 a la vez, 1.368 s hasta el 300.000. Cada actualización de `techo=150` tiene 38.400 transiciones (150 × 256),
+  contra ~64.000 de la referencia y ~90.000 de `rebrote=100`.
+
+**La propuesta a Fer.** Cambiar el mundo es un desvío del spec: lo elige Fer (decisión 24), y queda como decisión 29.
+1. **`techo=150`** (la recomendada): es la única que movió el examen, y hacia donde apunta la hipótesis de
+   [#eco-ppo](#eco-ppo): con más comida por cabeza, moverse paga y no aprende a quedarse quieto. Contras: cambia la
+   decisión 10 (el techo de 400) y frena en 150 el endurecimiento por la población (decisión 12); el mapa sigue talado,
+   así que el examen sigue siendo otro mundo que el de la corrida (LEC-037); son una semilla y dos exámenes; y cada
+   actualización tiene ~40% menos transiciones. A favor: la tanda tardaría de 3 a 4 h (estimado con el piloto), no 4,5.
+2. **`rebrote=100`:** deja más árboles en pie, pero la población crece y cada uno come menos; el examen bajó. Además, el
+   flag tendría que separar el rebrote de la corrida del del examen.
+3. **Ninguna, todavía:** otro piloto (por ejemplo, otro techo, o los dos cambios juntos) antes de elegir.
+
+**Fer eligió `techo=150` el 2026-11-30** (la decisión 29 del spec), y que la tanda se lea con los criterios 15 y 16
+contra una línea base nueva con el mismo techo, con la tanda de la sesión 7 al lado, sin criterio (abajo,
+[#eco-ppo-vuelta1](#eco-ppo-vuelta1)). Entra como `--techo N` de `ecosistema.py`: los valores por defecto no cambian
+(`--semilla 1 --ticks 20000 --sin-examen` sigue dando `be67aaea…`).
+
+<details>
+<summary>SHA-256 de los pilotos (desde 099b186, con el script descartable)</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` | `examen_mas_alta.csv` |
+|---|---|---|---|
+| `eco_piloto_control` (20.000 ticks) | `2e0e31a57bd999f77a97e6849981be47f8cdd99931ba723984b6dd52a56f7fa7` | `b025bfbf551e2cb46a355319cb87dd89234ef94fbc2fe32f247a8b619f147e1e` | `ab5c7730696ff8fff30080307914289daf3aa2612cce48d94efd8f48e298ccff` |
+| `eco_piloto_techo150` | `efabfac18dd02a9e07517510b6c7c579b7a74b9a794781a74ce9b0d0fbcc59bd` | `4b608925e928b1e75c1b7d706315a848d775bd051fccbf03a2c96c63d1034d55` | `5c9ada4144ac4ba522b5ef7af460fb7926c8f1ec8a3a73eee72823b2c8309737` |
+| `eco_piloto_rebrote100` | `4ce8ddeeaa90412d1e27102541de739151e0f24d08d6e0448eae201bdf1a8666` | `a0315906554382b55b4b2406b782627f455db9d27943786aa7f5bbb6c3430701` | `9ebbc2e572a062fe1ad4b7bc1c8c926f77a35ab8dc930934083e4a99777198c7` |
+
+</details>
+
+<a id="eco-ppo-vuelta1"></a>
+## PPO en el núcleo nuevo: la primera vuelta, con el techo en 150 (2026-11-30, fase 4)
+
+**La pregunta** (la fase 4 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), decisiones 28
+y 29): con el techo en 150 vivos, ¿aprende PPO a comer y a talar, contra el mismo ecosistema sin herencia con el mismo
+techo? Cualquier rama es un resultado válido (LEC-034). Cambia una sola cosa contra la tanda de la sesión 7
+([#eco-ppo](#eco-ppo)): el techo (LEC-019).
+
+**El criterio, escrito antes de lanzar la tanda.** Es el de "Los criterios" del spec (decisiones 15 y 16), el mismo de
+[#eco-ppo](#eco-ppo), con los números de `src/eco/parametros.py` (`criterio_*`), que no cambian:
+- PPO se examina **sorteando** (decisión 27): el criterio se lee en `examen.csv`, y `examen_mas_alta.csv` se informa sin
+  criterio. Cada examen de PPO es el cerebro compartido en los 64 lugares de los 4 mapas: 768 episodios en los 3 últimos
+  (2.800.000, 2.900.000 y 3.000.000);
+- **la línea base es nueva:** el ecosistema sin herencia con el mismo techo (`--sin-herencia --techo 150`), examinado
+  con la salida más alta, como decide en su corrida. Con ~22 vivos (en la fase 2, de 20 a 100), nunca llega a 150: su
+  mundo tiene las mismas reglas que el de la fase 2, y cambia su azar (`Mundo.paso` sortea `3 × techo` uniformes por
+  tick). La de la fase 2 no se usa para el criterio;
+- cada comparación es contra la línea base de la misma semilla, y las dos condiciones de cada criterio se cuentan por
+  separado. "4 de 5" sale por azar el 19% de las veces, y los mínimos son la protección (LEC-018).
+
+**Comer aprendido** (decisión 15):
+1. en 4 de 5 semillas, `examen_manzanas` es al menos el doble que el de la línea base (2,0) y al menos 6,0 por 1.000
+   ticks (el 53% del recolector, que dio 11,33);
+2. en 4 de 5 semillas, `examen_giro` es al menos 0,50 y mayor que el de la línea base. Una semilla cuenta si cada una de
+   sus dos corridas tiene al menos 500 ticks con una manzana a un costado en esos 3 exámenes; si no, no cumple.
+
+| Resultado | Rama |
+|---|---|
+| 1 y 2 | **Comer aprendido.** |
+| 1 sin 2 | No aprendido: come más sin ir a buscar la comida (lo que pasó en v1). |
+| 2 sin 1 | No aprendido: gira hacia la comida, pero no come lo pedido. |
+| Ni 1 ni 2 | No aprendido. |
+
+**Talar aprendido** (decisión 16):
+1. en 4 de 5 semillas, `examen_arboles` es mayor que el de la línea base y al menos 1,0 por 1.000 ticks (el talador da
+   7,52);
+2. la condicional, en 4 de 5 semillas: `examen_precision` es al menos 0,50, con al menos 30 golpes con el hacha en esos 3
+   exámenes de la corrida de PPO (si no, no cumple). Contra un número fijo: la línea base casi no tiene el hacha.
+
+| Resultado | Rama |
+|---|---|
+| 1 y 2 | **Talar aprendido.** |
+| 1 sin 2 | No aprendido: tala golpeando en todos lados (lo de v1, LEC-034). |
+| 2 sin 1 | No aprendido: golpea bien, pero tala poco. |
+| Ni 1 ni 2 | No aprendido. |
+
+**El piso, escrito antes (LEC-040).** PPO sortea y la línea base usa la salida más alta: "el doble que la línea base" y
+"un giro mayor" los cumplía el cerebro al azar de PPO en el tick 0 de la sesión 7, en las 5 semillas. El techo no toca el
+examen ni el cerebro inicial (en el piloto, el tick 0 de la semilla 1 salió byte a byte el de la sesión 7), así que el
+piso es el ya medido: sorteando al azar, S1 come 1,19 manzanas por 1.000 ticks; S2, 3,61; S3, 4,53; S4, 1,61; y S5,
+4,12; gira hacia la manzana de 0,306 a 0,330 y tala de 0,06 a 0,40 árboles. En S2, S3 y S5, el 6,0 es de 1,3 a 1,7
+veces ese piso: en comer, la protección firme es el giro de 0,50; en talar, el mínimo de 1,0 y la condicional. **El
+control:** el tick 0 de cada semilla de la tanda (su fila de `corrida.csv` y los 256 episodios de cada examen) tiene que
+dar el de la sesión 7; si no, la lectura lo dice y mide el piso de nuevo. La lectura informa cada semilla contra su piso.
+
+**Al lado, sin criterio: la tanda de la sesión 7** (decisión de Fer: la anterior se informa, no decide). Por semilla, en
+los 3 últimos: las manzanas, el giro, los árboles y la precisión, con y sin el techo en 150; el mismo examen, las mismas
+semillas y el mismo aprendiz. Medido antes (en [#eco-pilotos](#eco-pilotos)): en la sesión 7, el promedio de 3 exámenes
+seguidos varía entre ventanas con un desvío de 0,45 (S2) a 2,03 (S1) manzanas, así que una diferencia de ese tamaño en
+una semilla no dice nada sola.
+
+**Se informa, sin criterio:** `examen_mas_alta.csv`, con la misma cuenta; la curva de los 31 exámenes por semilla; la
+población, los nacimientos, los inmigrantes y las muertes por causa, la energía, los árboles en pie y los cortados en la
+corrida, las manzanas en el mapa, `examen_hacha`, `examen_balance`, las muertes en el examen y lo que gasta en moverse
+(la cuenta de [#eco-ppo](#eco-ppo)); y el examen en el mapa de su foto (decisión 26: el cerebro de `foto_3000000.npz` en
+los mundos A, B y C del diagnóstico, sorteando y con la salida más alta).
+
+**Las tandas.** Desde `main` en el commit de la sesión 8, sin tocar `src/eco/` ni `ecosistema.py` mientras andan:
+primero la línea base, después PPO.
+
+| Qué | La línea base | PPO |
+|---|---|---|
+| El script (fuera de git) | `results/eco_tanda_v1_base/tanda.sh` | `results/eco_tanda_v1/tanda.sh` |
+| Cada corrida | `.venv/Scripts/python.exe -u ecosistema.py --sin-herencia --techo 150 --semilla S` | `.venv/Scripts/python.exe -u ecosistema.py --aprendiz ppo --techo 150 --semilla S` |
+| Las carpetas | `results/eco_s<S>_evolucion_sin_herencia_techo150/` | `results/eco_s<S>_ppo_techo150/` |
+| El fin | `fin.txt` de su carpeta: cuántos `log.txt` dicen `Fin: 3000000 ticks`, de 5 (LEC-017) | ídem |
+| Estimado | ~450 s cada una, las 5 a la vez | de 3 a 4 h, las 5 a la vez (con el piloto: 1.001 s cada 300.000 con tres a la vez) |
+
+**La lectura** (en la sesión siguiente): `python mediciones/analizar_eco.py --aprendiz ppo --tanda
+results/eco_s{s}_ppo_techo150 --base results/eco_s{s}_evolucion_sin_herencia_techo150` (el criterio) y lo mismo con
+`--examen examen_mas_alta.csv` (informado). **El control de la tanda:** los primeros 300.000 ticks de la semilla 1 (las
+filas de `corrida.csv` y los episodios de los dos exámenes) tienen que dar, byte a byte, los del piloto
+`results/eco_piloto_techo150/` (el mismo código de la corrida y el mismo `p`, por el script en lugar del comando).

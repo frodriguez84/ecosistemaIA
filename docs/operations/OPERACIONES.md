@@ -72,6 +72,9 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
   la otra se informa sin criterio (LEC-038). Si así el brazo que aprende y la línea base se examinan con reglas
   distintas, antes de escribir el criterio se examina el brazo que aprende en su tick 0, en cada semilla: los mínimos se
   escriben contra ese piso, no contra la línea base ni contra una sola semilla (LEC-040).
+- **Un parámetro que cambia el mundo de la corrida puede cambiar también el examen,** si el examen lo lee (en el núcleo
+  nuevo, el examen recibe los parámetros de la corrida). Antes de un piloto o de un flag, se buscan sus lecturas y se
+  controla el examen del tick 0 contra el de la corrida sin el cambio: con el mismo cerebro, byte a byte (LEC-041).
 - **Un control de igualdad entre dos corridas no lo prueba la misma corrida en los dos lados,** que
   siempre da igual: lo que sale de una columna redondeada del CSV (las manzanas, de `f_comida`) se
   compara con la tolerancia del redondeo desde el principio (LEC-023).

@@ -5,6 +5,21 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-041 — 2026-11-30 — Un parámetro que leen la corrida y el examen cambia los dos
+
+**Qué pasó.** En la sesión 8 de Un ecosistema que aprenda solo, la bitácora planeó dos pilotos que cambiaban "el mundo de
+la corrida" con un parámetro de `ParametrosEco`: el techo y el rebrote de los árboles. El examen recibe los parámetros de
+la corrida (`mundo.p`) y juega con las reglas del mundo, también el rebrote. Con `rebrote=100`, el examen del tick 0 (el
+cerebro al azar, el mismo en los dos) ya dio otro número (1,1836 manzanas contra 1,1914): en el examen los árboles
+también volvían a los 100 ticks. Lo mostró el control del tick 0, que con el techo salió byte a byte. Para ese cerebro la
+diferencia fue chica (4,70 contra 4,65 en el 300.000), pero una tanda con ese cambio se habría comparado con la anterior
+en otro examen, que el spec quiere igual para todas las corridas.
+
+**Regla.** Antes de cambiar un parámetro para la corrida, se buscan sus lecturas en el examen (y en el diagnóstico, el
+visor y la calibración), y se controla el examen del tick 0 contra el de la corrida sin el cambio: con el mismo cerebro,
+tiene que salir byte a byte. Si no sale, el cambio va solo a la corrida y el examen se queda con sus parámetros. Aplicada
+en [`OPERACIONES.md`](OPERACIONES.md) § Medir.
+
 ## LEC-040 — 2026-11-29 — Si el aprendiz y la línea base se examinan distinto, el piso es el aprendiz al azar, en cada semilla
 
 **Qué pasó.** En Un ecosistema que aprenda solo, PPO se examina sorteando y la línea base, con la salida más alta

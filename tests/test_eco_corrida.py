@@ -4,6 +4,7 @@ import csv
 import os
 
 import numpy as np
+import pytest
 
 import ecosistema
 from src.eco.corrida import COLUMNAS_CORRIDA, banco, correr, ruta_por_defecto
@@ -121,6 +122,32 @@ def test_el_comando_corre_con_sus_flags(tmp_path):
     assert [f[3] for f in filas[1:]] == ["0", "30"]
     assert filas[1][0] == "7"
     assert (carpeta / "log.txt").read_text(encoding="utf-8").startswith("Ecosistema: semilla 7")
+
+
+def test_el_techo_es_un_flag_que_lleva_su_carpeta(tmp_path, monkeypatch):
+    """`--techo N` (decisión 29): cambia solo el techo, y la carpeta por defecto lo lleva en el nombre, así no pisa las
+    corridas con el del spec. Las reglas del techo, en test_eco_mundo.py."""
+    assert ruta_por_defecto(3, "ppo", True, 150) == os.path.join("results", "eco_s3_ppo_techo150")
+    assert ruta_por_defecto(3, "evolucion", False, 150) == os.path.join(
+        "results", "eco_s3_evolucion_sin_herencia_techo150")
+    assert ruta_por_defecto(3, "ppo", True, ParametrosEco().techo) == ruta_por_defecto(3, "ppo", True)
+    # Una corrida de verdad, con los arreglos de 150
+    carpeta = tmp_path / "techo"
+    assert ecosistema.main(["--semilla", "7", "--ticks", "30", "--salida", str(carpeta), "--sin-examen",
+                            "--techo", "150"]) == 0
+    assert "sin examen, techo 150 ->" in (carpeta / "log.txt").read_text(encoding="utf-8")
+    # Lo que recibe la corrida, con el flag y sin él
+    recibido = {}
+    monkeypatch.setattr(ecosistema, "correr", lambda semilla, **kw: recibido.update(kw))
+    assert ecosistema.main(["--semilla", "2", "--aprendiz", "ppo", "--techo", "150"]) == 0
+    assert recibido["p"] == ParametrosEco()._replace(techo=150)
+    assert recibido["salida"] == os.path.join("results", "eco_s2_ppo_techo150")
+    assert ecosistema.main(["--semilla", "2", "--aprendiz", "ppo"]) == 0
+    assert recibido["p"] == ParametrosEco()
+    assert recibido["salida"] == os.path.join("results", "eco_s2_ppo")
+    for malos in (["--techo", "99"], ["--techo", "150", "--banco"], ["--techo", "150", "--calibrar"]):
+        with pytest.raises(SystemExit):
+            ecosistema._argumentos(malos)
 
 
 def test_el_banco_mide_pasos_por_segundo():

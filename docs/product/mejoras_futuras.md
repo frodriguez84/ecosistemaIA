@@ -317,8 +317,9 @@ Lo que quedó afuera al diseñarlo, como candidato para después de la prueba ch
 
 Candidatas para la fase 4 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), si PPO tampoco
 pasa (decisión 26), de a un cambio por vez. Lo medido, en [AnalisisQA](../qa/AnalisisQA.md#eco-diagnostico). **PPO
-tampoco pasó** (sesión 7, [AnalisisQA](../qa/AnalisisQA.md#eco-ppo)), y Fer eligió seguir con PPO (decisión 28): la
-sesión siguiente corre un piloto de cada una y le propone el cambio.
+tampoco pasó** (sesión 7, [AnalisisQA](../qa/AnalisisQA.md#eco-ppo)), y Fer eligió seguir con PPO (decisión 28). Los
+pilotos, en la sesión 8 ([AnalisisQA](../qa/AnalisisQA.md#eco-pilotos)): Fer eligió el techo en 150 para la primera
+vuelta (decisión 29); el rebrote más rápido queda como candidata.
 
 - [ ] **Que la corrida entrene en un mundo parecido al del examen.** La población tala el mapa hasta dejar de 3 a 11
   árboles de 40, y la evolución se adapta a ese mapa: en el de su foto, S2 y S3 igualan al recolector; en el del examen,
@@ -326,14 +327,19 @@ sesión siguiente corre un piloto de cada una y le propone el cambio.
   golpes), algo que en un mapa talado casi no les cuesta. A pensar: que los árboles cortados vuelvan antes o en su
   lugar, o que el mapa no se pueda talar entero. Con PPO pasa lo mismo: la corrida deja de 2 a 10 árboles en pie, y del
   mapa del examen al de su foto con 70 manzanas (cambian solo los árboles), PPO pasa de 0,32–0,61 a 0,51–1,39 del
-  recolector. El piloto de la fase 4: `rebrote=100` (hoy 300).
+  recolector. El piloto de la fase 4: `rebrote=100` (hoy 300). **Corrido en la sesión 8:** quedan de 15 a 17 árboles en
+  pie (talan 2,6 veces más), pero la población sube a ~350, en el mapa quedan menos manzanas y el examen baja (4,65 en el
+  300.000, contra 8,42). Además, el examen usa el rebrote de la corrida: un flag tendría que dejarle el suyo. Si vuelve,
+  junto con un techo más bajo, que frene la población.
 - [ ] **Que buscar la comida pague en la corrida.** Se comen todo lo que aparece, cada manzana dura del orden de 15 ticks
   y lo que come cada uno lo fija la comida que aparece sobre los que son (de 9,4 a 9,5 manzanas por 1.000 ticks en las 6
   fotos, coman bien o mal solos): la corrida premia estar cerca cuando aparece, no buscar. S1, S4 y S5 comen solos entre
   un tercio y la mitad que el recolector, aun en el mapa de su foto. A pensar: menos agentes por manzana (un techo más
   bajo), o manzanas que esperen. PPO, que aprende de la energía de cada tick, aprende a moverse menos: lo que gasta en
   avanzar y girar en el examen baja de ~13 por 1.000 ticks a de 4,5 a 7,3, y comer en el examen baja desde el 100.000.
-  Vive en ~265 sin llegar al techo de 400. El piloto de la fase 4: `techo=150`.
+  Vive en ~265 sin llegar al techo de 400. El piloto de la fase 4: `techo=150`. **Corrido en la sesión 8 y elegido por
+  Fer para la primera vuelta** (decisión 29, `--techo 150`): el examen del 200.000 y del 300.000 da 10,19 y 11,19
+  manzanas, con más comida por cabeza y el mapa igual de talado. La tanda, en [AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta1).
 
 ## Aparecido en el código de PPO — 2026-11-29
 
