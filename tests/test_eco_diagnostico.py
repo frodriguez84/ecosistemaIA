@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from src.eco import examen as ex
 from src.eco.cerebro import cerebro_al_azar
@@ -88,3 +89,12 @@ def test_el_mundo_c_completa_hasta_70_y_el_b_deja_lo_de_la_foto():
     assert b[0][5].shape[0] == 10 and c[0][5].shape[0] == P.examen_manzanas
     assert np.array_equal(c[0][5][:10], foto["manzana_x"])
     assert np.array_equal(b[0][2], en_pie) and np.array_equal(c[0][2], en_pie)
+
+
+def test_con_tanda_las_fotos_de_ppo_salen_de_otras_carpetas():
+    """--tanda (sesión 9): la carpeta de cada foto, con la semilla en lugar de {s}; sin --tanda, la de siempre. Con la
+    evolución no va: su pregunta c lee la semilla 2 de --raiz."""
+    assert de.carpeta_corrida(3, "ppo", "results") == str(Path("results") / "eco_s3_ppo")
+    assert de.carpeta_corrida(3, "ppo", "results", "results/eco_s{s}_ppo_techo150") == "results/eco_s3_ppo_techo150"
+    with pytest.raises(SystemExit):
+        de.main(["--tanda", "results/eco_s{s}_evolucion"])

@@ -319,7 +319,9 @@ Candidatas para la fase 4 del spec [Un ecosistema que aprenda solo](../specs/act
 pasa (decisión 26), de a un cambio por vez. Lo medido, en [AnalisisQA](../qa/AnalisisQA.md#eco-diagnostico). **PPO
 tampoco pasó** (sesión 7, [AnalisisQA](../qa/AnalisisQA.md#eco-ppo)), y Fer eligió seguir con PPO (decisión 28). Los
 pilotos, en la sesión 8 ([AnalisisQA](../qa/AnalisisQA.md#eco-pilotos)): Fer eligió el techo en 150 para la primera
-vuelta (decisión 29); el rebrote más rápido queda como candidata.
+vuelta (decisión 29); el rebrote más rápido queda como candidata. La primera vuelta, leída en la sesión 9
+([AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta1)): "No aprendido" en los dos, más cerca. Fer eligió el rebrote para la
+segunda, con el techo en 150 (decisión 30).
 
 - [ ] **Que la corrida entrene en un mundo parecido al del examen.** La población tala el mapa hasta dejar de 3 a 11
   árboles de 40, y la evolución se adapta a ese mapa: en el de su foto, S2 y S3 igualan al recolector; en el del examen,
@@ -330,7 +332,9 @@ vuelta (decisión 29); el rebrote más rápido queda como candidata.
   recolector. El piloto de la fase 4: `rebrote=100` (hoy 300). **Corrido en la sesión 8:** quedan de 15 a 17 árboles en
   pie (talan 2,6 veces más), pero la población sube a ~350, en el mapa quedan menos manzanas y el examen baja (4,65 en el
   300.000, contra 8,42). Además, el examen usa el rebrote de la corrida: un flag tendría que dejarle el suyo. Si vuelve,
-  junto con un techo más bajo, que frene la población.
+  junto con un techo más bajo, que frene la población. **Elegida por Fer para la segunda vuelta** (sesión 9, decisión 30):
+  con el techo en 150, talar se traba en ir a buscar el hacha (la agarra menos que el cerebro al azar, y con ella tala
+  casi como el talador), y en la corrida quedan de 1 a 8 árboles en pie. Entra como `--rebrote N`, solo en la corrida.
 - [ ] **Que buscar la comida pague en la corrida.** Se comen todo lo que aparece, cada manzana dura del orden de 15 ticks
   y lo que come cada uno lo fija la comida que aparece sobre los que son (de 9,4 a 9,5 manzanas por 1.000 ticks en las 6
   fotos, coman bien o mal solos): la corrida premia estar cerca cuando aparece, no buscar. S1, S4 y S5 comen solos entre
@@ -340,6 +344,9 @@ vuelta (decisión 29); el rebrote más rápido queda como candidata.
   Vive en ~265 sin llegar al techo de 400. El piloto de la fase 4: `techo=150`. **Corrido en la sesión 8 y elegido por
   Fer para la primera vuelta** (decisión 29, `--techo 150`): el examen del 200.000 y del 300.000 da 10,19 y 11,19
   manzanas, con más comida por cabeza y el mapa igual de talado. La tanda, en [AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta1).
+  **Leída en la sesión 9:** comer sube en las 5 semillas (de 8,49 a 14,70 manzanas, contra de 4,16 a 6,61) y ya no baja
+  después del primer tramo; no aprende a moverse menos (gasta de 7,7 a 13,4 por 1.000 ticks, contra de 4,5 a 7,3). El
+  giro queda en el umbral (2 de 5). El techo en 150 sigue en la segunda vuelta.
 
 ## Aparecido en el código de PPO — 2026-11-29
 

@@ -22,11 +22,14 @@ c. La semilla 2 entre el examen del 2.500.000 y el del 3.000.000: sus filas de e
 Con --aprendiz ppo (decisión 26, la lectura de PPO), solo b, con las fotos del 3.000.000 de la tanda de PPO
 (results/eco_s<S>_ppo/): el cerebro compartido en los 64 lugares, sorteando como en su examen ("cerebros", decisión
 27) y con la salida más alta ("cerebros_mas_alta"); el control de A, contra examen.csv y examen_mas_alta.csv. La a no
-va con PPO: su tick medido decide con la salida más alta, y el `Mundo.paso` de una foto de PPO sortea.
+va con PPO: su tick medido decide con la salida más alta, y el `Mundo.paso` de una foto de PPO sortea. Con --tanda
+(con {s} en lugar de la semilla, como en analizar_eco.py), las fotos de PPO salen de otras carpetas (por ejemplo, las
+de la tanda con el techo en 150, results/eco_s{s}_ppo_techo150).
 
 Uso:
     python mediciones/diagnostico_eco.py [--salida results/eco_diag] [--ticks 20000] [--fotos 1:3000000,2:2500000]
     python mediciones/diagnostico_eco.py --aprendiz ppo [--salida results/eco_diag_ppo] [--fotos 1:3000000,...]
+        [--tanda results/eco_s{s}_ppo_techo150]
 Deja a_agentes.csv (una fila por agente y foto), a_resumen.csv, b_episodios.csv, b_resumen.csv, c_resumen.csv y
 log.txt (con PPO, solo b_episodios.csv, b_resumen.csv y log.txt), e imprime el SHA-256 de cada CSV.
 """
@@ -755,6 +758,11 @@ def sha256(ruta):
         return hashlib.sha256(archivo.read()).hexdigest()
 
 
+def carpeta_corrida(semilla, aprendiz, raiz="results", tanda=None):
+    """La carpeta de la corrida de una foto: RAIZ/eco_s<S>_<aprendiz>, o `tanda` con la semilla en lugar de {s}."""
+    return tanda.format(s=semilla) if tanda else os.path.join(raiz, f"eco_s{semilla}_{aprendiz}")
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="El diagnóstico de la evolución (decisión 23) y, con --aprendiz ppo, "
@@ -763,11 +771,15 @@ def main(argv=None):
                         help="evolucion: a, b y c, sobre la tanda de la fase 2; ppo: solo b, sobre la tanda de PPO")
     parser.add_argument("--salida", help="Por defecto, results/eco_diag (con PPO, results/eco_diag_ppo)")
     parser.add_argument("--raiz", default="results", help="Dónde están las carpetas de la tanda")
+    parser.add_argument("--tanda", help="Solo con PPO: las carpetas de la tanda, con {s} en lugar de la semilla (por "
+                                        "defecto, RAIZ/eco_s{s}_ppo)")
     parser.add_argument("--ticks", type=int, default=TICKS_A, help="Los ticks de la pregunta a (por defecto 20.000)")
     parser.add_argument("--fotos", help="Semilla:tick separadas por comas (por defecto, las 6 del diagnóstico; con "
                                         "PPO, las 5 del 3.000.000)")
     args = parser.parse_args(argv)
     ppo = args.aprendiz == "ppo"
+    if args.tanda and not ppo:
+        parser.error("--tanda va solo con --aprendiz ppo: la pregunta c de la evolución lee la semilla 2 de --raiz")
     salida = args.salida or os.path.join("results", "eco_diag_ppo" if ppo else "eco_diag")
     fotos = (FOTOS_PPO if ppo else FOTOS) if not args.fotos else \
         [tuple(int(v) for v in f.split(":")) for f in args.fotos.split(",")]
@@ -780,10 +792,10 @@ def main(argv=None):
             f_log.flush()
 
         anotar(f"Diagnóstico ({args.aprendiz}): fotos {fotos}" + ("" if ppo else f", {args.ticks} ticks en a")
-               + f" -> {salida}")
+               + (f", de {args.tanda}" if args.tanda else "") + f" -> {salida}")
         agentes, resumen_a, episodios, resumen_b = [], [], [], []
         for i, (semilla, tick) in enumerate(fotos):
-            carpeta = os.path.join(args.raiz, f"eco_s{semilla}_{args.aprendiz}")
+            carpeta = carpeta_corrida(semilla, args.aprendiz, args.raiz, args.tanda)
             foto = leer_foto(os.path.join(carpeta, f"foto_{tick}.npz"))
             if int(foto["semilla"]) != semilla or int(foto["tick"]) != tick or not bool(foto["herencia"]) \
                     or str(foto["aprendiz"]) != args.aprendiz:

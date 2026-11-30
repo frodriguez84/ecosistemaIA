@@ -5,6 +5,21 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-042 — 2026-11-30 — Con la medida en el umbral, la rama la decide la ventana que se lee
+
+**Qué pasó.** En la sesión 9 de Un ecosistema que aprenda solo, la primera vuelta de PPO (el techo en 150) se leyó con
+el criterio en sus 3 últimos exámenes: el giro hacia la manzana llegó al 0,50 en 2 de 5 semillas (de 0,467 a 0,514), y
+comer quedó "No aprendido". En las 9 ventanas anteriores de 3 exámenes seguidos, el giro llegaba al 0,50 en 0 a 4
+semillas según la ventana (en 4 de 5, solo en la del 2.400.000 al 2.600.000), con un desvío de 0,016 a 0,055 por
+semilla. La rama salió de dónde cayó la última ventana. El criterio no cambia, porque se escribió antes; lo que cambia
+es cómo se lee lo que sigue: una vuelta que no mueva el giro puede pasar o no pasar por el ruido. La sesión 8 había
+medido el desvío entre ventanas de la tanda anterior, pero la lectura no lo llevaba.
+
+**Regla.** La lectura de una tanda informa, sin criterio, cuántas semillas cumplen cada condición en cada ventana de
+exámenes que no se pisan, al lado de la de los 3 últimos. Si una condición cambia de lado según la ventana, la lectura lo
+dice, y la propuesta que sigue no la da por resuelta ni por imposible: un cambio que la quiera mover tiene que moverla más
+que su desvío entre ventanas. Aplicada en [`OPERACIONES.md`](OPERACIONES.md) § Medir.
+
 ## LEC-041 — 2026-11-30 — Un parámetro que leen la corrida y el examen cambia los dos
 
 **Qué pasó.** En la sesión 8 de Un ecosistema que aprenda solo, la bitácora planeó dos pilotos que cambiaban "el mundo de
