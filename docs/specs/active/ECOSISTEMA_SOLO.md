@@ -977,3 +977,75 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
     - la cuenta de lo que gasta en moverse vivía en el scratchpad: está escrita en AnalisisQA (#eco-ppo), "Lo que se
       vio";
     - nada pesado mientras corre una tanda; si se edita `diagnostico_eco.py`, sus tests dos veces (LEC-039).
+
+### Sesión 8 — 2026-11-30 — Fase 4, primera vuelta: los pilotos, el techo en 150 y las tandas
+
+- **Hecho** (desde `099b186`):
+  - los pilotos, sin criterio ([AnalisisQA](../../qa/AnalisisQA.md#eco-pilotos)): una corrida de PPO de 300.000 ticks,
+    semilla 1, con `techo=150` y otra con `rebrote=100`, con un script descartable (fuera de git), las dos a la vez con
+    el control, de las 08:39:40 a las 09:07:07. El control del script dio los tres SHA-256 de la sesión 6. La cuenta de lo
+    que gasta en moverse, controlada contra los números de la sesión 7;
+  - la propuesta a Fer, con los pilotos, y la **decisión 29**: el techo en 150; la tanda se lee con los criterios 15 y 16
+    contra una línea base sin herencia nueva con el mismo techo, y la de la sesión 7 va al lado, sin criterio;
+  - `--techo N` en `ecosistema.py`: la corrida y el visor; la carpeta por defecto termina en `_techo<N>` y el log lo dice;
+    no va con `--banco` ni con `--calibrar` y pide 100 o más. Su test, en `tests/test_eco_corrida.py`. Los valores por
+    defecto no cambian (`be67aaea…`). La suite: 362, en 2 min 34 s;
+  - el criterio, en [AnalisisQA](../../qa/AnalisisQA.md#eco-ppo-vuelta1), escrito antes de lanzar, con el piso de
+    LEC-040 y los controles de la tanda;
+  - el registro: el BACKLOG, mejoras futuras, LEC-041 con su regla en OPERACIONES § Medir; commit `32da84f`;
+  - la línea base desde `32da84f`: 5 corridas `--sin-herencia --techo 150`, de las 09:59:35 a las 10:06:14, `fin.txt` 5
+    de 5; ninguna pasó de 100 vivos. Sus SHA-256, en AnalisisQA;
+  - **la tanda de PPO, lanzada a las 10:06:29 desde `32da84f`** con `results/eco_tanda_v1/tanda.sh` (5 corridas
+    `--aprendiz ppo --techo 150`, semillas 1 a 5, en `results/eco_s<S>_ppo_techo150/`). El tick 0 de las 5 semillas, byte
+    a byte el de la sesión 7 (el piso es el escrito).
+- **Los pilotos dieron** (una semilla, sin criterio): con `techo=150`, el examen del 200.000 y del 300.000 come 10,19 y
+  11,19 manzanas por 1.000 ticks (la referencia, 3,11 y 8,42; el recolector, 11,33), con un giro de 0,413 y 0,447 y 0,79
+  y 0,92 árboles. En la corrida, 150 vivos con energía de 125 a 140 (la referencia, ~85), más manzanas en el mapa y los
+  mismos árboles en pie (de 7 a 16). Con `rebrote=100`, de 15 a 17 árboles en pie, pero de 348 a 365 vivos y el examen
+  más bajo (de 3,07 a 4,65).
+- **Estados:** la fase 4, primera vuelta: la tanda de PPO, andando. El DoD "Lo que decide Fer" lleva la decisión 29, sin
+  tildar. ECO-01: v1 no se tocó (`git diff` sin esos archivos). ECO-05: el tick 0, byte a byte entre sesiones.
+- **Desvíos del spec, y por qué:**
+  1. El techo de 400 (decisión 10) pasa a 150 en esta vuelta: lo eligió Fer (decisión 29), como pedía la decisión 24.
+  2. El piloto del rebrote cambió también el examen: el examen recibe los parámetros de la corrida (`mundo.p`). No estaba
+     previsto; lo mostró el control del tick 0 (LEC-041). Con el techo no pasa: el examen del tick 0 salió byte a byte.
+  3. La cuenta del rebrote (L = λW) decía ~28 árboles en pie y dieron de 15 a 17: talaron 2,6 veces más.
+  4. Sumado al plan: la carpeta por defecto con `_techo<N>` (para no pisar las corridas con el techo de 400), el techo en
+     el log y `--techo` en el visor (que ve la línea base del mismo techo). Abrir con `--techo 150` una foto de una corrida
+     con más de 150 vivos da `IndexError`: es un error de uso, sin manejo.
+- **A medias o bloqueado:** la tanda de PPO, en marcha. Estimado de 3 a 4 h: termina entre las 13:10 y las 14:10.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la lectura de la primera vuelta (fase 4), con el criterio de
+  [#eco-ppo-vuelta1](../../qa/AnalisisQA.md#eco-ppo-vuelta1).
+  1. `git status -sb` (limpio, en el commit de cierre de esta sesión) y `results/eco_tanda_v1/fin.txt`: tiene que decir
+     `5 de 5 terminadas`. Si no existe, la tanda sigue o se cayó: mirar `results/eco_tanda_v1/eco_s<S>_ppo_techo150.out`
+     y cada `log.txt`. Anotar `tiempos.txt`.
+  2. **El control de la tanda:** los primeros 300.000 ticks de la semilla 1 dan, byte a byte, el piloto
+     `results/eco_piloto_techo150/`: sus 4 filas de `corrida.csv` (ticks 0 a 300.000) y sus episodios de `examen.csv` y
+     de `examen_mas_alta.csv` (4 × 256), contra las filas de esos ticks en `results/eco_s1_ppo_techo150/`. El tick 0 de
+     las 5 semillas ya se controló en esta sesión.
+  3. **La lectura del criterio:** `python mediciones/analizar_eco.py --aprendiz ppo --tanda results/eco_s{s}_ppo_techo150
+     --base results/eco_s{s}_evolucion_sin_herencia_techo150`, y lo mismo con `--examen examen_mas_alta.csv` (informado).
+     La tabla por semilla y las ramas, en AnalisisQA (#eco-ppo-vuelta1, "Lo que dio").
+  4. **Lo que se informa, sin criterio:** cada semilla contra su piso (el del tick 0 de la sesión 7); al lado, la sesión 7
+     (los 3 últimos de `results/eco_s<S>_ppo/`: manzanas, giro, árboles y precisión), recordando que el promedio de 3
+     exámenes varía de 0,45 a 2,03 manzanas por semilla; la población, las muertes, la energía, los árboles en pie y las
+     manzanas en el mapa, `examen_hacha`, `examen_balance`, las muertes en el examen y lo que gasta en moverse (la cuenta
+     de #eco-ppo: 10 por manzana, menos el balance, 0,02 por tick vivido y 0,5 por golpe, sobre los ticks vividos, examen
+     por examen); la curva de los 31 exámenes. Las tablas, con un script descartable sobre los CSV (LEC-016).
+  5. **El mapa de su foto** (decisión 26): `mediciones/diagnostico_eco.py --aprendiz ppo` lee `RAIZ/eco_s<S>_ppo/`, así que
+     necesita una opción para otras carpetas (por ejemplo `--tanda` con `{s}`, como `analizar_eco.py`). **El control:**
+     con la opción apuntando a `results/eco_s{s}_ppo` y una `--salida` nueva, tiene que dar los `b_episodios.csv` y
+     `b_resumen.csv` de la sesión 7 (`3508b339…` y `46e121c6…`); sus tests, dos veces (LEC-039). Después, sobre `results/eco_s{s}_ppo_techo150`, con otra `--salida` (por ejemplo
+     `results/eco_diag_ppo_techo150`).
+  6. Los SHA-256 de los 15 CSV de PPO y de los 2 del diagnóstico, en AnalisisQA; la propuesta a Fer con lo medido (otra
+     vuelta, con qué cambio y su piloto, o el cierre), que queda como decisión 30; el registro de siempre y el commit con
+     confirmación.
+  - **Trampas:**
+    - `results/eco_s<S>_ppo/`, `results/eco_s<S>_evolucion_sin_herencia/` y `results/eco_piloto_*/` son referencias: no
+      escribir ahí;
+    - una foto no guarda el techo: el visor de estas corridas va con `--techo 150` (sin él, la población puede crecer
+      hasta 400);
+    - la línea base con el techo en 150 no llega al techo (100 vivos como máximo): difiere de la de la fase 2 solo en su
+      azar;
+    - si la tanda todavía anda, nada pesado hasta que aparezca `fin.txt`.

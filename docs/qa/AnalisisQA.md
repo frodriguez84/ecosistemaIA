@@ -8847,3 +8847,25 @@ results/eco_s{s}_ppo_techo150 --base results/eco_s{s}_evolucion_sin_herencia_tec
 `--examen examen_mas_alta.csv` (informado). **El control de la tanda:** los primeros 300.000 ticks de la semilla 1 (las
 filas de `corrida.csv` y los episodios de los dos exámenes) tienen que dar, byte a byte, los del piloto
 `results/eco_piloto_techo150/` (el mismo código de la corrida y el mismo `p`, por el script en lugar del comando).
+
+### Lo que ya corrió (sesión 8)
+
+- **La línea base,** desde `32da84f`: de las 09:59:35 a las 10:06:14 (de 393 a 399 s cada una), `fin.txt` 5 de 5, cada
+  `corrida.csv` con sus 31 filas. Ninguna llegó al techo: 100 vivos como máximo (los del comienzo) y 22,6 en promedio,
+  como en la fase 2.
+- **La tanda de PPO,** desde `32da84f`, lanzada a las 10:06:29. **El control del piso**, ya hecho: en las 5 semillas, el
+  tick 0 (la fila de `corrida.csv` y los 256 episodios de `examen.csv` y de `examen_mas_alta.csv`) es byte a byte el de
+  la sesión 7. El piso de LEC-040 es el escrito arriba.
+
+<details>
+<summary>SHA-256 de la línea base (desde 32da84f)</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` |
+|---|---|---|
+| `eco_s1_evolucion_sin_herencia_techo150` | `04288b662fdc14c397633f380da2b5eef19acf20ece550fabf619a99899097bb` | `2456156ac1273c736a59db22991ecaf54089b48bc3239b9606df75e51b865eb5` |
+| `eco_s2_evolucion_sin_herencia_techo150` | `12db40b45fcfe70f58f8ab1c88104e383dd68c34c2da74019cafe0dede8890db` | `acfbc31861b720efcfe1f5f85e17974391424af23c9a002c23f7d581b951cc3b` |
+| `eco_s3_evolucion_sin_herencia_techo150` | `f60c7a72be50134cf14f70cef7786f343502d055a96e02505b7d770a158b6979` | `85e03aabb57a39e1fbbe84026962f45fb1ad4703013a2449825b1867d03f46dd` |
+| `eco_s4_evolucion_sin_herencia_techo150` | `6965eae0626b0c6a22e230fd2660f3aa9e2a5130ed12bf2eae46c05102e4898d` | `d8c52fa36466858d9482177b450ae2f451af5c0c652d0090ab1c8c53dd9627d7` |
+| `eco_s5_evolucion_sin_herencia_techo150` | `d9c9e835c65d001a3dad05820de0e42047c47ef93128d039539d7c2d0b202d54` | `3129e1d5a9a0af36a03e18ec156e1f86898316443c0fb39da141197c969d1f13` |
+
+</details>
