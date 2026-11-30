@@ -69,7 +69,9 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
   corrida, y la lectura informa también el examen en el mapa de la corrida, sin criterio (LEC-037).
 - **Un aprendiz con una política que sortea (PPO) se examina como decide en su corrida:** su salida más alta es otra
   política. Antes de fijar cómo se examina, se corre el examen de las dos maneras con un cerebro entrenado; si difieren,
-  la otra se informa sin criterio (LEC-038).
+  la otra se informa sin criterio (LEC-038). Si así el brazo que aprende y la línea base se examinan con reglas
+  distintas, antes de escribir el criterio se examina el brazo que aprende en su tick 0, en cada semilla: los mínimos se
+  escriben contra ese piso, no contra la línea base ni contra una sola semilla (LEC-040).
 - **Un control de igualdad entre dos corridas no lo prueba la misma corrida en los dos lados,** que
   siempre da igual: lo que sale de una columna redondeada del CSV (las manzanas, de `f_comida`) se
   compara con la tolerancia del redondeo desde el principio (LEC-023).

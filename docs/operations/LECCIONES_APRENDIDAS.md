@@ -5,6 +5,21 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-040 — 2026-11-29 — Si el aprendiz y la línea base se examinan distinto, el piso es el aprendiz al azar, en cada semilla
+
+**Qué pasó.** En Un ecosistema que aprenda solo, PPO se examina sorteando y la línea base, con la salida más alta
+(decisión 27). Antes de la tanda, el criterio dijo que "el doble que la línea base" casi lo daba sortear, y que la
+protección era el mínimo de 6,0 manzanas: "5 veces lo que come el cerebro al azar sorteando". Ese número salía del
+cerebro al azar de la semilla 1 (1,19). El examen del tick 0 de la tanda midió el de las 5: de 1,19 a 4,53. En S2, S3 y
+S5, el 6,0 era de 1,3 a 1,7 veces sortear al azar, y la protección firme de comer quedó en el giro. No cambió la rama
+(comer no llegó al 6,0 en 4 de 5), pero un 6,0 en esas semillas se habría leído como aprendizaje con un efecto chico.
+Medirlo antes costaba segundos: es el examen del cerebro inicial de cada semilla.
+
+**Regla.** Si el brazo que aprende se examina con otra regla que la línea base, o arranca con otro cerebro, antes de
+escribir el criterio se examina el brazo que aprende en su tick 0, en cada semilla, y los mínimos se escriben contra ese
+piso, no contra la línea base ni contra una sola semilla. La lectura informa cada semilla contra su piso. Aplicada en
+[`OPERACIONES.md`](OPERACIONES.md) § Medir, junto a LEC-038.
+
 ## LEC-039 — 2026-11-29 — Un módulo cargado por ruta deja en el caché de numba kernels que no se vuelven a cargar
 
 **Qué pasó.** Los tests cargan `mediciones/diagnostico_eco.py` con `importlib.util.spec_from_file_location`, sin

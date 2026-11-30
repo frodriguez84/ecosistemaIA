@@ -137,6 +137,7 @@ su porqué, están en las secciones que siguen.
 | 25 | **Los detalles** (séptima ronda): los agentes no chocan entre sí; las hachas se mudan cada 50.000 ticks; la mutación suma a cada peso un ruido de desvío 0,02; PPO usa los hiperparámetros de manual; en el examen arrancan con 100 de energía y sin hijos, y hay examen en el tick 0; la calibración pide que talar rinda 1,5 veces lo que recolectar; los parámetros van en `src/eco/parametros.py`. |
 | 26 | **Después del diagnóstico de la evolución, PPO como está** (Fer, 2026-11-29): el mismo mundo, el mismo examen y los mismos criterios. En su lectura se informa, sin criterio, el examen en el mapa de su propia foto (el mundo B de `mediciones/diagnostico_eco.py`), así los dos aprendices se comparan en los dos mapas. El diagnóstico: la corrida tala el mapa hasta dejar de 3 a 11 árboles y se adapta a ese mapa, no al del examen ([AnalisisQA](../../qa/AnalisisQA.md#eco-diagnostico), LEC-037). Las otras opciones eran cambiar el mundo antes de PPO y cambiar el examen o los criterios. |
 | 27 | **En el examen, PPO decide sorteando, como en la corrida; la salida más alta se informa sin criterio** (Fer, 2026-11-29, en la sesión 6). La política que aprende PPO es la que sortea: con el cerebro del tick 300.000 de la corrida de prueba, sorteando come 7,97 manzanas por 1.000 ticks en el examen y con la salida más alta, 0,81 (casi nunca avanza ni gira: no gira el 88% de los ticks). El criterio se lee con `examen.csv` (sorteando, con el azar del examen), y `examen_mas_alta.csv` se informa. La evolución y su línea base siguen con la salida más alta, que es como deciden en su corrida. Las otras opciones eran el examen del spec con el sorteo informado, y el examen del spec solo. Contra la elegida: PPO y la línea base se examinan cada uno con su regla. |
+| 28 | **La fase 4 sigue con PPO, un cambio por vez** (Fer, 2026-11-29, en la sesión 7). Con PPO, comer y talar tampoco se aprenden (la condición 1 de comer en 2 de 5, el giro en 0 de 5; la condicional de talar en 5 de 5, la condición 1 en 0 de 5), pero PPO quedó más cerca en lo que el criterio no cuenta: solo, en el examen, no se muere (la evolución, del 12 al 70%), y en el examen del 100.000 comía con los números del criterio en 4 de 5 antes de adaptarse a la corrida, donde aprende a moverse menos ([AnalisisQA](../../qa/AnalisisQA.md#eco-ppo)). Cada vuelta: diagnóstico → un cambio → tanda contra la anterior, con su criterio escrito antes ("Fases y sesiones"). Las otras opciones eran seguir con la evolución y cerrar el spec. Contra la elegida: cada tanda de PPO tarda ~4,5 h. |
 
 ## El mundo
 
@@ -321,7 +322,7 @@ queda como desvío en la bitácora y su valor nuevo, en la tabla del spec.
 | **La recompensa** | Por cuerpo y por tick: (la energía que ganó comiendo − la que gastó en vivir, avanzar, girar y golpear) / 10, así una manzana vale +1. Lo que paga por un hijo no cuenta. Morir (energía 0 o vejez) termina el episodio de ese cuerpo, sin valor futuro. Fijado en la sesión 6: lo comido es 10 por manzana, también con la energía en 200 (sin el tope, como el balance del examen); el kernel lo deja por agente en `Mundo.comido` y `Mundo.gastado`. | La energía es la única moneda. Si tener un hijo restara, aprendería a no tenerlos. |
 | **Los hiperparámetros** | Tandas de 256 ticks con todos los cuerpos vivos; γ 0,995 (horizonte de ~200 ticks: alcanza para hacha → árbol → manzanas); GAE con λ 0,95; recorte 0,2; Adam con tasa 3·10⁻⁴; 4 épocas por tanda; minilotes de 4.096 transiciones; entropía 0,01; valor 0,5; recorte del gradiente 0,5; ventajas normalizadas por minilote. Fijado en la sesión 6, como SB3: el costo del valor es 0,5 × el error cuadrático medio, y Adam usa eps 10⁻⁵. | Los de manual (decisión 25). |
 | **La reproducibilidad** | `torch.manual_seed(semilla)`, `torch.set_num_threads(1)` y `torch.use_deterministic_algorithms(True)`: misma semilla, mismos CSV byte a byte. | Como en la evolución. |
-| **El tiempo** | Estimado: ~2,5 veces el de la evolución, por la actualización cada 256 ticks. La fase 3 lo mide. Medido en la sesión 6: 300.000 ticks en 1.194 s, una corrida sola (unos 400 s cada 100.000, con ~250 vivos); un paso de la actualización tarda ~8 ms y cada tanda tiene ~64 (más de la mitad del tiempo). Una corrida de 3.000.000, ~3,4 h con los dos exámenes; la tanda de 5 a la vez, de 3,5 a 4,5 h. | |
+| **El tiempo** | Estimado: ~2,5 veces el de la evolución, por la actualización cada 256 ticks. La fase 3 lo mide. Medido en la sesión 6: 300.000 ticks en 1.194 s, una corrida sola (unos 400 s cada 100.000, con ~250 vivos); un paso de la actualización tarda ~8 ms y cada tanda tiene ~64 (más de la mitad del tiempo). Una corrida de 3.000.000, ~3,4 h con los dos exámenes; la tanda de 5 a la vez, de 3,5 a 4,5 h. Medido en la tanda (sesión 7): 4 h 34 min las 5 a la vez, de 16.390 a 16.448 s cada una. | |
 
 ## El visor (fase 1)
 
@@ -345,7 +346,7 @@ queda como desvío en la bitácora y su valor nuevo, en la tabla del spec.
 | **`corrida.csv`** | `semilla, aprendiz, herencia, tick, vivos, nacimientos, inmigrantes, muertes_hambre, muertes_vejez, energia_prom, edad_prom, manzanas_mapa, arboles_en_pie, arboles_cortados, con_hacha, golpes, golpes_en_arbol` y las de "Lo que resume" del examen. Son cuentas desde la fila anterior `nacimientos`, `inmigrantes`, las muertes, `arboles_cortados`, `golpes` y `golpes_en_arbol` (los golpes con el hacha que dieron en un árbol); las demás son el estado en ese tick. Los decimales, con 4 cifras, como en v1. |
 | **`examen.csv`** | `semilla, aprendiz, herencia, tick, cerebro, mapa, manzanas, costado, giro_hacia, tick_hacha, golpes, golpes_hacha, golpes_hacha_arbol, arboles, balance, energia_final, ticks_vivo`. |
 | **La lectura** | `mediciones/analizar_eco.py`: lee las carpetas de una tanda y de su línea base, calcula los criterios por semilla e imprime la tabla y la rama (con `--examen examen_mas_alta.csv`, la de PPO con la salida más alta, sin criterio). Se escribe y se prueba en la fase 0 con las corridas cortas de la calibración, antes de la primera tanda. |
-| **El diagnóstico** | `mediciones/diagnostico_eco.py` (sesión 5, decisión 23): lee las fotos de una tanda y mide de qué viven en la corrida (las cuentas por agente, con el tick copiado y controlado contra `Mundo.paso`) y cómo les va solos en tres mundos (el del examen, el de su foto y el de su foto con 70 manzanas). Escribe en `results/eco_diag/`. El mundo de su foto vuelve en la lectura de PPO (decisión 26). |
+| **El diagnóstico** | `mediciones/diagnostico_eco.py` (sesión 5, decisión 23): lee las fotos de una tanda y mide de qué viven en la corrida (las cuentas por agente, con el tick copiado y controlado contra `Mundo.paso`) y cómo les va solos en tres mundos (el del examen, el de su foto y el de su foto con 70 manzanas). Escribe en `results/eco_diag/`. El mundo de su foto vuelve en la lectura de PPO (decisión 26): con `--aprendiz ppo` (sesión 7), solo la pregunta b, sobre `eco_s<S>_ppo/foto_3000000.npz`, sorteando y con la salida más alta, con el control de A contra `examen.csv` y `examen_mas_alta.csv`; escribe en `results/eco_diag_ppo/`. |
 | **Las dependencias** | `numba` (0.68.1 o más, en la fase 0) y `torch` (2.9 o más, en la fase 3), a `requirements.txt`. Al instalar numba se verifica que numpy siga en 2.3.4: si cambiara, podrían cambiar los CSV de v1. |
 | **Los tests** | `tests/test_eco_*.py`: las reglas del mundo, los rayos con casos geométricos, el cerebro, el examen, la reproducibilidad, los programados y las columnas de los CSV. La suite de hoy tarda ~2 min; los nuevos, menos de 1 min más (numba compila con `cache=True`). |
 
@@ -384,10 +385,12 @@ Las sesiones van en secuencia, con la bitácora de abajo. Al arrancar la primera
 - [x] **La evolución:** la tanda de 10, leída con los criterios 15 y 16 escritos antes en AnalisisQA, con la rama de
       cada uno (una de las de "Los criterios") y los SHA-256 de los CSV. Sesión 4: comer y talar, "No aprendido"
       ([AnalisisQA](../../qa/AnalisisQA.md#eco-evolucion)).
-- [ ] **PPO:** la tanda de 5, leída igual y contra la misma línea base, con su rama y sus SHA-256, y la comparación con
+- [x] **PPO:** la tanda de 5, leída igual y contra la misma línea base, con su rama y sus SHA-256, y la comparación con
       la evolución, también en el mapa de su foto (el mundo B del diagnóstico, sin criterio; decisión 26). El criterio,
-      con el examen sorteando; la salida más alta, informada (decisión 27).
-- [ ] **Lo que decide Fer,** registrado en el spec y en el BACKLOG.
+      con el examen sorteando; la salida más alta, informada (decisión 27). Sesión 7: comer y talar, "No aprendido"
+      ([AnalisisQA](../../qa/AnalisisQA.md#eco-ppo)).
+- [ ] **Lo que decide Fer,** registrado en el spec y en el BACKLOG. Sesión 7: seguir con PPO, un cambio por vez
+      (decisión 28); se marca cuando Fer decida cerrar.
 - [ ] **Los docs:** README, CLAUDE.md, OPERACIONES y mejoras futuras al día; `python -m pytest -q` pasa.
 
 ## QA manual (IDs propuestos)
@@ -887,3 +890,89 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
     - nada pesado mientras corre la tanda: el tiempo estimado es con las 5 solas (cada una usa un núcleo de 6);
     - si la tanda no entra en la sesión, la lectura va en la siguiente: anotar en esta bitácora el commit y la hora de
       inicio de la tanda.
+
+### Sesión 7 — 2026-11-29 — Fase 3, la tanda de PPO y su lectura
+
+- **Hecho** (desde `669db15`):
+  - el criterio, en [AnalisisQA](../../qa/AnalisisQA.md#eco-ppo), escrito antes de lanzar: los criterios 15 y 16 con sus
+    números, leídos en `examen.csv` (sorteando) contra la línea base sin herencia de la fase 2; las ramas; lo que la
+    comparación no protege (cada uno se examina con su regla) y que la protección son los números fijos;
+  - la tanda: 5 corridas de PPO de 3.000.000 de ticks a la vez, con `results/eco_tanda_f3/tanda.sh` (fuera de git). Tardó
+    **4 h 34 min** (de las 15:25:56 a las 20:00:05): 5 de 5 en `fin.txt`. Los primeros 300.000 ticks de la semilla 1
+    dan, byte a byte, las columnas de la corrida de `results/eco_ppo_tiempo/` (sesión 6), y su tick 0, el de una corrida
+    corta de esta sesión que repite los SHA-256 de la sesión 6 (ECO-05 entre sesiones);
+  - `--aprendiz ppo` en `mediciones/diagnostico_eco.py`: solo la pregunta b, sobre `foto_3000000.npz`, sorteando y con la
+    salida más alta, con el control de A contra `examen.csv` y `examen_mas_alta.csv`; un test en `tests/test_eco_ppo.py`
+    (los tests del diagnóstico, dos veces: 14 y 14). El diagnóstico de la evolución, corrido otra vez, da sus 5 CSV byte
+    a byte. La suite: 361, en 3 min 58 s;
+  - la lectura: con `analizar_eco.py` (los dos exámenes) y el diagnóstico (`results/eco_diag_ppo/`, repetido byte a
+    byte), en AnalisisQA la tabla por semilla, las ramas, el cerebro al azar del tick 0, la salida más alta, la
+    población, la curva, el mapa de su foto, la comparación con la evolución y los SHA-256 de los 15 CSV y de los 2 del
+    diagnóstico. Las tablas, de un script descartable sobre los CSV (LEC-016);
+  - la decisión 28, de Fer, y el registro: el BACKLOG, mejoras futuras, LEC-040 con su regla en OPERACIONES § Medir.
+- **El resultado:** **comer, no aprendido** (la condición 1 en 2 de 5 y la 2 en 0 de 5) y **talar, no aprendido: golpea
+  bien, pero tala poco** (la 1 en 0 de 5 y la 2 en 5 de 5). Comen de 4,16 a 6,61 manzanas por 1.000 ticks (S3 y S4
+  llegan al 6,0) y giran hacia la manzana de 0,357 a 0,456; aciertan del 67 al 85% de los golpes con el hacha, pero talan
+  de 0,12 a 0,29 árboles. Con la salida más alta, de 0,67 a 0,76 manzanas.
+- **Lo que se vio, sin criterio** (el detalle, en AnalisisQA): la población despega enseguida (~250 vivos en el
+  100.000), tala el mapa desde el primer tramo y casi nadie muere de hambre. En el examen, solos, no se mueren (de 0 a 2
+  episodios de 768, con balance positivo), y en el mapa de su foto quedan de 0,60 a 1,32 del recolector. El examen de
+  comer sube en el primer tramo (S2 a S5, de 10,64 a 14,97 manzanas y un giro de 0,51 a 0,58 en el del 100.000) y baja en
+  el segundo; en la corrida aprenden a no golpear el aire y a moverse menos (lo que gastan en avanzar y girar en el
+  examen, de ~13 por 1.000 ticks a de 4,5 a 7,3).
+- **Decidido por Fer (2026-11-29):** la decisión 28, seguir con PPO, un cambio por vez. Escrita en "Decisiones
+  cerradas", en el DoD y en el BACKLOG.
+- **Estados:** la fase 3, hecha. El DoD de PPO, ✅. ECO-11 y ECO-12, ✅: la tanda leída con el criterio escrito antes, y
+  las ramas son de las de "Los criterios" (LEC-034). ECO-05, ✅ también entre sesiones. ECO-01: v1 y `src/eco/` no se
+  tocaron (`git diff` sin esos archivos).
+- **Desvíos del spec, y por qué:**
+  1. El criterio decía que el 6,0 era "5 veces lo que come el cerebro al azar sorteando", razonado con la semilla 1. El
+     tick 0 de la tanda lo midió en las 5: de 1,19 a 4,53, así que en S2, S3 y S5 el 6,0 es de 1,3 a 1,7 veces el azar.
+     Se corrigió con una nota, sin cambiar el criterio, y la lectura informa cada semilla contra su cerebro al azar
+     (LEC-040).
+  2. `diagnostico_b` recibe los parámetros (`p`), para que el test use los de la corrida corta de PPO; por defecto, los
+     del spec.
+  3. Sumado a la lectura, sin criterio: lo que gasta PPO en moverse en el examen, sacado de `examen.csv` (10 por manzana,
+     menos el balance, vivir y los golpes, sobre los ticks vividos).
+  4. El tiempo: 4 h 34 min contra 3,5 a 4,5 h estimadas.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la fase 4, primera vuelta con PPO (decisión 28; "Fases y sesiones"): los pilotos, la propuesta del
+  cambio a Fer y, con lo que elija, el cambio, su criterio y la tanda. La lectura va en la sesión siguiente.
+  1. Arrancar desde `main` limpio (`git status -sb`) y anotar el commit (el de esta sesión).
+  2. **Los pilotos, sin criterio, antes de proponer** (LEC-033: la pregunta a Fer lleva el número). Una corrida de PPO de
+     300.000 ticks, semilla 1, por candidata de [mejoras
+     futuras](../../product/mejoras_futuras.md#aparecido-en-el-diagnóstico-de-la-evolución--2026-11-28), cada una con un
+     solo parámetro de `ParametrosEco` cambiado. Los valores, razonados, no medidos:
+     - **que buscar pague:** `techo=150` (hoy 400). PPO vive en ~265 sin llegar al techo, así que solo actúa un techo
+       menor; con 150, hay ~1,8 veces más comida por cabeza;
+     - **que el mapa no se tale entero:** `rebrote=100` (hoy 300 ticks). Con ~0,115 cortes por tick, ~35 de los 40
+       árboles están cortados (una cuenta, L = λW); con 100, del orden de 12, si no cortan más.
+     Con un script descartable que llama a `corrida.correr(1, ticks=300_000, salida=..., p=ParametrosEco()._replace(...),
+     aprendiz="ppo")`, en `results/eco_piloto_techo150/` y `results/eco_piloto_rebrote100/`, nunca en las carpetas de las
+     tandas. Las dos a la vez, ~20 min. **Control del script:** sin `_replace` y con `ticks=20_000` da el `corrida.csv`
+     de la sesión 6 (`2e0e31a5…`, en [AnalisisQA](../../qa/AnalisisQA.md#eco-ppo-codigo)). Se lee, frente a los primeros
+     300.000 ticks de `results/eco_s1_ppo/`: el examen del 100.000, del 200.000 y del 300.000 (manzanas, giro y lo que
+     gasta en moverse, con la cuenta de AnalisisQA) y el mundo de la corrida (vivos, árboles en pie, manzanas en el mapa).
+  3. **La propuesta a Fer,** con los pilotos en AnalisisQA (una sección nueva, `<a id="eco-pilotos">`): cada candidata,
+     con lo que movió y sus contras. Si ningún piloto mueve el mundo de la corrida, se dice y se propone igual. Cambiar el
+     mundo es un desvío del spec: elige Fer (decisión 24), y queda como decisión 29.
+  4. **El cambio,** como un flag de `ecosistema.py` que cambia ese parámetro: los valores por defecto no cambian, así que
+     `be67aaea…`, los tests y las tandas de las sesiones 4 y 7 se siguen regenerando. Con su test y su fila en la tabla
+     del spec.
+  5. **El criterio, en AnalisisQA antes de lanzar** (`<a id="eco-ppo-vuelta1">`): los criterios 15 y 16, con sus números,
+     contra una línea base sin herencia nueva, con el mismo cambio. La tanda de la sesión 7, al lado, sin criterio. Si
+     "contra la anterior" de "Fases y sesiones" parece pedir otra cosa, se pregunta antes de lanzar.
+  6. **Las tandas:** primero la línea base (5 corridas `--sin-herencia` con el flag; ~450 s cada una), después las 5 de
+     PPO con el flag (~4 h 30 min), cada una con un lanzador como `results/eco_tanda_f3/tanda.sh` y su `fin.txt`. La
+     lectura, en la sesión siguiente: anotar en esta bitácora el commit y la hora de inicio.
+  - **Trampas:**
+    - `techo` es el tamaño de los arreglos, y `Mundo.paso` sortea `3 * techo` uniformes por tick: con otro techo cambia
+      todo el azar de la corrida. El piloto se compara en lo que mide, no tick a tick;
+    - con `techo=150`, cada tanda de PPO tiene menos transiciones (~150 × 256 contra ~265 × 256);
+    - los pilotos son una semilla y 300.000 ticks: sirven para proponer, no para leer un criterio;
+    - `results/eco_s<S>_ppo/` y `results/eco_diag_ppo/` son la referencia de esta sesión (los SHA-256, en AnalisisQA): no
+      escribir ahí;
+    - la cuenta de lo que gasta en moverse vivía en el scratchpad: está escrita en AnalisisQA (#eco-ppo), "Lo que se
+      vio";
+    - nada pesado mientras corre una tanda; si se edita `diagnostico_eco.py`, sus tests dos veces (LEC-039).

@@ -241,3 +241,27 @@ def test_la_foto_de_ppo_guarda_el_cerebro_compartido(corridas):
     assert visor.quien == "PPO" and "PPO" in eco[0]
     visor.avanzar(50)
     assert visor.mundo.tick == TICKS + 50
+
+
+def test_el_diagnostico_examina_la_foto_de_ppo_sorteando_y_con_la_salida_mas_alta(corridas):
+    """La pregunta b del diagnóstico con una foto de PPO (decisión 26): el cerebro compartido sorteando y con la salida
+    más alta, en los mundos A, B y C, con los programados de referencia. Adentro, `diagnostico_b` controla que el mundo
+    A dé las filas de examen.csv (sorteando) y de examen_mas_alta.csv; si no, levanta un error. El control puede
+    fallar: las filas sorteando contra las del otro CSV."""
+    foto = leer_foto(os.path.join(corridas["a"], "foto_ultima.npz"))
+    # A los 1.500 ticks quedan más de 70 manzanas, y C las completa hasta 70: se dejan 60 (A no usa las de la foto)
+    foto["manzana_x"], foto["manzana_y"] = foto["manzana_x"][:60], foto["manzana_y"][:60]
+    eco = []
+    episodios, resumenes = diagnostico.diagnostico_b(foto, 1, corridas["a"], eco.append, P_PPO)
+    quienes = ["cerebros", "cerebros_mas_alta", "recolector", "talador", "azar"]
+    assert [(r["mundo"], r["quien"]) for r in resumenes] == [(m, q) for m in diagnostico.MUNDOS for q in quienes]
+    assert [t for t in eco if "control (" in t] == [
+        f"  b: control ({q}): con los mapas del examen, examinar_en da lo mismo que examinar_cerebros, y el mundo A "
+        f"da las {P_PPO.examen_cerebros * P_PPO.examen_mapas} filas de {nombre} del tick {TICKS}"
+        for q, nombre in (("cerebros", "examen.csv"), ("cerebros_mas_alta", "examen_mas_alta.csv"))]
+    assert len(episodios) == len(diagnostico.MUNDOS) * len(quienes) * P_PPO.examen_cerebros * P_PPO.examen_mapas
+    sorteando = [{"cerebro": e[4], "mapa": e[5], **dict(zip(diagnostico.COLUMNAS_EPISODIO, e[6:]))}
+                 for e in episodios if e[2] == "A" and e[3] == "cerebros"]
+    with pytest.raises(AssertionError):
+        diagnostico.control_examen(sorteando, diagnostico.leer_examen_tick(corridas["a"], TICKS, "examen_mas_alta.csv"),
+                                   1, TICKS)

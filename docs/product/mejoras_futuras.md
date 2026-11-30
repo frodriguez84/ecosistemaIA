@@ -316,18 +316,24 @@ Lo que quedó afuera al diseñarlo, como candidato para después de la prueba ch
 ## Aparecido en el diagnóstico de la evolución — 2026-11-28
 
 Candidatas para la fase 4 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), si PPO tampoco
-pasa (decisión 26), de a un cambio por vez. Lo medido, en [AnalisisQA](../qa/AnalisisQA.md#eco-diagnostico).
+pasa (decisión 26), de a un cambio por vez. Lo medido, en [AnalisisQA](../qa/AnalisisQA.md#eco-diagnostico). **PPO
+tampoco pasó** (sesión 7, [AnalisisQA](../qa/AnalisisQA.md#eco-ppo)), y Fer eligió seguir con PPO (decisión 28): la
+sesión siguiente corre un piloto de cada una y le propone el cambio.
 
 - [ ] **Que la corrida entrene en un mundo parecido al del examen.** La población tala el mapa hasta dejar de 3 a 11
   árboles de 40, y la evolución se adapta a ese mapa: en el de su foto, S2 y S3 igualan al recolector; en el del examen,
   con 40 árboles, quedan de 0,13 a 0,52 de él. Ahí golpean cerca de los árboles sin el hacha (del 91 al 97% de sus
   golpes), algo que en un mapa talado casi no les cuesta. A pensar: que los árboles cortados vuelvan antes o en su
-  lugar, o que el mapa no se pueda talar entero.
+  lugar, o que el mapa no se pueda talar entero. Con PPO pasa lo mismo: la corrida deja de 2 a 10 árboles en pie, y del
+  mapa del examen al de su foto con 70 manzanas (cambian solo los árboles), PPO pasa de 0,32–0,61 a 0,51–1,39 del
+  recolector. El piloto de la fase 4: `rebrote=100` (hoy 300).
 - [ ] **Que buscar la comida pague en la corrida.** Se comen todo lo que aparece, cada manzana dura del orden de 15 ticks
   y lo que come cada uno lo fija la comida que aparece sobre los que son (de 9,4 a 9,5 manzanas por 1.000 ticks en las 6
   fotos, coman bien o mal solos): la corrida premia estar cerca cuando aparece, no buscar. S1, S4 y S5 comen solos entre
   un tercio y la mitad que el recolector, aun en el mapa de su foto. A pensar: menos agentes por manzana (un techo más
-  bajo), o manzanas que esperen.
+  bajo), o manzanas que esperen. PPO, que aprende de la energía de cada tick, aprende a moverse menos: lo que gasta en
+  avanzar y girar en el examen baja de ~13 por 1.000 ticks a de 4,5 a 7,3, y comer en el examen baja desde el 100.000.
+  Vive en ~265 sin llegar al techo de 400. El piloto de la fase 4: `techo=150`.
 
 ## Aparecido en el código de PPO — 2026-11-29
 

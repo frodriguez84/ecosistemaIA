@@ -19,10 +19,16 @@ b. El mapa o estar solos. Los 64 cerebros del examen de la foto, con el código 
    de examen.csv del tick de la foto.
 c. La semilla 2 entre el examen del 2.500.000 y el del 3.000.000: sus filas de examen.csv (a y b, con las dos fotos).
 
+Con --aprendiz ppo (decisión 26, la lectura de PPO), solo b, con las fotos del 3.000.000 de la tanda de PPO
+(results/eco_s<S>_ppo/): el cerebro compartido en los 64 lugares, sorteando como en su examen ("cerebros", decisión
+27) y con la salida más alta ("cerebros_mas_alta"); el control de A, contra examen.csv y examen_mas_alta.csv. La a no
+va con PPO: su tick medido decide con la salida más alta, y el `Mundo.paso` de una foto de PPO sortea.
+
 Uso:
     python mediciones/diagnostico_eco.py [--salida results/eco_diag] [--ticks 20000] [--fotos 1:3000000,2:2500000]
+    python mediciones/diagnostico_eco.py --aprendiz ppo [--salida results/eco_diag_ppo] [--fotos 1:3000000,...]
 Deja a_agentes.csv (una fila por agente y foto), a_resumen.csv, b_episodios.csv, b_resumen.csv, c_resumen.csv y
-log.txt, e imprime el SHA-256 de cada CSV.
+log.txt (con PPO, solo b_episodios.csv, b_resumen.csv y log.txt), e imprime el SHA-256 de cada CSV.
 """
 import argparse
 import csv
@@ -44,11 +50,12 @@ from src.eco.mundo import (C_CORTADOS, C_GOLPES, C_GOLPES_ARBOL, C_HAMBRE, C_NAC
                            E_CURSOR, E_MANZANAS, E_VIVOS, N_CUENTAS, NUNCA, Mundo, _decidir_todos, _lugar_agente,
                            actuar_agente, poner_manzana, rebrotar)
 from src.eco.parametros import ParametrosEco  # noqa: E402
-from src.eco.programados import POLITICA_RED, RECOLECTOR, TALADOR  # noqa: E402
+from src.eco.programados import POLITICA_RED, POLITICA_SORTEO, RECOLECTOR, TALADOR  # noqa: E402
 from src.eco.vision import desvios_rayos  # noqa: E402
 
 P = ParametrosEco()
 FOTOS = [(1, 3_000_000), (2, 2_500_000), (2, 3_000_000), (3, 3_000_000), (4, 3_000_000), (5, 3_000_000)]
+FOTOS_PPO = [(s, 3_000_000) for s in range(1, 6)]
 TICKS_A = 20_000
 
 # --- a. De qué viven en la corrida ---------------------------------------------------------------
@@ -483,7 +490,6 @@ def control_negativo(foto, semilla, anotar, ticks=1000):
 # --- b. El mapa o estar solos --------------------------------------------------------------------
 
 MUNDOS = ["A", "B", "C"]
-QUIENES = ["cerebros", "recolector", "talador", "azar"]
 COLUMNAS_EPISODIO = ["manzanas", "costado", "giro_hacia", "tick_hacha", "golpes", "golpes_hacha",
                      "golpes_hacha_arbol", "arboles", "balance", "energia_final", "ticks_vivo"]
 COLUMNAS_B_EPISODIOS = ["semilla", "tick", "mundo", "quien", "cerebro", "lugar"] + COLUMNAS_EPISODIO
@@ -647,9 +653,9 @@ def resumen_examen(filas, p=P):
     }
 
 
-def leer_examen_tick(carpeta, tick):
-    """Las filas de examen.csv de una corrida en un tick, con sus números."""
-    with open(os.path.join(carpeta, "examen.csv"), newline="", encoding="utf-8") as archivo:
+def leer_examen_tick(carpeta, tick, nombre="examen.csv"):
+    """Las filas de examen.csv (o de examen_mas_alta.csv) de una corrida en un tick, con sus números."""
+    with open(os.path.join(carpeta, nombre), newline="", encoding="utf-8") as archivo:
         filas = [f for f in csv.DictReader(archivo) if int(f["tick"]) == tick]
     for f in filas:
         for c in f:
@@ -674,41 +680,49 @@ def control_examen(filas_a, filas_csv, semilla, tick):
     return len(filas_a)
 
 
-def diagnostico_b(foto, semilla, raiz, anotar):
-    """La pregunta b, con sus controles. Devuelve (filas de b_episodios.csv, filas de b_resumen.csv)."""
+def diagnostico_b(foto, semilla, carpeta, anotar, p=P):
+    """La pregunta b, con sus controles. `carpeta` es la de la corrida de la foto: su examen es el control de A. Con
+    una foto de PPO, el cerebro compartido sortea, como en su examen ("cerebros", decisión 27), y aparte decide con la
+    salida más alta ("cerebros_mas_alta"), cada uno contra su CSV. Devuelve (filas de b_episodios.csv, filas de
+    b_resumen.csv)."""
     tick = int(foto["tick"])
-    cerebros = muestra_examen(foto)
+    cerebros = muestra_examen(foto, p)
     n = cerebros.shape[0]
-    vacios = np.zeros((n, P.n_parametros))
+    vacios = np.zeros((n, p.n_parametros))
     rng_azar = np.random.Generator(np.random.PCG64(1))
-    azar = np.array([cerebro_al_azar(rng_azar, P) for _ in range(n)])
-    quienes = {"cerebros": (cerebros, POLITICA_RED), "recolector": (vacios, RECOLECTOR),
-               "talador": (vacios, TALADOR), "azar": (azar, POLITICA_RED)}
+    azar = np.array([cerebro_al_azar(rng_azar, p) for _ in range(n)])
+    # quién: (pesos, política, el CSV del examen de la corrida que A tiene que dar, o None)
+    if str(foto["aprendiz"]) == "ppo":
+        quienes = {"cerebros": (cerebros, POLITICA_SORTEO, "examen.csv"),
+                   "cerebros_mas_alta": (cerebros, POLITICA_RED, "examen_mas_alta.csv")}
+    else:
+        quienes = {"cerebros": (cerebros, POLITICA_RED, "examen.csv")}
+    quienes.update({"recolector": (vacios, RECOLECTOR, None), "talador": (vacios, TALADOR, None),
+                    "azar": (azar, POLITICA_RED, None)})
     episodios = []
     resumenes = []
     inicio = time.perf_counter()
     for mundo in MUNDOS:
-        mapas = mapas_mundo(mundo, foto)
-        for quien in QUIENES:
-            pesos, politica = quienes[quien]
-            medidas = examinar_en(P, pesos, mapas, politica)
+        mapas = mapas_mundo(mundo, foto, p)
+        for quien, (pesos, politica, examen_csv) in quienes.items():
+            medidas = examinar_en(p, pesos, mapas, politica)
             filas = filas_dict(medidas)
-            if mundo == "A" and quien == "cerebros":
+            if mundo == "A" and examen_csv:
                 # Control: el código de B y C con los mapas del examen es el examen, y A es el examen de la foto
-                if not np.array_equal(medidas, ex.examinar_cerebros(P, pesos)):
+                if not np.array_equal(medidas, ex.examinar_cerebros(p, pesos, politica)):
                     raise AssertionError(f"b, S{semilla} {tick}: examinar_en con los mapas del examen no es el examen")
-                filas_csv = leer_examen_tick(os.path.join(raiz, f"eco_s{semilla}_evolucion"), tick)
+                filas_csv = leer_examen_tick(carpeta, tick, examen_csv)
                 k = control_examen(filas, filas_csv, semilla, tick)
-                anotar(f"  b: control: con los mapas del examen, examinar_en da lo mismo que examinar_cerebros, y el "
-                       f"mundo A da las {k} filas de examen.csv del tick {tick}")
+                anotar(f"  b: control ({quien}): con los mapas del examen, examinar_en da lo mismo que "
+                       f"examinar_cerebros, y el mundo A da las {k} filas de {examen_csv} del tick {tick}")
             for f in filas:
                 episodios.append([semilla, tick, mundo, quien, f["cerebro"], f["mapa"]]
                                  + [f[c] for c in COLUMNAS_EPISODIO])
             ax, ay, en_pie, hx, hy, mx, my = mapas[0]
             resumenes.append({"semilla": semilla, "tick": tick, "mundo": mundo, "quien": quien,
                               "arboles_mapa": int(en_pie.sum()), "manzanas_mapa": int(mx.shape[0]),
-                              **resumen_examen(filas)})
-    anotar(f"  b: {len(MUNDOS)} mundos × {len(QUIENES)} × {n * P.examen_mapas} episodios en "
+                              **resumen_examen(filas, p)})
+    anotar(f"  b: {len(MUNDOS)} mundos × {len(quienes)} × {n * p.examen_mapas} episodios en "
            f"{time.perf_counter() - inicio:.0f} s")
     return episodios, resumenes
 
@@ -743,46 +757,58 @@ def sha256(ruta):
 
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="El diagnóstico de la evolución (decisión 23)")
-    parser.add_argument("--salida", default=os.path.join("results", "eco_diag"))
+    parser = argparse.ArgumentParser(description="El diagnóstico de la evolución (decisión 23) y, con --aprendiz ppo, "
+                                                 "el examen de PPO en el mapa de su foto (decisión 26)")
+    parser.add_argument("--aprendiz", choices=["evolucion", "ppo"], default="evolucion",
+                        help="evolucion: a, b y c, sobre la tanda de la fase 2; ppo: solo b, sobre la tanda de PPO")
+    parser.add_argument("--salida", help="Por defecto, results/eco_diag (con PPO, results/eco_diag_ppo)")
     parser.add_argument("--raiz", default="results", help="Dónde están las carpetas de la tanda")
     parser.add_argument("--ticks", type=int, default=TICKS_A, help="Los ticks de la pregunta a (por defecto 20.000)")
-    parser.add_argument("--fotos", help="Semilla:tick separadas por comas (por defecto, las 6 del diagnóstico)")
+    parser.add_argument("--fotos", help="Semilla:tick separadas por comas (por defecto, las 6 del diagnóstico; con "
+                                        "PPO, las 5 del 3.000.000)")
     args = parser.parse_args(argv)
-    fotos = FOTOS if not args.fotos else [tuple(int(v) for v in f.split(":")) for f in args.fotos.split(",")]
-    os.makedirs(args.salida, exist_ok=True)
-    with open(os.path.join(args.salida, "log.txt"), "w", encoding="utf-8") as f_log:
+    ppo = args.aprendiz == "ppo"
+    salida = args.salida or os.path.join("results", "eco_diag_ppo" if ppo else "eco_diag")
+    fotos = (FOTOS_PPO if ppo else FOTOS) if not args.fotos else \
+        [tuple(int(v) for v in f.split(":")) for f in args.fotos.split(",")]
+    os.makedirs(salida, exist_ok=True)
+    with open(os.path.join(salida, "log.txt"), "w", encoding="utf-8") as f_log:
 
         def anotar(texto):
             print(texto, flush=True)
             f_log.write(texto + "\n")
             f_log.flush()
 
-        anotar(f"Diagnóstico: fotos {fotos}, {args.ticks} ticks en a -> {args.salida}")
+        anotar(f"Diagnóstico ({args.aprendiz}): fotos {fotos}" + ("" if ppo else f", {args.ticks} ticks en a")
+               + f" -> {salida}")
         agentes, resumen_a, episodios, resumen_b = [], [], [], []
         for i, (semilla, tick) in enumerate(fotos):
-            foto = leer_foto(os.path.join(args.raiz, f"eco_s{semilla}_evolucion", f"foto_{tick}.npz"))
-            if int(foto["semilla"]) != semilla or int(foto["tick"]) != tick or not bool(foto["herencia"]):
-                raise AssertionError(f"la foto S{semilla} {tick} no es de esa corrida con herencia")
+            carpeta = os.path.join(args.raiz, f"eco_s{semilla}_{args.aprendiz}")
+            foto = leer_foto(os.path.join(carpeta, f"foto_{tick}.npz"))
+            if int(foto["semilla"]) != semilla or int(foto["tick"]) != tick or not bool(foto["herencia"]) \
+                    or str(foto["aprendiz"]) != args.aprendiz:
+                raise AssertionError(f"la foto S{semilla} {tick} no es de esa corrida de {args.aprendiz} con herencia")
             anotar(f"Foto S{semilla}, tick {tick}: {foto['vivos'].shape[0]} vivos, "
                    f"{int(foto['arbol_en_pie'].sum())} árboles en pie, {foto['manzana_x'].shape[0]} manzanas")
-            if i == 0:
-                control_negativo(foto, semilla, anotar)
-            filas, resumen = diagnostico_a(foto, semilla, args.ticks, anotar)
-            agentes += filas
-            resumen_a.append(resumen)
-            filas, resumenes = diagnostico_b(foto, semilla, args.raiz, anotar)
+            if not ppo:
+                if i == 0:
+                    control_negativo(foto, semilla, anotar)
+                filas, resumen = diagnostico_a(foto, semilla, args.ticks, anotar)
+                agentes += filas
+                resumen_a.append(resumen)
+            filas, resumenes = diagnostico_b(foto, semilla, carpeta, anotar)
             episodios += filas
             resumen_b += resumenes
-        resumen_c = diagnostico_c(args.raiz, anotar)
 
-        salidas = [("a_agentes.csv", COLUMNAS_AGENTES, agentes),
-                   ("a_resumen.csv", list(resumen_a[0]), resumen_a),
-                   ("b_episodios.csv", COLUMNAS_B_EPISODIOS, episodios),
-                   ("b_resumen.csv", list(resumen_b[0]), resumen_b),
-                   ("c_resumen.csv", list(resumen_c[0]), resumen_c)]
+        salidas = [("b_episodios.csv", COLUMNAS_B_EPISODIOS, episodios),
+                   ("b_resumen.csv", list(resumen_b[0]), resumen_b)]
+        if not ppo:
+            resumen_c = diagnostico_c(args.raiz, anotar)
+            salidas = [("a_agentes.csv", COLUMNAS_AGENTES, agentes),
+                       ("a_resumen.csv", list(resumen_a[0]), resumen_a)] + salidas + \
+                      [("c_resumen.csv", list(resumen_c[0]), resumen_c)]
         for nombre, columnas, filas in salidas:
-            ruta = os.path.join(args.salida, nombre)
+            ruta = os.path.join(salida, nombre)
             escribir(ruta, columnas, filas)
             anotar(f"{nombre}: {len(filas)} filas, SHA-256 {sha256(ruta)}")
     return 0
