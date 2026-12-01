@@ -20,13 +20,20 @@ src/eco/parametros.py (`criterio_*`).
 
 Uso:
     python mediciones/analizar_eco.py [--aprendiz evolucion|ppo] [--semillas 1,2,3,4,5] [--raiz results] [--examen X]
+                                      [--ventanas]
 La tanda es RAIZ/eco_s<S>_<aprendiz>; la línea base, RAIZ/eco_s<S>_evolucion_sin_herencia (la de la fase 2 sirve
 también para PPO). Con --tanda y --base (con {s} en lugar de la semilla) se leen otras carpetas. Con corridas más cortas
 que las de la tanda, usa los exámenes que haya (los 3 últimos) y lo avisa: sirve para probar el script, no es la lectura.
+
+Con --ventanas, además y sin criterio (LEC-042): las ventanas de 3 exámenes seguidos que no se pisan, desde el 300.000
+(en una corrida de 3.000.000 de ticks, 9: del 300.000 al 2.900.000), con la cuenta del criterio contra la misma ventana
+de la línea base. Por semilla, cuánto varía entre ventanas (el desvío, muestral) y en cuántas cumple cada condición; por
+ventana, cuántas semillas cumplen cada una.
 """
 import argparse
 import csv
 import os
+import statistics
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +42,7 @@ sys.path.insert(0, RAIZ)
 from src.eco.parametros import ParametrosEco  # noqa: E402
 
 P = ParametrosEco()
+VENTANAS_DESDE = 300_000  # las de AnalisisQA #eco-pilotos y #eco-ppo-vuelta1 (sesiones 8 y 9)
 
 RAMAS_COMER = {
     (True, True): "Comer aprendido.",
@@ -61,9 +69,9 @@ def leer_examen(carpeta, nombre="examen.csv"):
     return filas
 
 
-def medidas(filas, n_examenes=P.criterio_examenes, examen_ticks=P.examen_ticks):
-    """Lo que piden los criterios, sobre los episodios de los n últimos exámenes de una corrida."""
-    ticks = sorted({f["tick"] for f in filas})[-n_examenes:]
+def medidas(filas, n_examenes=P.criterio_examenes, examen_ticks=P.examen_ticks, ticks=None):
+    """Lo que piden los criterios, sobre los episodios de los n últimos exámenes de una corrida (o de los `ticks`)."""
+    ticks = sorted({f["tick"] for f in filas})[-n_examenes:] if ticks is None else ticks
     usadas = [f for f in filas if f["tick"] in ticks]
     por_mil = 1000.0 / examen_ticks
     n = len(usadas)
@@ -133,6 +141,65 @@ def leer(semillas, tanda, base, p=P, eco=print, examen="examen.csv"):
     return comer, talar, cuenta
 
 
+def ventanas(filas, n_examenes=P.criterio_examenes, desde=VENTANAS_DESDE):
+    """Los ticks de las ventanas de n exámenes seguidos que no se pisan, desde el tick `desde`: las que entran enteras."""
+    ticks = sorted(t for t in {f["tick"] for f in filas} if t >= desde)
+    return [ticks[i:i + n_examenes] for i in range(0, len(ticks) - n_examenes + 1, n_examenes)]
+
+
+def _variacion(valores):
+    """(desvío muestral, mínimo, máximo) de los valores que hay (una proporción sin casos queda afuera)."""
+    v = [x for x in valores if x is not None]
+    return (statistics.stdev(v) if len(v) > 1 else None, min(v, default=None), max(v, default=None))
+
+
+def leer_ventanas(semillas, tanda, base, p=P, eco=print, examen="examen.csv"):
+    """Sin criterio (LEC-042): la cuenta del criterio en cada ventana (`ventanas`), contra la misma ventana de la línea
+    base. Imprime, por semilla, el desvío entre ventanas y en cuántas cumple cada condición, y por ventana, cuántas
+    semillas cumplen cada una. Devuelve (por ventana: [(ticks, [comer 1, comer 2, talar 1, talar 2])], por semilla:
+    {s: {"manzanas"|"giro"|"arboles": (desvío, mínimo, máximo)}})."""
+    cuentas = {}
+    variacion = {}
+    lineas = []
+    for s in semillas:
+        filas_t = leer_examen(tanda.format(s=s), examen)
+        filas_b = leer_examen(base.format(s=s))
+        vs = ventanas(filas_t, p.criterio_examenes)
+        faltan = sorted({t for v in vs for t in v} - {f["tick"] for f in filas_b})
+        if faltan:
+            eco(f"   aviso: a la línea base de S{s} le faltan los exámenes {faltan}")
+        mts = []
+        por_condicion = [0, 0, 0, 0]
+        for v in vs:
+            mt = medidas(filas_t, ticks=v)
+            c = criterios(mt, medidas(filas_b, ticks=v), p)
+            mts.append(mt)
+            fila = cuentas.setdefault(tuple(v), [0, 0, 0, 0])
+            for i in range(4):
+                fila[i] += c[i]
+                por_condicion[i] += c[i]
+        variacion[s] = {m: _variacion([mt[m] for mt in mts]) for m in ("manzanas", "giro", "arboles")}
+        lineas.append((s, len(vs), por_condicion))
+
+    def _v(t, cifras):
+        return f"{_f(t[0], cifras)} ({_f(t[1], cifras)} a {_f(t[2], cifras)})"
+
+    eco(f"Ventanas de {p.criterio_examenes} exámenes que no se pisan, desde el {VENTANAS_DESDE:,} (sin criterio, "
+        f"LEC-042): la cuenta del criterio contra la misma ventana de la línea base")
+    eco(f"{'S':>2} | {'manzanas: desvío (de … a …)':>27} | {'giro: desvío (de … a …)':>27} | "
+        f"{'árboles: desvío (de … a …)':>26} | ventanas que cumplen: comer 1 2 · talar 1 2")
+    for s, n_v, k in lineas:
+        t = variacion[s]
+        eco(f"{s:>2} | {_v(t['manzanas'], 2):>27} | {_v(t['giro'], 3):>27} | {_v(t['arboles'], 2):>26} | "
+            f"de {n_v}: {k[0]} {k[1]} · {k[2]} {k[3]}")
+    eco(f"Por ventana, cuántas semillas cumplen cada condición (de {len(semillas)}):")
+    eco(f"{'ventana':>23} | comer 1 2 | talar 1 2")
+    por_ventana = sorted(cuentas.items())
+    for v, k in por_ventana:
+        eco(f"{v[0]:>10,} a {v[-1]:>10,} |   {k[0]:>2} {k[1]:>2} |   {k[2]:>2} {k[3]:>2}")
+    return [(list(v), k) for v, k in por_ventana], variacion
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="La lectura de una tanda del núcleo nuevo (criterios 15 y 16)")
@@ -144,12 +211,17 @@ def main(argv=None):
     parser.add_argument("--examen", default="examen.csv",
                         help="El examen de la tanda (por defecto examen.csv; con PPO, examen_mas_alta.csv es el de la "
                              "salida más alta, sin criterio: decisión 27)")
+    parser.add_argument("--ventanas", action="store_true",
+                        help="Además, sin criterio: las ventanas de 3 exámenes que no se pisan, desde el 300.000 "
+                             "(LEC-042)")
     args = parser.parse_args(argv)
     semillas = [int(s) for s in args.semillas.split(",")]
     tanda = args.tanda or os.path.join(args.raiz, f"eco_s{{s}}_{args.aprendiz}")
     base = args.base or os.path.join(args.raiz, "eco_s{s}_evolucion_sin_herencia")
     print(f"Tanda: {tanda} ({args.examen}); línea base: {base}; semillas {semillas}")
     leer(semillas, tanda, base, examen=args.examen)
+    if args.ventanas:
+        leer_ventanas(semillas, tanda, base, examen=args.examen)
     return 0
 
 

@@ -126,7 +126,8 @@ class Visor:
         self.edad_elegido = 0
         self.curvas = leer_curvas(os.path.join(os.path.dirname(self.ruta_foto), "corrida.csv"))
         # La línea base de la misma semilla, si existe y no es esta misma corrida
-        base = os.path.join(ruta_por_defecto(self.semilla_corrida, "evolucion", False, self.p.techo), "corrida.csv")
+        base = os.path.join(ruta_por_defecto(self.semilla_corrida, "evolucion", False, self.p.techo, self.p.rebrote),
+                            "corrida.csv")
         mismo = os.path.abspath(os.path.dirname(base)) == os.path.abspath(os.path.dirname(self.ruta_foto))
         self.curvas_base = [] if mismo else leer_curvas(base)
         self.eco(f"📸 Foto del tick {numero(self.tick_foto)} ({self.ruta_foto}): {self.mundo.n_vivos} vivos; "

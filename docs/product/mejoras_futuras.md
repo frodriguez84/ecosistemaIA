@@ -321,7 +321,7 @@ tampoco pasó** (sesión 7, [AnalisisQA](../qa/AnalisisQA.md#eco-ppo)), y Fer el
 pilotos, en la sesión 8 ([AnalisisQA](../qa/AnalisisQA.md#eco-pilotos)): Fer eligió el techo en 150 para la primera
 vuelta (decisión 29); el rebrote más rápido queda como candidata. La primera vuelta, leída en la sesión 9
 ([AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta1)): "No aprendido" en los dos, más cerca. Fer eligió el rebrote para la
-segunda, con el techo en 150 (decisión 30).
+segunda, con el techo en 150 (decisión 30), y con su piloto, la tanda (decisión 31).
 
 - [ ] **Que la corrida entrene en un mundo parecido al del examen.** La población tala el mapa hasta dejar de 3 a 11
   árboles de 40, y la evolución se adapta a ese mapa: en el de su foto, S2 y S3 igualan al recolector; en el del examen,
@@ -335,6 +335,9 @@ segunda, con el techo en 150 (decisión 30).
   junto con un techo más bajo, que frene la población. **Elegida por Fer para la segunda vuelta** (sesión 9, decisión 30):
   con el techo en 150, talar se traba en ir a buscar el hacha (la agarra menos que el cerebro al azar, y con ella tala
   casi como el talador), y en la corrida quedan de 1 a 8 árboles en pie. Entra como `--rebrote N`, solo en la corrida.
+  **Su piloto, en la sesión 10:** quedan de 11 a 17 árboles en pie (talan de 2 a 2,4 veces más) y el examen del 200.000
+  y del 300.000 sube a 17,70 y 15,09 manzanas y a 1,70 y 1,60 árboles; Fer eligió la tanda (decisión 31,
+  [AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta2)).
 - [ ] **Que buscar la comida pague en la corrida.** Se comen todo lo que aparece, cada manzana dura del orden de 15 ticks
   y lo que come cada uno lo fija la comida que aparece sobre los que son (de 9,4 a 9,5 manzanas por 1.000 ticks en las 6
   fotos, coman bien o mal solos): la corrida premia estar cerca cuando aparece, no buscar. S1, S4 y S5 comen solos entre

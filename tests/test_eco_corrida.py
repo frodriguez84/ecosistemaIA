@@ -150,6 +150,34 @@ def test_el_techo_es_un_flag_que_lleva_su_carpeta(tmp_path, monkeypatch):
             ecosistema._argumentos(malos)
 
 
+def test_el_rebrote_es_un_flag_que_suma_su_carpeta_despues_del_techo(tmp_path, monkeypatch):
+    """`--rebrote N` (decisión 30): cambia solo el rebrote de la corrida, y la carpeta por defecto lo suma después del
+    techo. Que el examen siga con el del spec, en test_eco_examen.py."""
+    assert ruta_por_defecto(3, "ppo", True, 150, 100) == os.path.join("results", "eco_s3_ppo_techo150_rebrote100")
+    assert ruta_por_defecto(3, "evolucion", False, 150, 100) == os.path.join(
+        "results", "eco_s3_evolucion_sin_herencia_techo150_rebrote100")
+    assert ruta_por_defecto(3, "ppo", True, None, 100) == os.path.join("results", "eco_s3_ppo_rebrote100")
+    assert ruta_por_defecto(3, "ppo", True, 150, ParametrosEco().rebrote) == ruta_por_defecto(3, "ppo", True, 150)
+    # Una corrida de verdad
+    carpeta = tmp_path / "rebrote"
+    assert ecosistema.main(["--semilla", "7", "--ticks", "30", "--salida", str(carpeta), "--sin-examen",
+                            "--techo", "150", "--rebrote", "100"]) == 0
+    assert "sin examen, techo 150, rebrote 100 (el examen, 300) ->" in (carpeta / "log.txt").read_text(
+        encoding="utf-8")
+    # Lo que recibe la corrida, con los dos flags y con uno
+    recibido = {}
+    monkeypatch.setattr(ecosistema, "correr", lambda semilla, **kw: recibido.update(kw))
+    assert ecosistema.main(["--semilla", "2", "--aprendiz", "ppo", "--techo", "150", "--rebrote", "100"]) == 0
+    assert recibido["p"] == ParametrosEco()._replace(techo=150, rebrote=100)
+    assert recibido["salida"] == os.path.join("results", "eco_s2_ppo_techo150_rebrote100")
+    assert ecosistema.main(["--semilla", "2", "--sin-herencia", "--rebrote", "100"]) == 0
+    assert recibido["p"] == ParametrosEco()._replace(rebrote=100)
+    assert recibido["salida"] == os.path.join("results", "eco_s2_evolucion_sin_herencia_rebrote100")
+    for malos in (["--rebrote", "0"], ["--rebrote", "100", "--banco"], ["--rebrote", "100", "--calibrar"]):
+        with pytest.raises(SystemExit):
+            ecosistema._argumentos(malos)
+
+
 def test_el_banco_mide_pasos_por_segundo():
     """Que corra; el número de verdad (5.000 ticks) se mide con `ecosistema.py --banco`."""
     assert banco(ParametrosEco()._replace(banco_ticks=20), eco=lambda _texto: None) > 0

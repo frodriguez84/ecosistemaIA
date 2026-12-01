@@ -198,3 +198,23 @@ def test_con_menos_de_64_vivos_examina_a_todos():
     p = P._replace(examen_ticks=10, poblacion_inicio=12, poblacion_min=0)
     resumen, filas = examen.examinar(Mundo(p, semilla=1), "evolucion")
     assert resumen["examen_cerebros"] == 12 and len(filas) == 12 * 4
+
+
+def test_con_otro_rebrote_el_arbol_vuelve_a_sus_n_ticks_en_la_corrida_y_a_los_300_en_el_examen(monkeypatch):
+    """`--rebrote N` (decisión 30) cambia el rebrote de la corrida, no el del examen: si no, cambiarían el examen y su
+    piso (LEC-041)."""
+    p = P._replace(examen_ticks=10, poblacion_inicio=12, poblacion_min=0, rebrote=100)
+    mundo = Mundo(p, semilla=1)
+    mundo.arbol_en_pie[0] = False  # el árbol 0, cortado en el tick 0
+    mundo.arbol_cortado[0] = 0
+    for _ in range(99):
+        mundo.paso()
+    assert not mundo.arbol_en_pie[0]
+    mundo.paso()
+    assert mundo.arbol_en_pie[0]
+    # El examen juega con los parámetros de la corrida, salvo el rebrote
+    recibidos = []
+    real = examen.examinar_cerebros
+    monkeypatch.setattr(examen, "examinar_cerebros", lambda q, *resto: recibidos.append(q) or real(q, *resto))
+    examen.examinar(mundo, "evolucion")
+    assert recibidos == [p._replace(rebrote=P.rebrote)]

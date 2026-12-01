@@ -5,6 +5,19 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-043 — 2026-11-30 — Lo que git escribe en la copia de trabajo vuelve en CRLF
+
+**Qué pasó.** En la sesión 10 de Un ecosistema que aprenda solo, para ver que el test nuevo del examen pudiera fallar,
+se sacó el cambio de `src/eco/examen.py` con `git stash push -- src/eco/examen.py` y se lo devolvió con `git stash pop`.
+Con `core.autocrlf=true`, git escribe la copia de trabajo en CRLF: el archivo, LF como el resto de `src/eco/`, volvió
+entero en CRLF. `git diff` no lo mostraba (normaliza los dos lados), y el test pasaba igual. Lo mostraron el aviso de git
+("LF will be replaced by CRLF") y `file`. Se lo devolvió a LF por bytes y se contaron sus finales.
+
+**Regla.** Después de que git escriba un archivo en la copia de trabajo (`stash pop`, `checkout`, `restore`), contar sus
+finales de línea por bytes y devolverle los que tenía (LEC-027). Para ver si un test puede fallar sin cambiar los
+finales, sacar el cambio con un Edit y volver a ponerlo. Aplicada en [`OPERACIONES.md`](OPERACIONES.md) § Editar
+archivos.
+
 ## LEC-042 — 2026-11-30 — Con la medida en el umbral, la rama la decide la ventana que se lee
 
 **Qué pasó.** En la sesión 9 de Un ecosistema que aprenda solo, la primera vuelta de PPO (el techo en 150) se leyó con

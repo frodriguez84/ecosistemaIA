@@ -25,6 +25,7 @@ from numba import njit
 from src.eco.cerebro import decidir, sortear
 from src.eco.mundo import (C_CORTADOS, C_GOLPES, C_GOLPES_ARBOL, DOS_PI, N_CUENTAS, NUNCA, Mundo, _lugar_agente,
                            actuar_agente, poner_manzana, rebrotar)
+from src.eco.parametros import ParametrosEco
 from src.eco.programados import POLITICA_RED, POLITICA_SORTEO, decidir_programado
 from src.eco.vision import T_MANZANA, desvios_rayos, lado_rayo, llenar_grilla, rayo_mas_cercano, rayos_agente
 
@@ -276,8 +277,9 @@ def examinar(mundo, aprendiz, mas_alta=False):
     """El examen del mundo de ahora. Devuelve (resumen, filas): el resumen para corrida.csv y las filas
     de examen.csv. No toca el azar de la corrida (`mundo.rng`, `mundo.azar`). En PPO, el cerebro compartido
     en los 64 lugares, haya los vivos que haya, sorteando (decisión 27); con `mas_alta`, con la salida más
-    alta (examen_mas_alta.csv, sin criterio)."""
-    p = mundo.p
+    alta (examen_mas_alta.csv, sin criterio). Con el rebrote del spec, aunque la corrida tenga otro (`--rebrote`,
+    decisión 30): si no, cambiaría el examen y su piso (LEC-041)."""
+    p = mundo.p._replace(rebrote=ParametrosEco().rebrote)
     politica = POLITICA_RED
     if mundo.compartido is not None:
         pesos = np.tile(mundo.compartido, (p.examen_cerebros, 1))

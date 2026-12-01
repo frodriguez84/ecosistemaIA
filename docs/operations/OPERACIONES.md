@@ -104,8 +104,9 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
   CR de los dos lados (LEC-009).
   En un archivo CRLF, nunca `sed -i`: lo deja entero en LF y `git diff` no lo muestra (LEC-005). Y en un script de
   Python, nunca `read_text`/`write_text`: en Windows, `write_text` deja en CRLF un archivo LF entero. Se leen y escriben
-  bytes, conservando el final de línea de cada archivo, y después se cuentan (LEC-027). Son CRLF `main.py`,
-  `config.py`, `advanced_agent.py`, `world.py`, `obstacles.py`, `stats.py`, `renderer.py`, `README.md` y otros de
+  bytes, conservando el final de línea de cada archivo, y después se cuentan (LEC-027). Lo que git escribe en la copia
+  de trabajo (`stash pop`, `checkout`, `restore`) vuelve en CRLF: contarlo y devolverle sus finales (LEC-043).
+  Son CRLF `main.py`, `config.py`, `advanced_agent.py`, `world.py`, `obstacles.py`, `stats.py`, `renderer.py`, `README.md` y otros de
   `src/` viejos; los docs, `mediciones/`, los tests, `CLAUDE.md`, `experimento.py`, `boletin.py` y los archivos nuevos,
   LF.
   Un script de edición escrito con Write pierde los espacios de sus líneas en blanco: que compare
