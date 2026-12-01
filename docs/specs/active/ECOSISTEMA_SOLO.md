@@ -1129,3 +1129,78 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
     - la línea base con el techo en 150 no llega al techo (~22 vivos); con el rebrote en 100 cambian sus árboles en pie y
       su azar, así que es otra corrida. El piso de LEC-040 es el tick 0 de PPO: si el control del paso 3 sale byte a
       byte, es el ya medido.
+
+### Sesión 10 — 2026-11-30 y 2026-12-01 — Fase 4, segunda vuelta: `--rebrote`, el piloto y las tandas
+
+- **Hecho** (desde `94c70dd`):
+  - `--rebrote N` en `ecosistema.py`: la corrida y el visor; la carpeta por defecto suma `_rebrote<N>` después de
+    `_techo<N>` y el log lo dice (`rebrote 100 (el examen, 300)`); no va con `--banco` ni con `--calibrar` y pide 1 o
+    más. **El examen se queda con el rebrote del spec:** `examinar` (`src/eco/examen.py`) examina con los parámetros de
+    la corrida y `rebrote=300`. Sus tests, en `tests/test_eco_corrida.py` y `tests/test_eco_examen.py`; el del examen (el
+    árbol talado vuelve a los N ticks en la corrida, y el examen recibe 300) falla sin el cambio de `examinar`;
+  - los controles: los valores por defecto no cambian (`be67aaea…`); con `--techo 150 --rebrote 100 --ticks 0`, el tick
+    0 de la semilla 1 es byte a byte el de `results/eco_s1_ppo_techo150/`. La suite: 365, en 2 min 43 s;
+  - `--ventanas` en `mediciones/analizar_eco.py`, con su test. El control: sobre la primera vuelta da las cuentas por
+    ventana (el giro en 0, 1, 1, 2, 2, 1, 2, 4 y 2 semillas; las manzanas en 4, 5, 4, 5, 5, 5, 5, 5 y 4) y los desvíos
+    de AnalisisQA; sobre la sesión 7, el desvío de las manzanas de 0,45 a 2,03;
+  - el piloto, sin criterio, con su cuenta escrita antes ([AnalisisQA](../../qa/AnalisisQA.md#eco-piloto-rebrote)):
+    semilla 1, 300.000 ticks, con el comando, el 2026-11-30 de las 19:01:08 a las 19:12:50;
+  - la propuesta a Fer y la **decisión 31** (2026-12-01): la tanda;
+  - el criterio, en [AnalisisQA](../../qa/AnalisisQA.md#eco-ppo-vuelta2), escrito antes de lanzar; LEC-043 con su regla
+    en OPERACIONES § Editar archivos; el BACKLOG y mejoras futuras; commit `ee72fd7`;
+  - la línea base desde `ee72fd7`: 5 corridas `--sin-herencia --techo 150 --rebrote 100`, de las 20:29:42 a las
+    20:37:10, `fin.txt` 5 de 5. Casi no tala (de 95 a 125 árboles en toda la corrida), así que queda casi igual que la de
+    la primera vuelta. Su tick 0, byte a byte el de la primera vuelta; sus SHA-256, en AnalisisQA;
+  - **la tanda de PPO, lanzada a las 20:37:28 desde `ee72fd7`** con `results/eco_tanda_v2/tanda.sh` (5 corridas
+    `--aprendiz ppo --techo 150 --rebrote 100`, semillas 1 a 5, en `results/eco_s<S>_ppo_techo150_rebrote100/`). El tick
+    0 de las 5 semillas, byte a byte el de la primera vuelta (el piso es el escrito).
+- **El piloto dio** (una semilla, sin criterio): en el examen del 200.000 y del 300.000, 17,70 y 15,09 manzanas por
+  1.000 ticks y 1,70 y 1,60 árboles (la primera vuelta, 10,19 y 11,19, y 0,79 y 0,92), y agarra el hacha en el 30% y el
+  25% de los episodios (el cerebro al azar, en el 9%); el giro, 0,521 y 0,488, dentro de lo que varía un examen solo. En
+  la corrida, 150 vivos, de 11 a 17 árboles en pie (antes, de 7 a 16) y de 17.780 a 24.681 cortes por tramo (de 8.694 a
+  10.342).
+- **Estados:** la fase 4, segunda vuelta: la tanda de PPO, andando. El DoD "Lo que decide Fer" lleva la decisión 31, sin
+  tildar. ECO-01: v1 no se tocó (`git diff` sin esos archivos). ECO-05: el tick 0, byte a byte entre sesiones.
+- **Desvíos del spec, y por qué:**
+  1. La cuenta del piloto (L = λW) esperaba de ~20 a ~30 árboles en pie y quedaron de 11 a 17: talaron de 2 a 2,4 veces
+     más que en la primera vuelta, con un ritmo que sube tramo a tramo. Es la segunda vez que falla por lo mismo (sesión
+     8): con más árboles en pie, talan más.
+  2. Sumado al plan: LEC-043. Para ver que el test del examen fallaba sin el cambio, un `git stash` y su `stash pop`
+     dejaron `src/eco/examen.py` entero en CRLF, sin que `git diff` lo mostrara; se devolvió a LF.
+  3. Las ventanas usan el desvío muestral (`statistics.stdev`) y empiezan en el 300.000, como las de AnalisisQA de las
+     sesiones 8 y 9.
+- **A medias o bloqueado:** la tanda de PPO, en marcha. Estimado de 3 a 4 h (la primera vuelta, 3 h 12 min): termina
+  entre las 23:40 y las 00:40.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la lectura de la segunda vuelta (fase 4), con el criterio de
+  [#eco-ppo-vuelta2](../../qa/AnalisisQA.md#eco-ppo-vuelta2).
+  1. `git status -sb` (limpio, en el commit de cierre de esta sesión) y `results/eco_tanda_v2/fin.txt`: tiene que decir
+     `5 de 5 terminadas`. Si no existe, la tanda sigue o se cayó: mirar
+     `results/eco_tanda_v2/eco_s<S>_ppo_techo150_rebrote100.out` y cada `log.txt`. Anotar `tiempos.txt`.
+  2. **El control de la tanda:** los primeros 300.000 ticks de la semilla 1 dan, byte a byte, el piloto
+     `results/eco_piloto_techo150_rebrote100/`: sus 4 filas de `corrida.csv` (ticks 0 a 300.000) y sus episodios de
+     `examen.csv` y de `examen_mas_alta.csv` (4 × 256), contra las filas de esos ticks en
+     `results/eco_s1_ppo_techo150_rebrote100/`. El tick 0 de las 5 semillas ya se controló en esta sesión.
+  3. **La lectura del criterio y las ventanas:** `python mediciones/analizar_eco.py --aprendiz ppo --tanda
+     results/eco_s{s}_ppo_techo150_rebrote100 --base results/eco_s{s}_evolucion_sin_herencia_techo150_rebrote100
+     --ventanas`, y lo mismo con `--examen examen_mas_alta.csv` (informado). La tabla por semilla, las ramas y las
+     ventanas, en AnalisisQA (#eco-ppo-vuelta2, "Lo que dio").
+  4. **Lo que se informa, sin criterio** (la lista de #eco-ppo-vuelta2): cada semilla contra su piso; al lado, la primera
+     vuelta por semilla en los 3 últimos (manzanas, giro, árboles, precisión y `examen_hacha`), con sus desvíos entre
+     ventanas; la población, las muertes, la energía, los árboles en pie y los cortados, las manzanas en el mapa,
+     `examen_balance`, las muertes en el examen y lo que gasta en moverse; la curva de los 31 exámenes. Las tablas, con
+     un script descartable sobre los CSV, controlado contra los números ya publicados de la primera vuelta (LEC-016).
+  5. **El mapa de su foto** (decisión 26): `.venv/Scripts/python.exe mediciones/diagnostico_eco.py --aprendiz ppo
+     --tanda results/eco_s{s}_ppo_techo150_rebrote100 --salida results/eco_diag_ppo_techo150_rebrote100`. El diagnóstico
+     examina con `P` (el rebrote de 300), como el examen.
+  6. Los SHA-256 de los 15 CSV de PPO y de los 2 del diagnóstico, en AnalisisQA; la propuesta a Fer con lo medido (otra
+     vuelta, con qué cambio y su piloto, o el cierre), que queda como decisión 32; el registro de siempre y el commit con
+     confirmación.
+  - **Trampas:**
+    - `results/eco_piloto_techo150_rebrote100/` y `results/eco_s<S>_evolucion_sin_herencia_techo150_rebrote100/` son
+      referencias desde ahora, como las de antes (`results/eco_s<S>_ppo_techo150/`,
+      `results/eco_s<S>_evolucion_sin_herencia_techo150/`, `results/eco_diag_ppo_techo150/`, `results/eco_s<S>_ppo/` y
+      `results/eco_piloto_*/`): no escribir ahí;
+    - una foto no guarda ni el techo ni el rebrote: el visor de estas corridas va con `--techo 150 --rebrote 100`;
+    - la línea base casi no tala: el rebrote casi no la toca, y sus números quedan como los de la primera vuelta;
+    - si la tanda todavía anda, nada pesado hasta que aparezca `fin.txt`.

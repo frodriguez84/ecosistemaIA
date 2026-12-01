@@ -9218,7 +9218,7 @@ script descartable (fuera de git) que da, sobre las carpetas de la sesión 8, la
 [#eco-ppo-vuelta2](#eco-ppo-vuelta2).
 
 <details>
-<summary>SHA-256 del piloto (corrido antes del commit, con el código que entra en el commit de las tandas de la sesión 10)</summary>
+<summary>SHA-256 del piloto (corrido antes del commit, con el código de ee72fd7)</summary>
 
 | Corrida | `corrida.csv` | `examen.csv` | `examen_mas_alta.csv` |
 |---|---|---|---|
@@ -9318,3 +9318,28 @@ results/eco_s{s}_ppo_techo150_rebrote100 --base results/eco_s{s}_evolucion_sin_h
 tanda:** los primeros 300.000 ticks de la semilla 1 (las 4 filas de `corrida.csv` y los 1.024 episodios de cada examen)
 tienen que dar, byte a byte, los del piloto `results/eco_piloto_techo150_rebrote100/` (el mismo comando, con otros
 `--ticks` y `--salida`).
+
+### Lo que ya corrió (sesión 10)
+
+- **La línea base,** desde `ee72fd7`: de las 20:29:42 a las 20:37:10 (de 443 a 446 s cada una), `fin.txt` 5 de 5, cada
+  `corrida.csv` con sus 31 filas y el log con `rebrote 100 (el examen, 300)`. Ninguna llegó al techo: 100 vivos como
+  máximo (los del comienzo) y 20 en promedio sin el tick 0 (con él, de 22,6 a 22,7, como en la primera vuelta). Casi no tala (de 95 a 125 árboles en toda la corrida; de 39 a 40 en pie en
+  cada fila), así que el rebrote casi no la toca: en los 3 últimos, de 0,21 a 0,38 manzanas, un giro de 0,107 a 0,147 y 0
+  árboles (la de la primera vuelta, de 0,24 a 0,29, de 0,092 a 0,185 y 0; promedio de las 3 filas de `corrida.csv`, no la
+  cuenta de la lectura). Su tick 0 es byte a byte el de la línea base de la primera vuelta; el resto de sus CSV, no.
+- **La tanda de PPO,** desde `ee72fd7`, lanzada a las 20:37:28. **El control del piso**, ya hecho: en las 5 semillas, el
+  tick 0 (la fila de `corrida.csv` y los 256 episodios de `examen.csv` y de `examen_mas_alta.csv`) es byte a byte el de
+  la primera vuelta, que es el de la sesión 7. El piso de LEC-040 es el escrito arriba.
+
+<details>
+<summary>SHA-256 de la línea base (desde ee72fd7)</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` |
+|---|---|---|
+| `eco_s1_evolucion_sin_herencia_techo150_rebrote100` | `521a2c18eccc316772be7ded4812c71ba9314eb7850a4a7a7ca955a93b443b34` | `8fcc1db551142090a632022db2af4ad84c3400417eefbfbc41ef3f17881efcb6` |
+| `eco_s2_evolucion_sin_herencia_techo150_rebrote100` | `416d600a95ac9659d50c3bfe9f84924b93108f5bd273af37fdc8f02768bec44a` | `b2e4ab9d29a88acd4bbe2a9be57c01a02bf1b47b7d7848cbbf7b58762db6d159` |
+| `eco_s3_evolucion_sin_herencia_techo150_rebrote100` | `6d1b15b2d370afae63f026a71eab24624ecda9679696393a104b42008a65bb91` | `d4491154004ea7470409fc49a7336d67e641cff02cb3562f913a6a92e9362085` |
+| `eco_s4_evolucion_sin_herencia_techo150_rebrote100` | `54511db4aa18075457b7aff4623a9a6cea46c6c1f8ac9c91ad7d66419da42979` | `ec2d02e950fe304c6832ef1be4136aaec358cbf98ecd708b66f27d0c87a26944` |
+| `eco_s5_evolucion_sin_herencia_techo150_rebrote100` | `fcdd9d5d11780e71082d4ada40afcd781bbbb12dcc3f9ffb97d69d4d457fb815` | `f19bae3abb9e533104f26f69691eee86cc5334e874caca2152de06fd539f8279` |
+
+</details>
