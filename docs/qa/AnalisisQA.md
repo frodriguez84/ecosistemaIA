@@ -9343,3 +9343,284 @@ tienen que dar, byte a byte, los del piloto `results/eco_piloto_techo150_rebrote
 | `eco_s5_evolucion_sin_herencia_techo150_rebrote100` | `fcdd9d5d11780e71082d4ada40afcd781bbbb12dcc3f9ffb97d69d4d457fb815` | `f19bae3abb9e533104f26f69691eee86cc5334e874caca2152de06fd539f8279` |
 
 </details>
+
+### Lo que dio (sesión 11)
+
+La tanda anduvo de las 20:37:28 a las 23:34:02: **2 h 56 min** (el estimado, de 3 a 4 h; la primera vuelta, 3 h 12 min),
+de 10.528 a 10.592 s cada corrida. `fin.txt`: 5 de 5, cada `corrida.csv` con sus 31 filas. Los controles:
+- los primeros 300.000 ticks de la semilla 1 (las 4 filas de `corrida.csv` y los 1.024 episodios de `examen.csv` y de
+  `examen_mas_alta.csv`) dan, byte a byte, los del piloto `results/eco_piloto_techo150_rebrote100/`;
+- el tick 0 de las 5 semillas, byte a byte el de la primera vuelta (sesión 10): el piso es el escrito;
+- los scripts descartables de lo informado (fuera de git: los de la sesión 9, con las carpetas por argumento, y uno que
+  pone dos tandas lado a lado), corridos sobre la primera vuelta y la sesión 7, dan sus números ya publicados: las
+  cuentas de la corrida, la curva, el hacha, el gasto en moverse, la tabla del diagnóstico y el desvío entre ventanas;
+- el diagnóstico da, en el mundo A, las 256 filas de `examen.csv` y de `examen_mas_alta.csv` del tick 3.000.000 en las
+  5 semillas, y la línea base conserva los SHA-256 de la sesión 10.
+
+**La lectura** (`analizar_eco.py --aprendiz ppo --tanda results/eco_s{s}_ppo_techo150_rebrote100 --base
+results/eco_s{s}_evolucion_sin_herencia_techo150_rebrote100 --ventanas`: `examen.csv`, sorteando, 768 episodios por
+semilla en los exámenes de 2.800.000, 2.900.000 y 3.000.000; la línea base, con la salida más alta). Todas las corridas
+pasan los 500 ticks con una manzana a un costado, y las de PPO, los 30 golpes con el hacha.
+
+| S | Manzanas: PPO / base | Giro (costado): PPO / base | Árboles: PPO / base | Precisión (golpes con el hacha) | Comer 1 | Comer 2 | Talar 1 | Talar 2 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 10,00 / 0,38 | 0,493 (408.418) / 0,148 (244.445) | 1,07 / 0,00 | 0,744 (7.102) | sí | no | sí | sí |
+| 2 | 10,24 / 0,27 | 0,480 (372.106) / 0,133 (254.697) | 1,16 / 0,00 | 0,822 (6.774) | sí | no | sí | sí |
+| 3 | 9,47 / 0,33 | 0,478 (365.122) / 0,113 (236.660) | 1,02 / 0,00 | 0,763 (6.486) | sí | no | sí | sí |
+| 4 | 9,28 / 0,30 | 0,473 (400.919) / 0,146 (229.577) | 1,01 / 0,00 | 0,775 (6.488) | sí | no | sí | sí |
+| 5 | 10,07 / 0,21 | 0,470 (361.031) / 0,108 (210.866) | 1,03 / 0,00 | 0,772 (6.497) | sí | no | sí | sí |
+
+- **Comer: la condición 1 en 5 de 5 y la 2 en 0 de 5 → 1 sin 2 → No aprendido: come más sin ir a buscar la comida.**
+  Comen de 9,28 a 10,24 manzanas por 1.000 ticks (el recolector, 11,33) y giran hacia la manzana de 0,470 a 0,493:
+  ninguna semilla llega al 0,50.
+- **Talar: la condición 1 en 5 de 5 y la 2 en 5 de 5 → 1 y 2 → Talar aprendido.** Talan de 1,01 a 1,16 árboles por
+  1.000 ticks (el mínimo, 1,0; el talador, 7,52) y aciertan del 74 al 82% de los golpes con el hacha. **Está en el
+  umbral:** cuatro semillas pasan el 1,0 por 0,07 o menos, con un desvío entre ventanas de 0,22 a 0,43 (abajo, LEC-042).
+
+**Contra el piso, escrito antes (LEC-040):** el cerebro al azar de cada semilla en el tick 0, sorteando (un examen de 256
+episodios contra los 3 últimos, sin criterio).
+
+| S | Manzanas: tick 0 / 3 últimos | Giro: tick 0 / 3 últimos | Árboles: tick 0 / 3 últimos |
+|---|---|---|---|
+| 1 | 1,19 / 10,00 | 0,306 / 0,493 | 0,06 / 1,07 |
+| 2 | 3,61 / 10,24 | 0,327 / 0,480 | 0,28 / 1,16 |
+| 3 | 4,53 / 9,47 | 0,319 / 0,478 | 0,40 / 1,02 |
+| 4 | 1,61 / 9,28 | 0,330 / 0,473 | 0,15 / 1,01 |
+| 5 | 4,12 / 10,07 | 0,327 / 0,470 | 0,28 / 1,03 |
+
+Comen de 2,1 a 8,4 veces lo de su cerebro al azar, giran hacia la manzana de 0,143 a 0,187 más y talan de 2,6 a 17,8
+veces más.
+
+**Al lado, sin criterio: la primera vuelta** (el mismo examen, las mismas semillas, el mismo aprendiz y el mismo techo;
+cambia el rebrote de la corrida). Los 3 últimos, primera vuelta / segunda:
+
+| S | Manzanas | Giro | Árboles | Precisión | `examen_hacha` |
+|---|---|---|---|---|---|
+| 1 | 8,49 / 10,00 | 0,467 / 0,493 | 0,37 / 1,07 | 0,707 / 0,744 | 0,077 / 0,134 |
+| 2 | 10,32 / 10,24 | 0,477 / 0,480 | 0,81 / 1,16 | 0,726 / 0,822 | 0,121 / 0,130 |
+| 3 | 14,70 / 9,47 | 0,514 / 0,478 | 1,14 / 1,02 | 0,692 / 0,763 | 0,206 / 0,126 |
+| 4 | 8,61 / 9,28 | 0,501 / 0,473 | 0,55 / 1,01 | 0,722 / 0,775 | 0,085 / 0,116 |
+| 5 | 9,90 / 10,07 | 0,472 / 0,470 | 0,70 / 1,03 | 0,666 / 0,772 | 0,126 / 0,130 |
+
+Los 3 últimos solos no alcanzan para comparar: en S3, las manzanas bajan 5,23 y los árboles 0,12, y el desvío de S3
+entre ventanas era de 4,09 y 0,27. Por eso, las ventanas.
+
+**Cuánto varía entre ventanas** (`--ventanas`: el promedio de 3 exámenes seguidos en 9 ventanas que no se pisan, del
+300.000 al 2.900.000, con la cuenta del criterio). En la segunda vuelta:
+
+| S | Manzanas: desvío (de … a …) | Giro: desvío (de … a …) | Árboles: desvío (de … a …) | Ventanas que cumplen, de 9: comer 1 · 2 · talar 1 · 2 |
+|---|---|---|---|---|
+| 1 | 4,40 (9,41 a 21,50) | 0,020 (0,438 a 0,498) | 0,43 (0,97 a 2,16) | 9 · 0 · 8 · 9 |
+| 2 | 2,39 (10,07 a 17,01) | 0,032 (0,452 a 0,540) | 0,22 (1,07 a 1,68) | 9 · 2 · 9 · 9 |
+| 3 | 2,23 (8,28 a 15,15) | 0,030 (0,417 a 0,506) | 0,24 (0,76 a 1,57) | 9 · 1 · 8 · 9 |
+| 4 | 2,57 (8,59 a 15,84) | 0,033 (0,434 a 0,535) | 0,26 (0,89 a 1,57) | 9 · 3 · 5 · 9 |
+| 5 | 1,52 (7,46 a 12,10) | 0,039 (0,409 a 0,527) | 0,24 (0,62 a 1,33) | 9 · 1 · 2 · 9 |
+
+Ventana por ventana, de 5 semillas: la condición 1 de comer, en 5 en las 9; la 2 (el giro), en 2, 2, 0, 0, 1, 0, 1, 0 y
+1; la condición 1 de talar, en 3, 3, 4, 3, 4, 2, 4, 5 y 4; la 2, en 5 en las 9. **La condición 1 de talar cambia de lado
+según la ventana (LEC-042):** llega a 4 de 5 en 5 de las 9 ventanas, y los 3 últimos cayeron del lado que cumple.
+
+**Las dos vueltas, ventana contra ventana** (un script descartable sobre `--ventanas`, que da los desvíos ya publicados
+de la primera vuelta): la media de las 9 ventanas, primera vuelta / segunda, con el desvío de cada una entre paréntesis,
+y la diferencia medida en desvíos de la primera.
+
+| S | Manzanas | Giro | Árboles | La diferencia, en desvíos: manzanas, giro, árboles |
+|---|---|---|---|---|
+| 1 | 7,92 (1,76) / 13,80 (4,40) | 0,463 (0,051) / 0,471 (0,020) | 0,52 (0,16) / 1,44 (0,43) | +3,3, +0,2, +5,8 |
+| 2 | 11,68 (2,32) / 12,85 (2,39) | 0,490 (0,031) / 0,488 (0,032) | 0,85 (0,15) / 1,34 (0,22) | +0,5, 0,0, +3,2 |
+| 3 | 9,38 (4,09) / 12,14 (2,23) | 0,478 (0,055) / 0,462 (0,030) | 0,64 (0,27) / 1,21 (0,24) | +0,7, −0,3, +2,1 |
+| 4 | 8,62 (1,96) / 11,17 (2,57) | 0,491 (0,051) / 0,486 (0,033) | 0,58 (0,17) / 1,14 (0,26) | +1,3, −0,1, +3,3 |
+| 5 | 8,45 (1,08) / 9,70 (1,52) | 0,447 (0,016) / 0,446 (0,039) | 0,60 (0,08) / 0,89 (0,24) | +1,2, 0,0, +3,5 |
+
+- **Talar se movió más que su desvío:** la media de las ventanas sube de 2,1 a 5,8 desvíos por semilla, de 0,52-0,85 a
+  0,89-1,44 árboles. En la primera vuelta, los árboles llegaban al 1,0 en 2 de 45 ventanas; ahora, en 32 de 45. Pero la
+  media queda cerca del mínimo (en S5, abajo), así que la condición 1, ventana por ventana, cae de un lado o del otro.
+- **El giro no se movió:** de −0,3 a +0,2 desvíos. Llega al 0,50 en 7 de 45 ventanas (la primera vuelta, 15 de 45). El
+  techo lo había subido (de 0,357-0,456 en la sesión 7 a 0,467-0,514); el rebrote, no.
+- **Las manzanas, de +0,5 a +3,3 desvíos;** la condición 1 de comer sigue firme (5 de 5 en todas las ventanas).
+
+**Con la salida más alta** (`analizar_eco.py ... --examen examen_mas_alta.csv`, sin criterio): comen de 2,05 a 3,37 y
+giran de 0,328 a 0,535 (S1 2,65 / 0,535; S2 2,94 / 0,481; S3 2,05 / 0,380; S4 3,37 / 0,523; S5 2,52 / 0,328); talan de
+0,18 a 0,34, con una precisión de 0,249 a 0,527. Comer, 0 y 2 de 5; talar, 0 y 1 de 5: no aprendido en los dos. En la
+primera vuelta comían de 1,28 a 2,02 y talaban de 0,01 a 0,12.
+
+**Se informa, sin criterio** (las cuentas, de la corrida entera; `examen_hacha`, `examen_balance` y las muertes en el
+examen, de sus 3 últimos exámenes). Al lado, la primera vuelta (de [#eco-ppo-vuelta1](#eco-ppo-vuelta1)):
+
+| S | Vuelta | Vivos al final | Nacimientos | Inmigrantes | Muertes: hambre / vejez | Energía al final | Árboles cortados | Con el hacha al final | `examen_hacha` | `examen_balance` | En el examen, mueren |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | segunda | 150 | 150.041 | 0 | 296 / 149.695 | 162,3 | 776.859 | 96 | 0,134 | +63,22 | 14 de 768 (2%) |
+| 1 | primera | 150 | 150.017 | 0 | 237 / 149.730 | 140,0 | 326.989 | 47 | 0,077 | +52,60 | 2 de 768 (0%) |
+| 2 | segunda | 150 | 150.094 | 0 | 255 / 149.789 | 151,1 | 790.739 | 82 | 0,130 | +68,63 | 7 de 768 (1%) |
+| 2 | primera | 150 | 150.090 | 0 | 273 / 149.767 | 142,5 | 332.911 | 64 | 0,121 | +69,81 | 2 de 768 (0%) |
+| 3 | segunda | 150 | 150.045 | 0 | 167 / 149.828 | 157,6 | 796.104 | 102 | 0,126 | +62,46 | 5 de 768 (1%) |
+| 3 | primera | 150 | 150.076 | 0 | 243 / 149.783 | 138,4 | 331.392 | 78 | 0,206 | +112,05 | 0 de 768 (0%) |
+| 4 | segunda | 150 | 150.060 | 0 | 339 / 149.671 | 155,9 | 775.736 | 90 | 0,116 | +56,68 | 2 de 768 (0%) |
+| 4 | primera | 150 | 150.019 | 0 | 250 / 149.719 | 140,1 | 332.893 | 58 | 0,085 | +54,55 | 6 de 768 (1%) |
+| 5 | segunda | 150 | 150.103 | 0 | 268 / 149.785 | 149,7 | 769.230 | 86 | 0,130 | +67,02 | 5 de 768 (1%) |
+| 5 | primera | 150 | 150.041 | 0 | 162 / 149.829 | 125,3 | 331.791 | 74 | 0,126 | +66,78 | 0 de 768 (0%) |
+
+- **La población, en 150 todo el tiempo:** nacen ~5.000 por tramo, tantos como mueren de vejez, y de hambre mueren de 167
+  a 339 por corrida. La energía en la corrida, de 145 a 168 desde el 300.000 (la primera vuelta, de 120 a 149).
+- **El mapa, menos talado:** de 8 a 16 árboles en pie en los 3 últimos exámenes (desde el 300.000, de 6 a 19; la
+  primera vuelta, de 1 a 8 y de 1 a 15), con de 35 a 55 manzanas en el mapa (desde el 300.000, de 29 a 59). Cortan de
+  769.230 a 796.104 árboles por corrida, 2,3 a 2,4 veces los de la primera vuelta.
+- **En el examen, solos, casi no se mueren:** de 2 a 14 episodios de 768, con un balance de +56,7 a +68,6 por 1.000
+  ticks (la primera vuelta, de 0 a 6 y de +52,6 a +112,1).
+- **No aprende a moverse menos:** lo que gasta en avanzar y girar en el examen (la cuenta de [#eco-ppo](#eco-ppo)) da de
+  7,6 a 16,5 por 1.000 ticks vividos, examen por examen, en los 3 últimos (la primera vuelta, de 7,7 a 13,4; el cerebro
+  al azar, de 11,9 a 14,8).
+- **Con el hacha tala más; ir a buscarla, sigue sin aprenderlo.** El que la agarra tala de 15,9 a 17,8 árboles en el
+  episodio de 2.000 ticks (la primera vuelta, de 9,6 a 13,4; el talador da 7,52 por 1.000 ticks, ~15 por episodio) y la
+  agarra antes (en el tick 287 a 456, contra 450 a 613). Pero la agarra en el 12 al 13% de los episodios en las 5
+  semillas: S1 y S4, más que su cerebro al azar; S2, S3 y S5, menos. `examen_arboles` sube por lo que tala con el hacha,
+  no por agarrarla más.
+
+| S | Agarran el hacha: tick 0 / 3 últimos (primera vuelta) | Árboles por episodio con el hacha: tick 0 / 3 últimos (primera vuelta) | El tick en que la agarra, promedio en los 3 últimos (primera vuelta) |
+|---|---|---|---|
+| 1 | 0,090 / 0,134 (0,077) | 1,30 / 16,01 (9,64) | 382 (613) |
+| 2 | 0,207 / 0,130 (0,121) | 2,68 / 17,77 (13,37) | 312 (450) |
+| 3 | 0,297 / 0,126 (0,206) | 2,70 / 16,23 (11,05) | 417 (552) |
+| 4 | 0,102 / 0,116 (0,085) | 2,88 / 17,47 (12,97) | 287 (529) |
+| 5 | 0,293 / 0,130 (0,126) | 1,91 / 15,88 (11,05) | 456 (490) |
+
+**La curva de los 31 exámenes** (sorteando: `examen_manzanas` / `examen_giro` / `examen_arboles` · con la salida más alta:
+manzanas · los vivos en la corrida). **Sube en el primer tramo y no sigue subiendo:** S1 y S2 tienen sus mejores exámenes
+antes del 1.000.000 (S1, de 22,60 a 24,16 manzanas y de 2,28 a 2,45 árboles del 400.000 al 700.000) y bajan en la
+segunda mitad; S3 a S5, no. Del promedio de los exámenes de 300.000 a 1.600.000 al de 1.700.000 a 3.000.000, las
+manzanas cambian de −5,32 (S1) a +2,02 (S5); el giro, de −0,031 a +0,030; los árboles, de −0,51 (S1) a +0,36 (S5).
+
+<details>
+<summary>La curva, examen por examen</summary>
+
+| Tick | S1 | S2 | S3 | S4 | S5 |
+|---|---|---|---|---|---|
+| 0 | 1,19 / 0,306 / 0,06 · 0,08 · 100 | 3,61 / 0,327 / 0,28 · 0,21 · 100 | 4,53 / 0,319 / 0,40 · 0,14 · 100 | 1,61 / 0,330 / 0,15 · 0,08 · 100 | 4,12 / 0,327 / 0,28 · 0,15 · 100 |
+| 100.000 | 5,42 / 0,398 / 0,57 · 2,50 · 150 | 5,00 / 0,464 / 0,43 · 3,18 · 150 | 4,76 / 0,420 / 0,43 · 1,21 · 150 | 19,56 / 0,584 / 1,63 · 3,07 · 150 | 3,89 / 0,418 / 0,42 · 2,95 · 150 |
+| 200.000 | 17,70 / 0,521 / 1,70 · 3,82 · 150 | 14,79 / 0,596 / 1,38 · 5,81 · 150 | 14,34 / 0,534 / 1,17 · 1,91 · 150 | 5,33 / 0,386 / 0,47 · 2,55 · 150 | 13,02 / 0,453 / 1,11 · 3,60 · 150 |
+| 300.000 | 15,09 / 0,488 / 1,60 · 1,61 · 150 | 20,78 / 0,583 / 1,75 · 3,18 · 150 | 5,86 / 0,376 / 0,60 · 2,33 · 150 | 19,29 / 0,511 / 1,77 · 3,14 · 150 | 8,34 / 0,463 / 0,71 · 1,94 · 150 |
+| 400.000 | 23,03 / 0,516 / 2,38 · 4,19 · 150 | 13,04 / 0,512 / 1,26 · 2,20 · 150 | 6,26 / 0,499 / 0,57 · 2,99 · 150 | 12,17 / 0,483 / 1,30 · 2,28 · 150 | 12,88 / 0,410 / 1,00 · 1,90 · 150 |
+| 500.000 | 24,16 / 0,488 / 2,45 · 2,28 · 150 | 17,22 / 0,514 / 1,86 · 2,79 · 150 | 12,73 / 0,485 / 1,10 · 1,89 · 150 | 16,07 / 0,537 / 1,64 · 3,03 · 150 | 6,59 / 0,428 / 0,53 · 1,74 · 150 |
+| 600.000 | 23,25 / 0,523 / 2,44 · 2,64 · 150 | 14,45 / 0,514 / 1,55 · 3,16 · 150 | 17,92 / 0,526 / 1,65 · 4,40 · 150 | 10,28 / 0,469 / 1,01 · 2,13 · 150 | 7,36 / 0,435 / 0,69 · 1,08 · 150 |
+| 700.000 | 22,60 / 0,462 / 2,28 · 2,10 · 150 | 19,55 / 0,544 / 2,11 · 3,86 · 150 | 14,63 / 0,544 / 1,18 · 2,16 · 150 | 12,10 / 0,524 / 1,20 · 4,37 · 150 | 8,25 / 0,438 / 0,65 · 1,84 · 150 |
+| 800.000 | 18,67 / 0,443 / 1,76 · 3,53 · 150 | 13,39 / 0,562 / 1,38 · 6,68 · 150 | 12,21 / 0,444 / 1,03 · 1,41 · 150 | 5,79 / 0,483 / 0,50 · 1,67 · 150 | 6,77 / 0,503 / 0,53 · 2,21 · 150 |
+| 900.000 | 12,89 / 0,434 / 1,36 · 1,86 · 150 | 16,49 / 0,501 / 1,83 · 1,94 · 150 | 14,02 / 0,499 / 1,40 · 2,41 · 150 | 10,45 / 0,504 / 1,14 · 3,54 · 150 | 6,54 / 0,381 / 0,50 · 1,67 · 150 |
+| 1.000.000 | 12,43 / 0,438 / 1,38 · 1,84 · 150 | 11,52 / 0,497 / 1,15 · 1,66 · 150 | 9,18 / 0,466 / 0,71 · 1,62 · 150 | 10,26 / 0,471 / 1,10 · 4,23 · 150 | 10,40 / 0,402 / 0,81 · 1,81 · 150 |
+| 1.100.000 | 16,97 / 0,443 / 1,61 · 2,70 · 150 | 7,11 / 0,432 / 0,67 · 1,61 · 150 | 12,18 / 0,447 / 1,08 · 2,55 · 150 | 8,11 / 0,400 / 0,82 · 1,92 · 150 | 10,01 / 0,441 / 0,82 · 1,95 · 150 |
+| 1.200.000 | 15,33 / 0,458 / 1,63 · 2,54 · 150 | 17,18 / 0,515 / 1,74 · 3,48 · 150 | 7,99 / 0,412 / 0,77 · 1,93 · 150 | 6,93 / 0,389 / 0,72 · 1,77 · 150 | 9,77 / 0,483 / 0,78 · 2,50 · 150 |
+| 1.300.000 | 13,49 / 0,462 / 1,49 · 2,22 · 150 | 13,78 / 0,440 / 1,41 · 1,41 · 150 | 14,84 / 0,441 / 1,29 · 1,83 · 150 | 9,91 / 0,422 / 0,99 · 1,99 · 150 | 9,30 / 0,421 / 0,71 · 2,26 · 150 |
+| 1.400.000 | 10,69 / 0,472 / 1,05 · 2,26 · 150 | 10,74 / 0,433 / 1,06 · 1,53 · 150 | 14,47 / 0,496 / 1,40 · 1,65 · 150 | 8,94 / 0,485 / 0,97 · 3,02 · 150 | 8,36 / 0,362 / 0,78 · 1,52 · 150 |
+| 1.500.000 | 12,71 / 0,411 / 1,40 · 2,20 · 150 | 15,55 / 0,476 / 1,66 · 3,66 · 150 | 13,70 / 0,436 / 1,36 · 1,82 · 150 | 13,03 / 0,517 / 1,30 · 3,43 · 150 | 11,03 / 0,449 / 1,01 · 1,38 · 150 |
+| 1.600.000 | 9,11 / 0,447 / 0,96 · 1,15 · 150 | 11,47 / 0,503 / 1,13 · 2,68 · 150 | 9,93 / 0,488 / 0,87 · 1,27 · 150 | 10,60 / 0,513 / 1,10 · 2,59 · 150 | 6,45 / 0,381 / 0,53 · 1,33 · 150 |
+| 1.700.000 | 13,36 / 0,482 / 1,49 · 1,90 · 150 | 8,15 / 0,474 / 0,88 · 3,11 · 150 | 21,83 / 0,502 / 2,48 · 3,23 · 150 | 14,88 / 0,543 / 1,58 · 4,08 · 150 | 8,34 / 0,418 / 0,83 · 2,20 · 150 |
+| 1.800.000 | 7,85 / 0,456 / 0,84 · 1,99 · 150 | 13,24 / 0,526 / 1,42 · 2,91 · 150 | 13,54 / 0,486 / 1,50 · 3,04 · 150 | 6,65 / 0,442 / 0,65 · 3,26 · 150 | 8,31 / 0,368 / 0,76 · 1,97 · 150 |
+| 1.900.000 | 7,42 / 0,488 / 0,79 · 1,35 · 150 | 9,94 / 0,457 / 0,97 · 2,31 · 150 | 15,82 / 0,473 / 1,63 · 2,26 · 150 | 8,85 / 0,516 / 0,91 · 4,31 · 150 | 7,14 / 0,422 / 0,61 · 2,15 · 150 |
+| 2.000.000 | 12,97 / 0,482 / 1,29 · 2,97 · 150 | 11,04 / 0,448 / 1,23 · 1,81 · 150 | 10,66 / 0,471 / 1,23 · 1,69 · 150 | 11,62 / 0,469 / 1,18 · 3,94 · 150 | 14,75 / 0,478 / 1,49 · 2,71 · 150 |
+| 2.100.000 | 10,94 / 0,504 / 1,14 · 1,96 · 150 | 10,11 / 0,439 / 1,09 · 1,57 · 150 | 8,37 / 0,332 / 0,79 · 1,28 · 150 | 16,10 / 0,565 / 1,61 · 4,21 · 150 | 8,91 / 0,472 / 0,78 · 2,69 · 150 |
+| 2.200.000 | 12,94 / 0,450 / 1,30 · 2,32 · 150 | 10,18 / 0,460 / 1,02 · 1,64 · 150 | 11,35 / 0,509 / 1,23 · 1,94 · 150 | 11,00 / 0,515 / 1,14 · 4,43 · 150 | 7,05 / 0,348 / 0,67 · 1,35 · 150 |
+| 2.300.000 | 10,09 / 0,462 / 1,12 · 3,05 · 150 | 11,06 / 0,497 / 1,09 · 2,45 · 150 | 17,04 / 0,428 / 1,80 · 1,46 · 150 | 15,15 / 0,521 / 1,55 · 5,36 · 150 | 13,14 / 0,484 / 1,38 · 2,15 · 150 |
+| 2.400.000 | 7,96 / 0,486 / 0,84 · 1,71 · 150 | 13,03 / 0,519 / 1,41 · 4,47 · 150 | 11,29 / 0,397 / 1,23 · 1,55 · 150 | 14,08 / 0,561 / 1,38 · 6,36 · 150 | 9,47 / 0,482 / 0,86 · 2,81 · 150 |
+| 2.500.000 | 11,71 / 0,522 / 1,25 · 3,65 · 150 | 17,51 / 0,507 / 2,10 · 4,44 · 150 | 9,23 / 0,432 / 1,11 · 1,42 · 150 | 8,47 / 0,452 / 0,85 · 5,53 · 150 | 14,70 / 0,495 / 1,55 · 3,02 · 150 |
+| 2.600.000 | 16,70 / 0,475 / 1,77 · 2,36 · 150 | 10,28 / 0,451 / 0,95 · 1,16 · 150 | 13,66 / 0,419 / 1,50 · 1,86 · 150 | 12,46 / 0,401 / 1,45 · 3,97 · 150 | 11,87 / 0,488 / 1,17 · 1,93 · 150 |
+| 2.700.000 | 14,00 / 0,464 / 1,63 · 2,65 · 150 | 8,57 / 0,380 / 0,97 · 1,83 · 150 | 8,18 / 0,438 / 0,84 · 1,89 · 150 | 12,52 / 0,470 / 1,18 · 4,50 · 150 | 16,51 / 0,543 / 1,88 · 2,66 · 150 |
+| 2.800.000 | 7,76 / 0,501 / 0,87 · 2,71 · 150 | 9,10 / 0,481 / 0,96 · 3,90 · 150 | 9,60 / 0,524 / 1,08 · 2,49 · 150 | 6,86 / 0,449 / 0,79 · 2,91 · 150 | 9,97 / 0,522 / 1,10 · 1,52 · 150 |
+| 2.900.000 | 8,44 / 0,473 / 0,84 · 2,25 · 150 | 12,53 / 0,488 / 1,51 · 2,60 · 150 | 11,30 / 0,502 / 1,25 · 1,92 · 150 | 9,13 / 0,509 / 0,95 · 3,60 · 150 | 9,83 / 0,513 / 1,02 · 4,41 · 150 |
+| 3.000.000 | 13,80 / 0,506 / 1,51 · 3,01 · 150 | 9,08 / 0,468 / 1,00 · 2,31 · 150 | 7,51 / 0,393 / 0,75 · 1,75 · 150 | 11,84 / 0,461 / 1,30 · 3,61 · 150 | 10,42 / 0,379 / 0,99 · 1,62 · 150 |
+
+</details>
+
+**El examen en el mapa de su foto** (decisión 26; `diagnostico_eco.py --aprendiz ppo --tanda
+results/eco_s{s}_ppo_techo150_rebrote100 --salida results/eco_diag_ppo_techo150_rebrote100`: el cerebro de
+`foto_3000000.npz` en los 64 lugares, 256 episodios por mundo, cada uno frente al recolector del mismo mundo, con el
+rebrote del examen, 300). Al lado, la primera vuelta; los mundos B y C de cada tanda salen de su foto:
+
+| S | Mundo (árboles / manzanas): segunda; primera | Recolector: segunda; primera | Sorteando (proporción): segunda; primera | Salida más alta (proporción): segunda | Segunda, sorteando: balance / mueren / giro / árboles / hacha |
+|---|---|---|---|---|---|
+| 1 | A (40 / 70; 40 / 70) | 11,33; 11,33 | 13,80 (1,22); 13,77 (1,21) | 3,01 (0,27) | +97,41 / 2,7% / 0,506 / 1,51 / 0,215 |
+|  | B (16 / 36; 6 / 39) | 6,65; 7,60 | 6,36 (0,96); 12,69 (1,67) | 2,94 (0,44) | +32,50 / 0% / 0,534 / 0,67 / 0,121 |
+|  | C (16 / 70; 6 / 70) | 17,07; 16,86 | 15,89 (0,93); 23,14 (1,37) | 4,17 (0,24) | +122,75 / 0% / 0,514 / 1,38 / 0,305 |
+| 2 | A (40 / 70; 40 / 70) | 11,33; 11,33 | 9,08 (0,80); 13,38 (1,18) | 2,31 (0,20) | +59,78 / 0,4% / 0,468 / 1,00 / 0,105 |
+|  | B (10 / 55; 3 / 34) | 13,34; 8,18 | 7,00 (0,52); 10,17 (1,24) | 4,93 (0,37) | +39,54 / 0,4% / 0,450 / 0,38 / 0,082 |
+|  | C (10 / 70; 3 / 70) | 15,94; 13,21 | 8,88 (0,56); 22,47 (1,70) | 5,87 (0,37) | +57,42 / 0,4% / 0,478 / 0,45 / 0,105 |
+| 3 | A (40 / 70; 40 / 70) | 11,33; 11,33 | 7,51 (0,66); 9,51 (0,84) | 1,75 (0,15) | +42,97 / 0% / 0,393 / 0,75 / 0,082 |
+|  | B (11 / 43; 8 / 35) | 7,75; 6,07 | 10,81 (1,40); 10,92 (1,80) | 3,44 (0,44) | +75,88 / 0% / 0,430 / 0,93 / 0,238 |
+|  | C (11 / 70; 8 / 70) | 13,90; 12,83 | 12,57 (0,90); 13,63 (1,06) | 5,00 (0,36) | +92,65 / 0% / 0,395 / 0,87 / 0,215 |
+| 4 | A (40 / 70; 40 / 70) | 11,33; 11,33 | 11,84 (1,04); 8,25 (0,73) | 3,61 (0,32) | +77,04 / 0,8% / 0,461 / 1,30 / 0,160 |
+|  | B (10 / 48; 7 / 39) | 9,86; 6,57 | 13,60 (1,38); 3,77 (0,57) | 10,07 (1,02) | +96,64 / 1,6% / 0,514 / 1,22 / 0,340 |
+|  | C (10 / 70; 7 / 70) | 12,82; 15,52 | 17,10 (1,33); 11,76 (0,76) | 12,24 (0,95) | +130,73 / 0,8% / 0,473 / 1,12 / 0,367 |
+| 5 | A (40 / 70; 40 / 70) | 11,33; 11,33 | 10,42 (0,92); 11,70 (1,03) | 1,62 (0,14) | +71,18 / 0,4% / 0,379 / 0,99 / 0,133 |
+|  | B (11 / 38; 1 / 42) | 6,16; 8,72 | 5,68 (0,92); 17,81 (2,04) | 2,88 (0,47) | +24,78 / 0% / 0,364 / 0,54 / 0,109 |
+|  | C (11 / 70; 1 / 70) | 13,20; 15,69 | 11,23 (0,85); 23,23 (1,48) | 5,48 (0,42) | +78,46 / 0% / 0,368 / 0,60 / 0,144 |
+
+- **En el mapa del examen (A), el cerebro del 3.000.000 come de 0,66 a 1,22 del recolector** (la primera vuelta, de
+  0,73 a 1,21). Es un examen solo por semilla.
+- **En el mapa de su foto (B), ahora con 10 a 16 árboles en pie** (la primera vuelta, de 1 a 8), come de 0,52 a 1,40
+  del recolector (antes, de 0,57 a 2,04) y tala de 0,38 a 1,22 árboles; con 70 manzanas (C), de 0,56 a 1,33 del
+  recolector (antes, de 0,76 a 1,70). El giro, en B y C, de 0,364 a 0,534 (antes, de 0,430 a 0,637).
+- **Casi no se muere en ningún mundo** (de 0 a 2,7%), con balance positivo en las 15 filas. Con la salida más alta come
+  de 0,14 a 0,47 del recolector, salvo S4 en B y C (1,02 y 0,95).
+
+**Lo que se vio, sin criterio** (no es un diagnóstico; con lo medido, decide Fer):
+- **El rebrote movió talar, como apuntaba:** de 2,1 a 5,8 desvíos entre ventanas, y con el hacha tala ~16 a 18 árboles
+  por episodio. Por el criterio, "Talar aprendido", con la condición 1 en el umbral: según la ventana, de 2 a 5 semillas.
+- **Ir a buscar el hacha no lo aprendió:** la agarra en el 12 al 13% de los episodios, menos que su cerebro al azar en
+  S2, S3 y S5. Lo que subió es lo que hace con ella.
+- **El giro no se movió,** y es lo que separa la prueba chica de pasar: comer cumple la condición 1 en todas las ventanas
+  y la 2 en 7 de 45. De los dos cambios del mundo, el techo lo subió una vez (de ~0,40 a ~0,48) y el rebrote, nada.
+
+**Comparado con la primera vuelta** (el mismo examen, sorteando):
+
+| | PPO, primera vuelta (rebrote 300) | PPO, segunda vuelta (rebrote 100) |
+|---|---|---|
+| Comer: condición 1 / 2 | 5 / 2 de 5 | 5 / 0 de 5 |
+| Talar: condición 1 / 2 | 1 / 5 de 5 | 5 / 5 de 5 |
+| Manzanas en los 3 últimos | de 8,49 a 14,70 | de 9,28 a 10,24 |
+| Giro | de 0,467 a 0,514 | de 0,470 a 0,493 |
+| Árboles | de 0,37 a 1,14 | de 1,01 a 1,16 |
+| El giro en 0,50 o más, por ventana | 15 de 45 | 7 de 45 |
+| Los árboles en 1,0 o más, por ventana | 2 de 45 | 32 de 45 |
+| Frente al recolector en el mapa del examen (el 3.000.000) | de 0,73 a 1,21 | de 0,66 a 1,22 |
+| Lo que gasta en moverse en el examen | de 7,7 a 13,4 | de 7,6 a 16,5 |
+| Agarran el hacha | de 0,077 a 0,206 | de 0,116 a 0,134 (al azar, de 0,090 a 0,297) |
+| Árboles por episodio con el hacha | de 9,6 a 13,4 | de 15,9 a 17,8 |
+| Árboles en pie en la corrida, desde el 300.000 | de 1 a 15 | de 6 a 19 |
+| La tanda | 3 h 12 min | 2 h 56 min |
+
+<details>
+<summary>SHA-256 de los CSV (la tanda, desde ee72fd7, y el diagnóstico en results/eco_diag_ppo_techo150_rebrote100/)</summary>
+
+| Corrida | `corrida.csv` | `examen.csv` | `examen_mas_alta.csv` |
+|---|---|---|---|
+| `eco_s1_ppo_techo150_rebrote100` | `51377f33ef68aa346deaa2964298b92dc940909a28af0d0779a0f4e8bc844a01` | `9627c48dd728f0134ad19ec575d5aa3d79c7b613bfc2e27312d99ef220b6ca3a` | `1548aa4cadf4bf2ddc103913441d8c61590c77f9bcfcc81c603f0bbd071f6cf9` |
+| `eco_s2_ppo_techo150_rebrote100` | `35e7accd98bfa3b6ddaa6a18546741651e04546a322e8bf8ebf90cf761f5c2ed` | `588d743a2e80c08fc0416ac4d14983ff8d23ae846ac4648f9c0940c116487a42` | `84a8e7b5ce2e602d806e7ad3f20b7cf869a0943479a001ea87f7ad7d6d14a4a6` |
+| `eco_s3_ppo_techo150_rebrote100` | `fdc7297b7d782da1e7572a29df70a7149b4792a6c563377a9c29eaf5a48c14ed` | `ccccf7a3a2a91d3995dd53cf1bcd2a2a32029bd96aa2408ee0e0eef87a641ebc` | `f6ca1d634959a1ee4d84bfc65e4d022f4b08e391ef4460a2cd737f2579455f9b` |
+| `eco_s4_ppo_techo150_rebrote100` | `2863cad1952e077e479035c2fcb8016a57608e0a02987be2ca039a315cc79730` | `d9726f3c7145b80154c035bcefa7df6b431b4ca83634da646f8ba4c85650acf5` | `425823a54d1757c0143a8f773a3c5fd63cb78159c53aad28c8863e57ccd16ef4` |
+| `eco_s5_ppo_techo150_rebrote100` | `681020f84395c30ecdd3edc79dd9614ee3c1eb1531b2aa0173b700803b146994` | `d04da72109f421da3adae013f814dade7e443b48d9370e51b0816080d115f68c` | `8825304cf409ce2334ccbc22081c43f5fcba60c7836fa0b6ecf82589e071719e` |
+
+| Archivo del diagnóstico | Filas | SHA-256 |
+|---|---|---|
+| `b_episodios.csv` | 19.200 | `c3766a7a08f850f9d1007c4a8d88f9236c59c06d234b9b0f61f4df6c9076bf9f` |
+| `b_resumen.csv` | 75 | `b0210472962cc523d89a97dd0b11c9ccb5616f59596626f81a5b9f1baba55a38` |
+
+</details>
+
+### La propuesta y lo que decidió Fer
+
+Se le presentaron a Fer tres caminos, con sus contras (la decisión 32 del spec):
+1. **Un diagnóstico del giro** (la recomendada): una sesión que mide, sin cambiar la simulación, por qué el giro se queda
+   en ~0,48. Con el cerebro del 3.000.000 en el examen, en los ticks con una manzana a un costado: qué rayo la ve, a qué
+   distancia, si hay otra adelante, si hay hacha o árbol a la vista, y qué hace la red frente a lo que haría el
+   recolector. Con eso, Fer elige el cambio de la tercera vuelta (cada vuelta: diagnóstico → un cambio → tanda). Contras:
+   una sesión sin tanda; puede mostrar que en muchos de esos ticks no girar paga, y el criterio no cambia por eso (está
+   escrito: decisión 15).
+2. **Cerrar el spec:** comer, "No aprendido: come más sin ir a buscar la comida" (el giro en el umbral, quieto con el
+   rebrote); talar, "Talar aprendido", en el umbral. La prueba chica no pasa, y el spec del puzzle no arranca. Contra:
+   queda a una condición.
+3. **Una tercera vuelta directa,** con un cambio sin diagnóstico (por ejemplo, la red de PPO de 64×64, la candidata del
+   spec). Contras: nada de lo medido apunta a la capacidad; cambia el aprendiz (decisión 18) y hace la tanda más lenta, y
+   puede bajar talar, que está en el umbral.
+
+**Fer eligió la 1 el 2026-12-02** (la decisión 32 del spec). Las ramas de esta tanda no cambian: comer, "No aprendido:
+come más sin ir a buscar la comida"; talar, "Talar aprendido", con la condición 1 en el umbral (LEC-042). El techo en 150
+y el rebrote en 100 quedan para la tercera vuelta, que se lee contra esta y con talar en las ventanas al lado: un cambio
+que mueva el giro no puede dar por resuelto talar.
