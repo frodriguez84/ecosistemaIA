@@ -61,6 +61,9 @@ La regla de base, que una mejora del aprendizaje se demuestra contra la línea b
   el prototipo con las reglas nuevas de a una dice cuál lo cambia (LEC-035).
 - **Un experimento que cambia más de una cosa contra su comparación lleva el control que cambia una
   sola:** si el efecto aparece donde difieren las dos, sin ese control no se atribuye (LEC-019).
+- **En un diagnóstico que anota varios factores por caso, el que parece la causa se cruza con los otros antes de elegir
+  su rama:** si dos van juntos (la manzana lejos con un árbol al lado), la tabla de uno solo se lleva el efecto del
+  otro. Se mira el efecto dentro de cada tramo del otro factor (LEC-044).
 - **Una medida "por px" o "por tick" de un recurso compartido y finito se sesga en contra de la
   población que más lo consume:** con evolución se comen casi todas las manzanas. Se mide con algo que
   no dependa de cuánto queda: la red, o dentro de la misma generación (LEC-022).

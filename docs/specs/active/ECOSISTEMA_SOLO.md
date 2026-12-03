@@ -1,6 +1,6 @@
 # Spec: Un ecosistema que aprenda solo
 
-**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2, la 1, el visor, en la 3, y la fase 2 en la 4 y la 5: comer y talar, no aprendidos, y el diagnóstico: la corrida tala el mapa y entrena en otro mundo que el del examen; sigue PPO, como está, decisión 26; la fase 3, PPO, con el código en la sesión 6, donde PPO pasó a examinarse sorteando, decisión 27, y la tanda en la 7: comer y talar, no aprendidos; la fase 4 sigue con PPO, un cambio por vez, decisión 28, y la primera vuelta, con el techo en 150, decisión 29, con su tanda en la sesión 8 y su lectura en la 9: comer y talar, no aprendidos, más cerca; sigue la segunda vuelta, el rebrote en 100 ticks en la corrida, decisión 30, con su código y su piloto en la sesión 10 y su tanda, decisión 31, leída en la sesión 11: talar, aprendido, en el umbral, y comer, no aprendido, por el giro; sigue un diagnóstico del giro, decisión 32); decisiones cerradas con Fer el 2026-11-28 (siete rondas), la 26 a la 28 el 2026-11-29, la 29 y la 30 el 2026-11-30, la 31 el 2026-12-01 y la 32 el 2026-12-02
+**Estado:** 🟢 Activo — en ejecución desde el 2026-11-28 (la fase 0 cerrada en las sesiones 1 y 2, la 1, el visor, en la 3, y la fase 2 en la 4 y la 5: comer y talar, no aprendidos, y el diagnóstico: la corrida tala el mapa y entrena en otro mundo que el del examen; sigue PPO, como está, decisión 26; la fase 3, PPO, con el código en la sesión 6, donde PPO pasó a examinarse sorteando, decisión 27, y la tanda en la 7: comer y talar, no aprendidos; la fase 4 sigue con PPO, un cambio por vez, decisión 28, y la primera vuelta, con el techo en 150, decisión 29, con su tanda en la sesión 8 y su lectura en la 9: comer y talar, no aprendidos, más cerca; sigue la segunda vuelta, el rebrote en 100 ticks en la corrida, decisión 30, con su código y su piloto en la sesión 10 y su tanda, decisión 31, leída en la sesión 11: talar, aprendido, en el umbral, y comer, no aprendido, por el giro; sigue un diagnóstico del giro, decisión 32, hecho en la sesión 12: el giro se pierde pegado a los árboles sin el hacha; sigue medir en la corrida por qué, decisión 33); decisiones cerradas con Fer el 2026-11-28 (siete rondas), la 26 a la 28 el 2026-11-29, la 29 y la 30 el 2026-11-30, la 31 el 2026-12-01, la 32 el 2026-12-02 y la 33 el 2026-12-03
 **Prioridad:** Alta — es el ítem 8 del [BACKLOG](../../product/BACKLOG.md), que va antes que el 6 y el 7 (Fer, 2026-11-28)
 **Gate:** Ninguno
 **Bloquea:** el spec del puzzle en el núcleo nuevo (se diseña solo si pasa la prueba chica) y las mecánicas nuevas (ítem 6), que corren sobre el núcleo nuevo
@@ -142,6 +142,7 @@ su porqué, están en las secciones que siguen.
 | 30 | **La segunda vuelta de PPO: el rebrote de los árboles en 100 ticks (hoy 300), solo en la corrida, con el techo en 150** (Fer, 2026-11-30, en la sesión 9). La primera vuelta dio "No aprendido" en los dos, más cerca: comer, la condición 1 en 5 de 5 (de 8,49 a 14,70 manzanas; en la sesión 7, de 4,16 a 6,61) y el giro en 2 de 5 (de 0,467 a 0,514), que según la ventana de 3 exámenes cumple en 0 a 4 semillas (LEC-042); talar, la condicional en 5 de 5 y el mínimo en 1 de 5: con el hacha tala casi como el talador, pero la agarra menos que el cerebro al azar, y en la corrida quedan de 1 a 8 árboles en pie ([AnalisisQA](../../qa/AnalisisQA.md#eco-ppo-vuelta1)). Es otro desvío del mundo de la corrida (el rebrote de 300 ticks de "El mundo", decisión 11), y entra como `--rebrote N` de `ecosistema.py`: el examen se queda con su rebrote de 300 (LEC-041) y los valores por defecto no cambian. Primero el código y un piloto; con el piloto, Fer confirma la tanda. Las otras opciones eran cerrar el spec y otra vuelta con otro cambio (la red de 64×64). Contras de la elegida: en el piloto de la sesión 8, con el techo de 400, el examen bajó (con ~350 vivos, que el techo en 150 ahora impide); puede no mover el giro; son unas dos sesiones. |
 | 31 | **La tanda de la segunda vuelta, después de su piloto** (Fer, 2026-12-01, en la sesión 10). En el piloto (semilla 1, 300.000 ticks, sin criterio), con el rebrote en 100 y el techo en 150, el examen del 200.000 y del 300.000 dio 17,70 y 15,09 manzanas por 1.000 ticks y 1,70 y 1,60 árboles (la primera vuelta, 10,19 y 11,19, y 0,79 y 0,92), y agarra el hacha en el 30% y el 25% de los episodios (el cerebro al azar, en el 9%): es la primera vez que el examen pasa el 1,0 en árboles. El giro casi no se movió (0,521 y 0,488, dentro de lo que varía un examen solo), y quedan de 11 a 17 árboles en pie (la cuenta esperaba de 20 a 30: talan de 2 a 2,4 veces más) ([AnalisisQA](../../qa/AnalisisQA.md#eco-piloto-rebrote)). La tanda se lee con los criterios 15 y 16 contra una línea base sin herencia nueva, con el mismo techo y el mismo rebrote; la primera vuelta y las ventanas de 3 exámenes van al lado, sin criterio ([AnalisisQA](../../qa/AnalisisQA.md#eco-ppo-vuelta2)). Las otras opciones eran un piloto más largo (la semilla 1 hasta el 1.000.000) y cerrar el spec con la primera vuelta. Contras de la elegida: fueron una semilla y dos exámenes, y el piloto de la primera vuelta también prometía más de lo que dio; el giro puede no moverse; el mapa sigue talado. |
 | 32 | **Un diagnóstico del giro antes de la tercera vuelta** (Fer, 2026-12-02, en la sesión 11). La segunda vuelta dio **"Talar aprendido"**, con la condición 1 en el umbral: de 1,01 a 1,16 árboles por 1.000 ticks contra el 1,0, y según la ventana de 3 exámenes cumplen de 2 a 5 semillas (LEC-042), aunque la media de las ventanas subió de 2,1 a 5,8 desvíos contra la primera vuelta. Comer sigue en **"No aprendido: come más sin ir a buscar la comida"**: de 9,28 a 10,24 manzanas, pero el giro hacia la manzana queda de 0,470 a 0,493, y el rebrote no lo movió (de −0,3 a +0,2 desvíos) ([AnalisisQA](../../qa/AnalisisQA.md#eco-ppo-vuelta2)). El diagnóstico mide, sin cambiar la simulación, qué hace el cerebro del 3.000.000 en los ticks del examen con una manzana a un costado (qué rayo la ve, a qué distancia, qué más ve) frente a lo que haría el recolector; con eso, Fer elige el cambio de la tercera vuelta. El criterio no cambia (decisión 15). Las otras opciones eran cerrar el spec y una tercera vuelta directa (la red de 64×64). Contras de la elegida: una sesión sin tanda, y puede mostrar que no girar paga. |
+| 33 | **Medir en la corrida por qué PPO está pegado a los árboles, antes de la tercera vuelta** (Fer, 2026-12-03, en la sesión 12). El diagnóstico del giro (decisión 32) mostró que sin el hacha y lejos de los árboles PPO gira hacia la manzana ~0,60 a cualquier distancia, en las 5 semillas, y que pegado a un árbol (el tronco a menos de 30 px) gira hacia la manzana lejana como el cerebro al azar (0,32); en el examen pasa así 2 de cada 3 ticks con una manzana a un costado (66%; la primera vuelta, 52%; el azar, 30%). No es el sorteo, ni la manzana al paso, ni otra adelante, ni talar ([AnalisisQA](../../qa/AnalisisQA.md#eco-giro)). En la corrida también se juntan junto a los árboles sin el hacha (~2 veces el azar, en una foto). Falta el porqué: o esperan las manzanas que caen cuando otro corta el árbol (lo que paga en la corrida y no existe solo en el examen, LEC-037), o el tronco cercano entra fuerte a la red y tapa a la manzana lejana. La medición: desde la foto del 3.000.000, la corrida con el cerebro de PPO congelado y sorteando, sin cambiar la simulación; de qué vive cada uno y qué hace pegado a un árbol sin el hacha. Con eso, Fer elige el cambio de la tercera vuelta. El criterio no cambia (decisión 15). Las otras opciones eran la tercera vuelta directa, con un cambio de la corrida que saque el premio de esperar junto al árbol, y cerrar el spec. Contras de la elegida: otra sesión sin tanda, hace falta código, y puede dar "las dos cosas". |
 
 ## El mundo
 
@@ -350,7 +351,7 @@ queda como desvío en la bitácora y su valor nuevo, en la tabla del spec.
 | **`corrida.csv`** | `semilla, aprendiz, herencia, tick, vivos, nacimientos, inmigrantes, muertes_hambre, muertes_vejez, energia_prom, edad_prom, manzanas_mapa, arboles_en_pie, arboles_cortados, con_hacha, golpes, golpes_en_arbol` y las de "Lo que resume" del examen. Son cuentas desde la fila anterior `nacimientos`, `inmigrantes`, las muertes, `arboles_cortados`, `golpes` y `golpes_en_arbol` (los golpes con el hacha que dieron en un árbol); las demás son el estado en ese tick. Los decimales, con 4 cifras, como en v1. |
 | **`examen.csv`** | `semilla, aprendiz, herencia, tick, cerebro, mapa, manzanas, costado, giro_hacia, tick_hacha, golpes, golpes_hacha, golpes_hacha_arbol, arboles, balance, energia_final, ticks_vivo`. |
 | **La lectura** | `mediciones/analizar_eco.py`: lee las carpetas de una tanda y de su línea base, calcula los criterios por semilla e imprime la tabla y la rama (con `--examen examen_mas_alta.csv`, la de PPO con la salida más alta, sin criterio). Se escribe y se prueba en la fase 0 con las corridas cortas de la calibración, antes de la primera tanda. |
-| **El diagnóstico** | `mediciones/diagnostico_eco.py` (sesión 5, decisión 23): lee las fotos de una tanda y mide de qué viven en la corrida (las cuentas por agente, con el tick copiado y controlado contra `Mundo.paso`) y cómo les va solos en tres mundos (el del examen, el de su foto y el de su foto con 70 manzanas). Escribe en `results/eco_diag/`. El mundo de su foto vuelve en la lectura de PPO (decisión 26): con `--aprendiz ppo` (sesión 7), solo la pregunta b, sobre `eco_s<S>_ppo/foto_3000000.npz`, sorteando y con la salida más alta, con el control de A contra `examen.csv` y `examen_mas_alta.csv`; escribe en `results/eco_diag_ppo/`. Con `--tanda` (sesión 9, con `{s}` en lugar de la semilla), las fotos de PPO salen de otras carpetas: la lectura de la primera vuelta escribió en `results/eco_diag_ppo_techo150/`. |
+| **El diagnóstico** | `mediciones/diagnostico_eco.py` (sesión 5, decisión 23): lee las fotos de una tanda y mide de qué viven en la corrida (las cuentas por agente, con el tick copiado y controlado contra `Mundo.paso`) y cómo les va solos en tres mundos (el del examen, el de su foto y el de su foto con 70 manzanas). Escribe en `results/eco_diag/`. El mundo de su foto vuelve en la lectura de PPO (decisión 26): con `--aprendiz ppo` (sesión 7), solo la pregunta b, sobre `eco_s<S>_ppo/foto_3000000.npz`, sorteando y con la salida más alta, con el control de A contra `examen.csv` y `examen_mas_alta.csv`; escribe en `results/eco_diag_ppo/`. Con `--tanda` (sesión 9, con `{s}` en lugar de la semilla), las fotos de PPO salen de otras carpetas: la lectura de la primera vuelta escribió en `results/eco_diag_ppo_techo150/`. El diagnóstico del giro (sesión 12, decisión 32), en `mediciones/diagnostico_giro.py`: el examen de PPO con una copia de `examen._jugar` que anota cada tick con una manzana a un costado (lo que ve, lo que decide y la probabilidad de girar hacia ella), controlado contra `examen.csv`; escribe en `results/eco_diag_giro/`. |
 | **Las dependencias** | `numba` (0.68.1 o más, en la fase 0) y `torch` (2.9 o más, en la fase 3), a `requirements.txt`. Al instalar numba se verifica que numpy siga en 2.3.4: si cambiara, podrían cambiar los CSV de v1. |
 | **Los tests** | `tests/test_eco_*.py`: las reglas del mundo, los rayos con casos geométricos, el cerebro, el examen, la reproducibilidad, los programados y las columnas de los CSV. La suite de hoy tarda ~2 min; los nuevos, menos de 1 min más (numba compila con `cache=True`). |
 
@@ -396,7 +397,8 @@ Las sesiones van en secuencia, con la bitácora de abajo. Al arrancar la primera
 - [ ] **Lo que decide Fer,** registrado en el spec y en el BACKLOG. Sesión 7: seguir con PPO, un cambio por vez
       (decisión 28); sesión 8: la primera vuelta, con el techo en 150 (decisión 29); sesión 9: la segunda, con el
       rebrote en 100 ticks en la corrida (decisión 30); sesión 10: su tanda, después del piloto (decisión 31); sesión
-      11: un diagnóstico del giro antes de la tercera vuelta (decisión 32); se marca cuando Fer decida cerrar.
+      11: un diagnóstico del giro antes de la tercera vuelta (decisión 32); sesión 12: medir en la corrida por qué está
+      pegado a los árboles (decisión 33); se marca cuando Fer decida cerrar.
 - [ ] **Los docs:** README, CLAUDE.md, OPERACIONES y mejoras futuras al día; `python -m pytest -q` pasa.
 
 ## QA manual (IDs propuestos)
@@ -1275,3 +1277,83 @@ antes y que la rama sea una de las de "Los criterios" (LEC-034).
       criterio nuevo;
     - para ver un test fallar, sacar el cambio con un Edit, no con `git stash` (LEC-043);
     - para ver cómo va una corrida, leer su `log.txt`: el listado de Windows no actualiza el tamaño de un `.out` abierto.
+
+### Sesión 12 — 2026-12-02 y 2026-12-03 — Fase 4, tercera vuelta: el diagnóstico del giro y la decisión 33
+
+- **Hecho** (desde `222d6e0`):
+  - las preguntas, escritas en [AnalisisQA](../../qa/AnalisisQA.md#eco-giro) antes de medir, con lo que apunta cada
+    respuesta: si es la política o el sorteo; dónde está la manzana cuando no gira (ángulo, distancia, al paso); otra
+    manzana adelante; el hacha o un árbol más cerca; dónde subió; y frente al recolector;
+  - `mediciones/diagnostico_giro.py`: el examen de PPO (el mundo A, sorteando con el azar del examen) con una copia de
+    `examen._jugar` que anota cada tick con una manzana a un costado; deja `ticks.csv` y `resumen.csv` en
+    `results/eco_diag_giro/`. Sus tests, en `tests/test_eco_diagnostico_giro.py` (3): la copia da lo mismo que
+    `examinar_cerebros`, el control falla con una decisión o un costado cambiados, la fila de un tick y el resumen. La
+    suite: 369, en 3 min 3 s;
+  - el diagnóstico, con 15 cerebros (el cerebro al azar del tick 0 y los del 3.000.000 de las dos vueltas, en las 5
+    semillas), 1 s cada uno. El control pasa en los 15 (por episodio, las filas dan `costado` y `giro_hacia`, y las
+    medidas, las 256 filas de `examen.csv` del tick de la foto, columna por columna); la repetición, byte a byte;
+  - la lectura, con dos cruces descartables sobre `ticks.csv` y una cuenta sobre las fotos del 3.000.000 (sin
+    criterio), en AnalisisQA ("Lo que dio" y "El diagnóstico"), con los SHA-256;
+  - la propuesta a Fer y la **decisión 33** (2026-12-03): medir en la corrida por qué está pegado a los árboles;
+  - LEC-044, con su regla en OPERACIONES § Medir; el BACKLOG y mejoras futuras.
+- **Lo que dio** (el examen del 3.000.000, las 5 semillas juntas):
+  - **no es el sorteo:** "hacia" es la salida más alta en el 0,450 de los ticks, y gira hacia la manzana en el 0,444;
+  - **sin el hacha y lejos de los árboles gira ~0,60 a cualquier distancia, en las 5 semillas;** pegado a un árbol (el
+    tronco a menos de 30 px), hacia la manzana lejana gira como el cerebro al azar (0,323 contra 0,329). Pasa así 2 de
+    cada 3 ticks con una manzana a un costado (66%; la primera vuelta, 52%; el azar, 30%);
+  - no lo explican la manzana al paso (ahí gira más, 0,572), otra adelante (0,440 contra 0,445), el hacha (con ella gira
+    0,498) ni chocar (0,461);
+  - en la corrida, sin el hacha están junto a un árbol de 1,7 a 2,5 veces lo que daría el azar (una foto por semilla).
+- **Estados:** la fase 4, tercera vuelta: el diagnóstico del giro, hecho; sigue la medición en la corrida (decisión
+  33), sin cambiar la simulación. El DoD "Lo que decide Fer" lleva la decisión 33, sin tildar. ECO-01: v1 no se tocó
+  (`git diff` sin esos archivos).
+- **Desvíos del spec, y por qué:**
+  1. Sumado al plan: cada fila anota también si chocó, lo que decidiría con la salida más alta y lo que haría el
+     recolector. La decisión 32 pide comparar con el recolector, y su regla depende de chocar.
+  2. Sumado a la lectura, sin criterio: el cruce del árbol con la distancia (sin él, la pregunta 4 no se podía leer,
+     LEC-044) y la cuenta de la corrida sobre las fotos.
+  3. El control contra `examen.csv` compara todas las columnas, no solo `costado` y `giro_hacia`: reusa
+     `control_examen` de `diagnostico_eco.py`.
+- **A medias o bloqueado:** nada.
+- **Para verificar en producción:** N/A (no hay producción).
+- **Próxima sesión:** la tercera vuelta (fase 4), segundo paso: medir en la corrida por qué PPO está pegado a los
+  árboles (decisión 33), sin cambiar la simulación.
+  1. `git status -sb`: limpio, en el commit de cierre de esta sesión.
+  2. **Antes de medir:** leer la pregunta a de `mediciones/diagnostico_eco.py` (`Medidor`, `paso_medido`,
+     `_actuar_y_mundo_medido` y `diagnostico_a`) y la rama de PPO de `Mundo.paso` (`src/eco/mundo.py`: sin
+     `decisiones`, el mundo de una foto de PPO sortea con `self._u` y `_decidir_todos_sorteando`). Escribir en
+     AnalisisQA, en una sección nueva (`#eco-pegados`), las preguntas y qué respuesta apunta a qué cambio, como en
+     [#eco-giro](../../qa/AnalisisQA.md#eco-giro):
+     - pregunta 1, de qué viven en la corrida: las manzanas por 1.000 ticks y su origen (solas, de un árbol propio, de
+       uno ajeno, dudosas, de la foto), con el hacha y sin ella;
+     - pregunta 2, pegados a un árbol sin el hacha (el centro a menos de 43 px del de un árbol en pie, como la cuenta
+       de las fotos de esta sesión): qué parte de sus ticks, cuánto comen ahí y de qué origen, contra lo que comen
+       lejos de los árboles; si avanzan y si golpean.
+     Qué diría: si sin el hacha, pegados, comen más que lejos y sobre todo de árboles ajenos, esperar junto al árbol
+     paga en la corrida, y el cambio de la tercera vuelta es una regla de la corrida que lo saque (con un flag, el
+     examen igual); si pegados no comen más que lejos, no es esperar, y apunta a la red (el tronco cercano tapa la
+     manzana lejana).
+  3. **El código, en `mediciones/diagnostico_eco.py`:** que la pregunta a ande con PPO: `paso_medido` decide como
+     `Mundo.paso` con una foto de PPO (sorteando con `mundo._u(3 * p.techo)` y `_decidir_todos_sorteando`), y con
+     `--aprendiz ppo` corre también a (hoy, solo b). Las cuentas de la pregunta 2 (pegado sin el hacha: los ticks, las
+     manzanas por origen, los ticks que avanza y los golpes), en el `Medidor`. Los parámetros de la corrida, con flags
+     (`--techo` y `--rebrote`): la foto no los guarda. Con sus tests: el tick medido con PPO es el de `Mundo.paso`, y
+     sus cuentas cierran.
+  4. **Las fotos y los controles:** las 5 `foto_3000000.npz` de `results/eco_s{s}_ppo_techo150_rebrote100/`, con
+     `--techo 150 --rebrote 100`, en `results/eco_diag_ppo_corrida/`; al lado, las de `results/eco_s{s}_ppo_techo150/`,
+     con `--techo 150` (el rebrote de 300), en `results/eco_diag_ppo_corrida_v1/`. El control de a, el de siempre: los
+     20.000 ticks medidos dan el mismo mundo que `Mundo.paso` desde la misma foto y la misma semilla, arreglo por
+     arreglo, y con otra semilla, distinto; la suma por agente da las cuentas del `Mundo`.
+  5. La lectura en AnalisisQA, con sus SHA-256; la propuesta a Fer con lo medido (el cambio de la tercera vuelta y su
+     piloto, o el cierre), que queda como decisión 34; el registro de siempre y el commit con confirmación.
+  - **Trampas:**
+    - una foto no guarda ni el techo ni el rebrote: la corrida desde una foto de la segunda vuelta va con `techo=150` y
+      `rebrote=100`, y sin ellos es otro mundo (LEC-041);
+    - PPO, congelado: sin `PPO.decidir`, que aprende; sortea con el azar del mundo, como el visor (decisión 27);
+    - `Mundo.desde_foto` deja `man_suelta` en False: las manzanas de la foto cuentan como "de la foto" (el `Medidor` ya
+      lo hace);
+    - las carpetas de las tandas, de los pilotos y de los diagnósticos son referencias, también `results/eco_diag_giro/`:
+      no escribir ahí;
+    - el "pegado" del examen se midió por los rayos (un árbol a 9-29 px); en la corrida va por los centros (a menos de
+      43 px): no es la misma medida, y la lectura lo dice;
+    - para ver un test fallar, sacar el cambio con un Edit, no con `git stash` (LEC-043).

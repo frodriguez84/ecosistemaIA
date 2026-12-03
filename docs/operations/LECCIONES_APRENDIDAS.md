@@ -5,6 +5,21 @@ La regla, además, va donde se aplica (CLAUDE.md, el spec o el código).
 
 ---
 
+## LEC-044 — 2026-12-03 — Un factor que va con otro se lleva su efecto: cruzarlos antes de elegir la rama
+
+**Qué pasó.** En la sesión 12 de Un ecosistema que aprenda solo, el diagnóstico del giro anotó, en cada tick del examen
+con una manzana a un costado, la distancia de la manzana, si había un árbol más cerca, si tenía el hacha y otras cosas,
+con las ramas de cada pregunta escritas antes de medir. La tabla por distancia era clara: PPO giraba hacia la manzana
+0,59 a menos de 50 px y 0,33 de 100 a 150, lo mismo que el cerebro al azar, y tenía su rama ("va solo por lo cercano":
+la competencia de la corrida). La tabla del árbol también: con un árbol más cerca que la manzana giraba 0,39, y sin él,
+0,62. Cruzadas, la respuesta fue otra: sin un árbol más cerca giraba ~0,60 a cualquier distancia, y pegado a un árbol,
+hacia la manzana lejana, como el azar. El 88% de los ticks con la manzana lejos tenían un árbol antes: la distancia se
+llevaba el efecto del árbol. Leída sola, la primera tabla habría mandado la tercera vuelta a la competencia.
+
+**Regla.** En un diagnóstico que anota varios factores por caso, antes de elegir la rama de uno se lo cruza con los
+otros: qué parte de cada tramo tiene el otro factor, y el efecto dentro de cada tramo del otro. Si dentro de los tramos
+del otro el efecto desaparece, la causa es el otro. Aplicada en [`OPERACIONES.md`](OPERACIONES.md) § Medir.
+
 ## LEC-043 — 2026-11-30 — Lo que git escribe en la copia de trabajo vuelve en CRLF
 
 **Qué pasó.** En la sesión 10 de Un ecosistema que aprenda solo, para ver que el test nuevo del examen pudiera fallar,

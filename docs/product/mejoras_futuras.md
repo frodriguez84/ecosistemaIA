@@ -323,8 +323,16 @@ vuelta (decisión 29); el rebrote más rápido queda como candidata. La primera 
 ([AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta1)): "No aprendido" en los dos, más cerca. Fer eligió el rebrote para la
 segunda, con el techo en 150 (decisión 30), y con su piloto, la tanda (decisión 31). La segunda vuelta, leída en la
 sesión 11 ([AnalisisQA](../qa/AnalisisQA.md#eco-ppo-vuelta2)): "Talar aprendido", en el umbral, y comer "No aprendido",
-por el giro. Fer eligió un diagnóstico del giro antes de la tercera vuelta (decisión 32).
+por el giro. Fer eligió un diagnóstico del giro antes de la tercera vuelta (decisión 32). El diagnóstico, en la sesión
+12 ([AnalisisQA](../qa/AnalisisQA.md#eco-giro)): el giro se pierde pegado a los árboles sin el hacha; Fer eligió medir
+en la corrida por qué, antes de elegir el cambio (decisión 33).
 
+- [ ] **Que esperar junto al árbol no pague en la corrida.** Aparecido en el diagnóstico del giro (sesión 12): sin el
+  hacha, PPO pasa 2 de cada 3 ticks con una manzana a un costado pegado a un árbol, y ahí no gira hacia la manzana
+  lejana; en la corrida también se junta junto a los árboles (~2 veces el azar, en una foto). Si la medición en la
+  corrida (decisión 33) muestra que pegados comen de los árboles que cortan otros, candidatas para la tercera vuelta,
+  con un flag y el examen igual: que la energía de talar vaya al que corta, sin soltar manzanas, o que las manzanas de
+  un árbol caigan lejos de él. Contras: tocan talar, que está en el umbral (decisión 32).
 - [ ] **Que la corrida entrene en un mundo parecido al del examen.** La población tala el mapa hasta dejar de 3 a 11
   árboles de 40, y la evolución se adapta a ese mapa: en el de su foto, S2 y S3 igualan al recolector; en el del examen,
   con 40 árboles, quedan de 0,13 a 0,52 de él. Ahí golpean cerca de los árboles sin el hacha (del 91 al 97% de sus
@@ -355,7 +363,10 @@ por el giro. Fer eligió un diagnóstico del giro antes de la tercera vuelta (de
   **Leída en la sesión 9:** comer sube en las 5 semillas (de 8,49 a 14,70 manzanas, contra de 4,16 a 6,61) y ya no baja
   después del primer tramo; no aprende a moverse menos (gasta de 7,7 a 13,4 por 1.000 ticks, contra de 4,5 a 7,3). El
   giro queda en el umbral (2 de 5). El techo en 150 sigue en la segunda vuelta. **En la segunda (sesión 11),** el giro
-  no se movió (de 0,470 a 0,493; 0 de 5): Fer eligió diagnosticarlo antes de la tercera vuelta (decisión 32).
+  no se movió (de 0,470 a 0,493; 0 de 5): Fer eligió diagnosticarlo antes de la tercera vuelta (decisión 32). **El
+  diagnóstico (sesión 12):** no es la distancia ni la competencia por la manzana lejana, como se había pensado: lejos de
+  los árboles gira ~0,60 a cualquier distancia, y lo que baja el giro es estar pegado a un árbol sin el hacha (el ítem de
+  arriba, "Que esperar junto al árbol no pague en la corrida").
 
 ## Aparecido en el código de PPO — 2026-11-29
 

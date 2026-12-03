@@ -9624,3 +9624,236 @@ Se le presentaron a Fer tres caminos, con sus contras (la decisión 32 del spec)
 come más sin ir a buscar la comida"; talar, "Talar aprendido", con la condición 1 en el umbral (LEC-042). El techo en 150
 y el rebrote en 100 quedan para la tercera vuelta, que se lee contra esta y con talar en las ventanas al lado: un cambio
 que mueva el giro no puede dar por resuelto talar.
+
+---
+
+<a id="eco-giro"></a>
+## PPO en el núcleo nuevo: el diagnóstico del giro (2026-12-02, fase 4, decisión 32)
+
+**Por qué** (la fase 4 del spec [Un ecosistema que aprenda solo](../specs/active/ECOSISTEMA_SOLO.md), sesión 12): la
+segunda vuelta dio comer "No aprendido: come más sin ir a buscar la comida", con el giro hacia la manzana de 0,470 a
+0,493 contra el 0,50, y el rebrote no lo movió ([#eco-ppo-vuelta2](#eco-ppo-vuelta2)). Antes de la tercera vuelta, un
+diagnóstico de por qué el giro se queda ahí, sin cambiar la simulación (decisión 32). El criterio no cambia (decisión
+15): lo que diga es información para elegir el cambio.
+
+**Lo que ya se sabe, de los CSV publicados** (el mundo A del diagnóstico de la sesión 11, `b_resumen.csv`): en el mismo
+examen, el recolector gira hacia la manzana en el 0,885 de sus ticks con una manzana a un costado (101.883 en 256
+episodios; el resto son ticks en que chocó, y entonces gira a la derecha), y el talador, que come 33,06 manzanas por
+1.000 ticks (3 veces el recolector), en el 0,354: mientras va al árbol, la manzana a un costado no le importa. PPO de la
+segunda vuelta pasa más ticks con una manzana a un costado que el recolector: de 361.031 a 408.418 en 768 episodios
+(de ~470 a ~530 por episodio, contra ~400).
+
+**Los cerebros.** Tres por semilla, todos de PPO y examinados sorteando, como en su examen (decisión 27):
+- el del 3.000.000 de la segunda vuelta (`results/eco_s{s}_ppo_techo150_rebrote100/foto_3000000.npz`);
+- el del 3.000.000 de la primera (`results/eco_s{s}_ppo_techo150/foto_3000000.npz`);
+- el cerebro al azar (`foto_0.npz` de la segunda vuelta: el mismo de la primera y de la sesión 7).
+
+### Las preguntas, escritas antes de medir
+
+En el examen (el mundo A: los 4 mapas, los 64 lugares, 256 episodios por cerebro, con el azar del examen y su rebrote
+de 300), cada tick con una manzana a un costado se anota con: el rayo que la ve (su ángulo, de 22,5° a 82,5°, y su lado)
+y a qué distancia; la más cercana de las que ven los 2 rayos del centro, si hay (siempre más lejos que la del costado:
+si no, la del centro sería la más cercana); el árbol más cercano a la vista; si tiene el hacha; si chocó; lo que decidió
+(hacia, nada o al otro lado); lo que decidiría con la salida más alta; lo que haría el recolector; y la probabilidad de
+girar hacia ella y la de no girar (el softmax del grupo de girar, sin sortear).
+
+1. **¿Es la política o el sorteo?** La probabilidad media de girar hacia es el giro que se espera; la parte de los ticks
+   en que "hacia" es la salida más alta del grupo dice qué prefiere la red.
+   - Si "hacia" es la más alta en 2 de cada 3 ticks o más, y la probabilidad media queda en ~0,48, la red prefiere girar
+     y el sorteo lo diluye: la política está repartida. Apunta a cómo aprende PPO (el coeficiente de entropía,
+     `ppo_entropia` 0,01), no al mundo.
+   - Si "hacia" es la más alta en la mitad de los ticks o menos, la red no prefiere girar en esos ticks, y las preguntas 2
+     a 4 dicen dónde.
+   - Cuando no gira hacia, si lo que hace es "nada" (sigue derecho) o "al otro lado": lo primero es una elección; lo
+     segundo, ruido.
+2. **¿Dónde está la manzana cuando no gira?** El giro y la probabilidad por ángulo (los dos lados juntos) y por
+   distancia (de 9 a 49 px, de 50 a 99 y de 100 a 150), y "al paso": si siguiendo derecho la pasaría a menos de 20 px
+   (el radio de comer), con la cuenta d · sen(ángulo) < 20 sobre el rayo (aproximada: la manzana puede estar a ±5 px del
+   rayo).
+   - **Si no gira sobre todo con la manzana al paso,** no girar paga: se la come igual y no paga el giro. El examen
+     cuenta como no ir a buscar la comida ticks en que no hace falta. Es información para Fer; el criterio no cambia.
+   - **Si gira hacia las cercanas y no hacia las lejanas** (de 100 a 150 px), aprendió a ir solo por lo cercano. Es lo
+     que paga en la corrida: con 150 vivos, de 35 a 55 manzanas en el mapa y ~3 nuevas por tick (1,5 solas y ~1,6 de los
+     árboles), una manzana dura del orden de 15 ticks (una cuenta, L = λW, no una medida), unos 45 px de camino, antes
+     de que se la coma otro. Apunta a la competencia de la corrida (el mundo), y explicaría que el techo en 150 subiera el
+     giro (de ~0,40 a ~0,48) y el rebrote no.
+   - **Si no gira con la manzana muy al costado** (67,5° y 82,5°), a cualquier distancia: llevarla al centro toma de 10
+     a 14 ticks de giro (0,1 rad por tick), y la red no lo hace. Apunta a que girar mucho no le paga en la corrida.
+3. **¿Gira menos si ve otra manzana adelante?** El giro con y sin una manzana en los 2 rayos del centro. Si con otra
+   adelante no gira y sin ella sí, va a la de adelante: no es no ir a buscar la comida, y es información para Fer, como
+   el "al paso".
+4. **¿Gira menos con el hacha, o con un árbol más cerca que la manzana?** Si con el hacha gira mucho menos, talar le
+   quita giro en esos ticks, como al talador (0,354): es talar contra comer, y la parte de los ticks con el hacha dice
+   cuánto del giro explica (la agarra en el 12 al 13% de los episodios: poco, salvo que sean muchos ticks). Si sin el
+   hacha gira menos con un árbol más cerca que la manzana, el árbol le tapa el camino o lo distrae (la evolución
+   golpeaba sin el hacha al lado de los árboles, [#eco-diagnostico](#eco-diagnostico)).
+5. **¿Dónde subió?** Las mismas cuentas del cerebro al azar, de la primera vuelta y de la segunda: si el giro subió solo
+   en algunas casillas (las cercanas, las de poco ángulo), lo aprendido es eso, y lo que falta está en las otras.
+6. **Frente al recolector:** en esos mismos ticks, el recolector giraría hacia la manzana salvo si chocó con la manzana a
+   la izquierda (gira a la derecha). Su giro en esos ticks es el de la regla, y "chocó" dice cuánto pesa chocar.
+
+**Después:** con lo medido, una propuesta para Fer: el cambio de la tercera vuelta y su piloto, o el cierre (la
+decisión 33).
+
+### Cómo se mide
+
+| Qué | Cómo |
+|---|---|
+| El script | `mediciones/diagnostico_giro.py`. Lee las fotos y escribe en `results/eco_diag_giro/` (nunca en las carpetas de las tandas); usa las funciones de `src/eco/` sin cambiarlas. El examen de cada cerebro se juega con una copia de `examen._jugar` (solo sorteando, la política de PPO) que, en cada tick con una manzana a un costado, anota la fila; el examen corre con `ParametrosEco()` (el rebrote de 300), como `examinar` |
+| El control | Por episodio, las filas anotadas dan `costado` y `giro_hacia`, y los 256 episodios dan las filas de `examen.csv` del tick de la foto, en la carpeta de la foto (todas las columnas; el balance y la energía, con la tolerancia del redondeo, LEC-023). Si no, no repite el examen y no se lee. En los tests, la copia da lo mismo que `examinar_cerebros` |
+| Las tablas | De los CSV del diagnóstico (LEC-016): `ticks.csv`, una fila por tick con una manzana a un costado, y `resumen.csv`, las cuentas de cada pregunta por semilla y cerebro |
+
+### Lo que dio
+
+Desde `main` en `222d6e0` más el script, con `python mediciones/diagnostico_giro.py`: 1 s por cerebro, 15 cerebros.
+**Los controles pasan todos:**
+- en los 15 cerebros, por episodio, las filas anotadas dan `costado` y `giro_hacia`, y los 256 episodios dan las filas
+  de `examen.csv` del tick de la foto, columna por columna;
+- en los tests, la copia de `_jugar` da lo mismo que `examinar_cerebros`, y el control falla con una decisión cambiada
+  en las filas o un costado cambiado en `examen.csv`;
+- el giro y los ticks a un costado de cada cerebro, sacados de `resumen.csv` por el script descartable de las tablas,
+  son los de `examen_giro` y `examen_costado` de su `corrida.csv` (por ejemplo, la segunda vuelta en el 3.000.000: S1
+  0,5057, S2 0,4680, S3 0,3927, S4 0,4611, S5 0,3791);
+- la repetición (`--salida results/eco_diag_giro_repeticion`) da los dos CSV iguales byte a byte, y los SHA-256 de la
+  tanda de la segunda vuelta son los publicados.
+
+Es un examen por cerebro (el del 3.000.000), no los 3 del criterio: la segunda vuelta gira de 0,379 a 0,506 en este y de
+0,470 a 0,493 en los 3 últimos. Salvo que se diga otra cosa, las tablas juntan las 5 semillas, pesando cada tick igual.
+
+**1. ¿Es la política o el sorteo?** Por semilla, la segunda vuelta, y juntas, los tres cerebros:
+
+| | Ticks a un costado | Giro (decidió hacia) | Probabilidad media de girar hacia | "Hacia" es la salida más alta | Sigue derecho | Al otro lado | El recolector giraría hacia |
+|---|---|---|---|---|---|---|---|
+| S1 | 137.048 | 0,506 | 0,505 | 0,567 | 0,320 | 0,175 | 0,913 |
+| S2 | 118.366 | 0,468 | 0,467 | 0,490 | 0,349 | 0,183 | 0,947 |
+| S3 | 104.845 | 0,393 | 0,394 | 0,363 | 0,463 | 0,144 | 0,872 |
+| S4 | 132.430 | 0,461 | 0,460 | 0,489 | 0,358 | 0,181 | 0,810 |
+| S5 | 123.091 | 0,379 | 0,380 | 0,315 | 0,497 | 0,123 | 0,964 |
+| Segunda vuelta | 615.780 | 0,444 | 0,444 | 0,450 | 0,393 | 0,162 | 0,901 |
+| Primera vuelta | 541.786 | 0,515 | 0,516 | 0,560 | 0,346 | 0,138 | 0,988 |
+| Cerebro al azar | 905.645 | 0,323 | 0,323 | 0,249 | 0,348 | 0,329 | 0,964 |
+
+- **No es el sorteo:** "hacia" es la salida más alta en la misma parte de los ticks que el giro (0,450 contra 0,444; en
+  la primera vuelta, 0,560 contra 0,515). Es la segunda rama escrita: la red no prefiere girar en la mitad de esos ticks.
+- Cuando no gira hacia, sobre todo sigue derecho (0,393), pero gira al otro lado en el 0,162 (el azar, 0,329).
+
+**2. ¿Dónde está la manzana cuando no gira?** Por distancia (la parte de los ticks · el giro):
+
+| La manzana a | Cerebro al azar | Primera vuelta | Segunda vuelta |
+|---|---|---|---|
+| 9 a 29 px | 0,116 · 0,314 | 0,132 · 0,686 | 0,113 · 0,647 |
+| 30 a 49 | 0,235 · 0,319 | 0,180 · 0,608 | 0,147 · 0,553 |
+| 50 a 69 | 0,202 · 0,323 | 0,156 · 0,563 | 0,150 · 0,465 |
+| 70 a 89 | 0,132 · 0,324 | 0,126 · 0,535 | 0,147 · 0,460 |
+| 90 a 109 | 0,132 · 0,325 | 0,142 · 0,458 | 0,148 · 0,391 |
+| 110 a 129 | 0,106 · 0,330 | 0,147 · 0,391 | 0,164 · 0,350 |
+| 130 a 150 | 0,079 · 0,330 | 0,117 · 0,321 | 0,131 · 0,285 |
+
+- **Gira hacia las cercanas y casi nada hacia las lejanas:** de 100 a 150 px, la segunda vuelta gira 0,330, lo mismo
+  que el cerebro al azar (0,329), y son el 36% de sus ticks a un costado (el azar, 24%). Por semilla, de 0,243 (S5,
+  menos que su azar, 0,338) a 0,414 (S1). Por ángulo, el más bajo es el de 82,5° (0,346; el de 52,5°, 0,522); a 22,5°,
+  gira 0,414 y sigue derecho 0,479.
+- **"Al paso" no lo explica:** son el 16,5% de los ticks, y ahí gira más (0,572), porque son manzanas cercanas.
+- Una cuenta, no el criterio: sin las de 100 a 150 px, el giro sería 0,509 en la segunda vuelta y 0,583 en la primera.
+
+**3. ¿Gira menos si ve otra manzana adelante?** No: con otra en los 2 rayos del centro (el 12% de los ticks) gira 0,440,
+y sin ella, 0,445.
+
+**4. ¿Gira menos con el hacha, o con un árbol más cerca que la manzana?** (la parte de los ticks · el giro)
+
+| | Cerebro al azar | Primera vuelta | Segunda vuelta |
+|---|---|---|---|
+| Con el hacha | 0,166 · 0,320 | 0,230 · 0,570 | 0,260 · 0,498 |
+| Sin el hacha, con un árbol más cerca que la manzana | 0,421 · 0,328 | 0,560 · 0,450 | 0,631 · 0,392 |
+| Sin el hacha, sin un árbol más cerca | 0,414 · 0,319 | 0,210 · 0,631 | 0,109 · 0,621 |
+
+- **Con el hacha gira más, no menos** (0,498): talar no le quita el giro. La primera rama de la pregunta no va.
+- **Sin el hacha y con un árbol más cerca que la manzana, gira 0,392, y es el 63% de los ticks.** Como el árbol antes
+  va con la manzana lejos, el cruce con la distancia (un script descartable sobre `ticks.csv`, que da el giro de cada
+  cerebro de la tabla de la pregunta 1). La segunda vuelta, sin el hacha (entre paréntesis, los ticks):
+
+| La manzana a | Un árbol a 9-29 px | A 30-59 | A 60-99 | Sin un árbol más cerca que la manzana |
+|---|---|---|---|---|
+| 9 a 49 px | 0,575 (24.660) | 0,512 (3.049) | — | 0,625 (46.403, en 1.110 episodios) |
+| 50 a 99 | 0,433 (146.523) | 0,490 (15.195) | 0,492 (3.603) | 0,615 (17.979, en 961) |
+| 100 a 150 | 0,323 (182.071) | 0,345 (7.970) | 0,391 (4.748) | 0,602 (2.602, en 520) |
+
+  En la primera vuelta, lo mismo: sin un árbol antes, 0,633, 0,627 y 0,610; con uno a 9-29 px, 0,622, 0,509 y 0,363.
+  Por semilla (la segunda vuelta, sin el hacha, con la manzana de 50 a 150 px), sin un árbol antes / con uno: S1 0,628
+  / 0,471; S2 0,621 / 0,419; S3 0,588 / 0,327; S4 0,624 / 0,397; S5 0,598 / 0,280.
+- **Lejos de los árboles, gira ~0,60 a cualquier distancia, en las 5 semillas. Pegado a un árbol** (el tronco a menos
+  de 30 px), **gira hacia la manzana lejana como el cerebro al azar.** La distancia sola no lo explica: lo que baja el
+  giro es la manzana lejos con el árbol al lado.
+- **Y pasa cada vez más tiempo pegado:** un árbol a 9-29 px en el 66% de sus ticks a un costado (la primera vuelta, el
+  52%; el cerebro al azar, en el mismo mapa, el 30%).
+
+**5. ¿Dónde subió?** Del cerebro al azar a la segunda vuelta, en las cercanas (de 0,32 a 0,65 de 9 a 29 px) y en las
+medias, y nada de 100 a 150 px (de 0,329 a 0,330). De la primera vuelta a la segunda bajó en todos los tramos (lo más,
+de 50 a 109 px), con más tiempo pegado a un árbol.
+
+**6. Frente al recolector:** en los ticks de la segunda vuelta, el recolector giraría hacia la manzana en el 0,901 (en
+los de la primera, 0,988): la segunda vuelta chocó en el 12,4% de sus ticks a un costado (la primera, 2,8%; el azar,
+7,5%), casi siempre contra un tronco (el 99% con un árbol a 9-29 px). Pero chocada gira 0,461: chocar no explica el
+giro. La segunda vuelta tiene además la manzana a la izquierda en el 59,5% de sus ticks (la primera, 44,4%) y gira
+menos hacia ese lado (0,410 contra 0,495).
+
+**En la corrida, sin criterio** (una cuenta sobre las fotos del 3.000.000, con un script descartable, LEC-016): la
+parte de los vivos con el centro a menos de 43 px del de un árbol en pie (el tronco a menos de 29 px), contra 200.000
+puntos al azar del mapa de la foto en lugares para un agente. Es una foto por semilla, de 48 a 68 vivos sin el hacha.
+
+| S | Árboles en pie | Sin el hacha | Con el hacha | Al azar |
+|---|---|---|---|---|
+| 1 | 16 | 0,17 | 0,09 | 0,09 |
+| 2 | 10 | 0,15 | 0,10 | 0,06 |
+| 3 | 11 | 0,10 | 0,06 | 0,06 |
+| 4 | 10 | 0,15 | 0,13 | 0,06 |
+| 5 | 11 | 0,12 | 0,13 | 0,06 |
+
+Sin el hacha están junto a un árbol de 1,7 a 2,5 veces lo que daría el azar; con el hacha, de 1,0 a 2,2. En la primera
+vuelta, con de 1 a 8 árboles en pie, de 0,00 a 0,21 contra 0,01 a 0,05.
+
+### El diagnóstico
+
+- **El giro se queda en ~0,48 por la manzana lejana con un árbol al lado.** Sin el hacha y lejos de los árboles, PPO
+  gira hacia la manzana ~0,60 a cualquier distancia, en las 5 semillas; pegado a un árbol, hacia la lejana gira como el
+  cerebro al azar. En el mapa del examen (40 árboles) pasa 2 de cada 3 ticks con una manzana a un costado pegado a un
+  árbol, cada vez más (del 52% en la primera vuelta al 66% en la segunda, con el rebrote).
+- **No es el sorteo, ni el "al paso", ni otra manzana adelante, ni talar:** las primeras ramas escritas de las preguntas
+  1 a 4 no van. Es la segunda de la 4: el árbol lo distrae.
+- **Por qué está pegado a un árbol, no lo dice esto.** En la corrida también se juntan junto a los árboles sin el hacha
+  (el doble que el azar, en una foto). Una explicación que cierra, sin medir: ahí, junto a un árbol caen las 6 manzanas
+  cuando lo corta otro (en la evolución, del 7 al 19% de lo que comían venía de árboles ajenos, [#eco-diagnostico](#eco-diagnostico));
+  solo en el examen, sin el hacha, nadie lo corta. Sería otra vez la corrida entrenando para un mundo que el examen no
+  tiene (LEC-037). La otra explicación es de la red: el tronco a menos de 30 px entra fuerte (más de 0,8) y tapa a la
+  manzana lejana, que entra débil (menos de 0,33). Las dos se separan midiendo en la corrida.
+- Leída sola, la tabla por distancia apuntaba a otra rama de las escritas (la 2, "va solo por lo cercano", la
+  competencia de la corrida): el 88% de los ticks con la manzana de 100 a 150 px tienen un árbol más cerca, y la
+  distancia se llevaba el efecto del árbol. Cruzadas, la distancia sola no lo explica (LEC-044).
+
+### La propuesta y lo que decidió Fer
+
+Se le presentaron a Fer tres caminos, con sus contras (la decisión 33 del spec):
+1. **Medir en la corrida por qué está pegado a los árboles** (la recomendada): una sesión que no cambia la simulación.
+   Desde la foto del 3.000.000, la corrida con el cerebro de PPO congelado y sorteando, contando de qué vive cada uno
+   (manzanas aparecidas solas, de un árbol que cortó él, de uno que cortó otro) y qué hace pegado a un árbol sin el
+   hacha. Separa las dos explicaciones, y con eso se elige el cambio de la tercera vuelta. Contras: otra sesión sin
+   tanda; hace falta código (la pregunta a de `diagnostico_eco.py` no anda con PPO); y puede dar "las dos cosas".
+2. **La tercera vuelta, directa,** con un cambio de la corrida (con un flag, el examen igual) que saque el premio de
+   esperar junto al árbol; por ejemplo, que la energía de talar vaya al que corta, sin soltar manzanas. Contras: la
+   causa no está confirmada (si es la red, no mueve el giro); toca talar, que está en el umbral; la regla hay que
+   diseñarla; la tanda son unas 3 h.
+3. **Cerrar el spec:** comer, "No aprendido: come más sin ir a buscar la comida", con este diagnóstico; talar, "Talar
+   aprendido", en el umbral. La prueba chica no pasa y el spec del puzzle no arranca. Contra: queda a una condición.
+
+**Fer eligió la 1 el 2026-12-03** (la decisión 33 del spec). Las ramas de la segunda vuelta no cambian; el criterio
+tampoco (decisión 15).
+
+<details>
+<summary>SHA-256 de los CSV del diagnóstico (results/eco_diag_giro/, desde 222d6e0 con el script)</summary>
+
+| Archivo | Filas | SHA-256 |
+|---|---|---|
+| `ticks.csv` | 2.063.211 | `106bcb58e16a407f0e046caad7945138a70a0ec22d45f95b8f4e3c5d273b2ec0` |
+| `resumen.csv` | 600 | `a301652bc8717ab3e5274401fb3157a7ce0ecc5c05f9957930af05af428a5835` |
+
+</details>
